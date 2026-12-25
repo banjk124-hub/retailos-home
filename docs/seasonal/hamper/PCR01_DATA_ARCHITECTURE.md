@@ -332,7 +332,7 @@ The current release has no Customer fields or PII. Realtime payloads must remain
 | Ambiguous product identity resolution | Open; safe default is commit-blocking | Blocks ambiguous Product Line commit |
 | Stock unknown/insufficient validation | Explicit acknowledgement required; confirmation allowed after acknowledgement | Persist evidence with committed revision and project across devices |
 | Committed Hamper edit/revision | Owner-confirmed Option B; logical reconciliation contract documented in §12 | Runtime/backend remains blocked pending HMP-SPEC-04 security/atomicity approval and HMP-SPEC-05 plan |
-| Archive/restore | Separate owner-confirmed lifecycle decision; not part of Option B edit | Requires its own ED/PCR-01 authorization and retention/purge contract |
+| Customer detach / Customer cascade delete / Hamper delete | Owner-confirmed business operations, distinct from micro-edit Save | Requires atomic authorization, delete reconciliation and non-PII cursor/tombstone retention design |
 | Trusted employee/Owner authorization | Single-store boundary is confirmed; actual AUTH role source and server-side operation enforcement must be verified | Blocks authoritative writes until verified; no branch/site claim required |
 | Ready-made kit use inside customer/display flow | Not confirmed | No cross-flow action until confirmed |
 
@@ -353,7 +353,7 @@ Do not ask the owner to choose a library, cache engine, database object name or 
 - Retry is idempotent; ambiguous outcomes cannot create duplicate Hamper records.
 - Picked List contains only fully committed and read-back-verified Context aggregates and recovers missed events.
 - No generic background sync/progress/loading UI is shown.
-- No Customer PII is collected or persisted in this release.
+- Customer name/phone may be entered at final Review when the employee needs a Customer association; do not persist Customer PII in Working State or Realtime payloads. Customer persistence/matching must be source-audited.
 - Offline, account-switch, multi-tab, interrupted commit, cursor-gap and two-device cases are tested.
 - No schema, RPC, migration, Realtime channel or Production change is treated as approved by this architecture document alone.
 
@@ -366,12 +366,12 @@ The Seasonal projection preserves `displayPriceRaw` and raw source columns; it d
 
 AUTH establishes employee identity and live session, but does not provide a complete module permission matrix or a verified Hamper site/branch authorization claim. Client `EmployeeSession` fields are presentation context, not server authorization. Supabase Hamper schema/RLS/RPC/Realtime writes remain blocked until trusted scope, customer PII policy and server-side permissions are approved.
 
-The first-release Working State is local-only and distinct from any business Draft. It is scoped to the authenticated employee/device and is not synchronized across devices. No Customer PII or Customer recovery is part of this release. See the gate for the current commit, ambiguity, stock, retry and reconciliation contracts.
+The first-release Working State is local-only and distinct from any business Draft. It is scoped to the authenticated employee/device and is not synchronized across devices. Customer is an optional association selected at final Review; no external Customer master is assumed. Local persistence of Customer identifiers across session recovery remains a privacy/retention engineering gate. See the gate for the current commit, ambiguity, stock, retry and reconciliation contracts.
 
 
 ## 14. Owner decision reconciliation — 2026-12-18
 
-The current binding scope and lifecycle decisions are recorded in [HMP-RD-04 §14–16](./HMP-RD-04-ARCHITECTURE-GATE.md), [HMP-SPEC-05](./HMP-SPEC-05-INTEGRATED-IMPLEMENTATION-PLAN.md) and [Owner Decisions & Next Plan](./OWNER_DECISIONS_AND_NEXT_PLAN.md). The release has one custom Hamper workflow for one internal store, optional Customer association at Review, one feature cache and no branch/site partition. The existing Display workspace remains the runtime foundation. One Context is the transaction/revision aggregate; it contains one or more Hamper configurations and Product Lines. The feature cache owns employee-scoped Working State and a separate local Edit Working State; Picked List is only a verified committed Context replica. The existing Hamper-owned GIÁ BÁN HIỂN THỊ interpretation remains the approved price contract; do not create a second parser or reopen its business semantics. Daily stock publication is the owner-confirmed cadence; use actual snapshot date/release/commit identity and do not invent a fixed TTL. Stock shortage/unknown requires acknowledgement but does not block confirmation after acknowledgement. Archive/Restore is Owner-only for 3 days; whether it applies to a whole Context or one configuration remains an explicit Owner decision. No runtime or backend implementation is authorized.
+The current binding scope and lifecycle decisions are recorded in [HMP-RD-04 §14–16](./HMP-RD-04-ARCHITECTURE-GATE.md), [HMP-SPEC-05](./HMP-SPEC-05-INTEGRATED-IMPLEMENTATION-PLAN.md) and [Owner Decisions & Next Plan](./OWNER_DECISIONS_AND_NEXT_PLAN.md). The release has one custom Hamper workflow for one internal store, optional Customer association at Review, one feature cache and no branch/site partition. The existing Display workspace remains the runtime foundation. One Context is the transaction/revision aggregate; it contains one or more Hamper configurations and Product Lines. The feature cache owns employee-scoped Working State and a separate local Edit Working State; Picked List is only a verified committed Context replica. The existing Hamper-owned GIÁ BÁN HIỂN THỊ interpretation remains the approved price contract; do not create a second parser or reopen its business semantics. Daily stock publication is the owner-confirmed cadence; use actual snapshot date/release/commit identity and do not invent a fixed TTL. Stock shortage/unknown requires acknowledgement but does not block confirmation after acknowledgement. Archive/Restore is superseded by explicit Customer detach, Customer cascade delete and one-Hamper delete. No user-facing Restore window applies. No runtime or backend implementation is authorized.
 
 ## VS-01A Display-specific PCR-01 contract
 
