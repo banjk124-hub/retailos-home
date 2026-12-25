@@ -639,3 +639,12 @@ The UI may use multiple components, buttons, menus and confirmation surfaces. Do
 - External changes update only the affected visible scope. If the employee is editing the affected Hamper, preserve the local work and enter a clear conflict-resolution state based on the latest committed data.
 - On online entry/re-entry, the list is reconciled before display so stale content does not flash and then change. Offline display must clearly indicate that the cached list is not verified current.
 - Routine Realtime/cursor mechanics remain invisible; show employee-facing feedback only when an action requires attention, a conflict must be resolved, or data cannot be verified.
+
+
+## ED contract — new Working Session and explicit resume
+
+- Entering Hamper tự chọn normally opens a new Working Session.
+- Retained unfinished sessions are surfaced in the existing resume/session area. The employee explicitly chooses which session to resume; never automatically replace a new session with an old one.
+- Resuming must return the employee to the same recoverable work checkpoint: selected composition, quantities, source context and relevant workflow step. Restore navigation/focus/scroll only where those details are deliberately persisted and verified.
+- Revalidate source-derived product information on resume without silently replacing selected products or discarding local work. Missing/changed/ambiguous source states must be visible and resolvable.
+- Keep Working Session recovery visually distinct from opening a committed Hamper in the Picked List. A local session is not a committed business record.
