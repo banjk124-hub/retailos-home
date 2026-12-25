@@ -316,3 +316,16 @@ This decision supersedes every conflicting 2026-12-25 statement that Customer is
 - Update ED, PCR-01, RD-04 and SPEC-05 consistently. Do not initialize runtime or change schemas until the complete corrected specification and plan are approved.
 
 This is a binding correction to the business model, not implementation authorization.
+
+## Owner correction — Context-driven Review routing (2026-12-25)
+
+Review must distinguish **who the Customer is** from **where this composition should be committed**.
+
+- If Customer identity is skipped entirely, resolve the Context as anonymous/display-style and do not force a Customer step.
+- If an existing Customer is selected, retain that Customer in the active Context across continued composition. Do not ask the employee to select/confirm the same Customer again when they reach Review.
+- Review presents both destination classes: **new request/Context** for the selected Customer, and **supplement an existing eligible request/Context** belonging to that Customer. List available existing targets with useful summaries.
+- The employee explicitly chooses the destination. A matching Customer is not sufficient evidence to append to an earlier request or merge Contexts.
+- If Customer or destination changes, update the Review options without discarding the composition. No repeated identity prompt unless the employee deliberately changes it.
+- Budget is normally per-Hamper reference data on the current request Context; not a Customer profile field and not a hard price cap by default.
+
+This is the single Review path of the unified Hamper workflow. It does not introduce separate Customer and Display flows.
