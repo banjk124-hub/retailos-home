@@ -280,3 +280,22 @@ Owner confirmed direct editing (Option B) for a Hamper already in Picked Hamper 
 The target flow is: open latest committed revision → edit local working copy → receive change notification if another employee commits → fetch latest affected Context → reconcile local intent with latest committed data → employee resolves true conflicts → final expected-revision check → explicit Save. Realtime is notification/invalidation only. Non-conflicting changes may be reconciled automatically; overlapping or structurally incompatible changes require employee review. Totals are recalculated from the reconciled composition.
 
 HMP-SPEC-03/04 must define field/line merge scopes, revision enforcement, event replay and offline recovery, cache representation, authorization and uncertain-save handling. No runtime/backend implementation is authorized by this decision.
+
+## HMP-SPEC-03/04 continuation — committed edit safety contract (2026-12-25)
+
+The owner-confirmed Option B edit path changes the earlier immutable-first-release assumption. The next specification work is split by authority:
+
+### HMP-SPEC-03 — PCR-01 data/cache and reconciliation
+- Separate authoritative committed Context, read-only Picked List replica and local Edit Working State.
+- Define base/local/remote three-way reconciliation, stable IDs, scalar/line/structural conflict rules and derived-total recomputation.
+- Define monotonic Context revision, scoped cache update, durable change position, duplicate/out-of-order handling, cursor-gap repair, startup/foreground/reconnect recovery and tombstone safety.
+- Define local offline editing versus online-only authoritative Save, multi-tab stale-editor behavior and account-switch isolation.
+
+### HMP-SPEC-04 — Commit/security
+- Define atomic expected-revision enforcement, idempotency bound to frozen payload, parent/child all-or-nothing commit and authoritative read-back.
+- Define minimal post-commit event publication after transaction success with durable recovery (outbox or equivalent), trusted site/employee scope and PII authorization.
+- Define Customer aggregate deletion, audit/retention/tombstone, stale-editor rejection and uncertain Save outcome recovery.
+- Do not pick physical SQL/IndexedDB/RPC/event object names until the existing AUTH and deployed DEV data contracts have been audited.
+
+### HMP-SPEC-05 — integrated plan
+After HMP-SPEC-03/04 and owner/business/privacy blockers are closed, produce dependency-ordered implementation slices with files/systems affected, test fixtures, concurrency/failure tests, CI/device gates, rollback and explicit exclusions. Runtime/backend work remains unauthorized until owner approval of the complete specification and plan.
