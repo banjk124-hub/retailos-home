@@ -289,7 +289,7 @@ It should support:
 - Context revision and updated/committed timestamps;
 - source provenance needed for traceability;
 - sync cursor/replay checkpoint;
-- archive/tombstone projection only after archive semantics are approved.
+- delete/tombstone projection only under the owner-confirmed detach/delete and offline invalidation contract.
 
 It must not:
 - include uncommitted local work;
@@ -473,7 +473,7 @@ After a successful merge, the new Remote snapshot becomes the new base and the m
 - Stable Context ID, Hamper ID and Hamper Line ID are required. A line ID represents the logical line; product identity is a separate source reference. Do not use product identity as the line's edit identity.
 - Scalar fields (e.g. Hamper name or configured Hamper count) conflict when both sides changed the same field differently.
 - Product Line quantity, applied-price snapshot/provenance and product source identity are separate scopes. If both sides change any one scope, compare that scope independently; price/source changes that invalidate the other side's assumptions require review even when quantity is disjoint.
-- Add/remove/replace of a Hamper configuration or Product Line is structural. Delete-vs-edit, Context deletion/archive or a change that invalidates a dependent local operation is blocking.
+- Add/remove/replace of a Hamper configuration or Product Line is structural. Delete-vs-edit, Context/Customer/Hamper deletion or a change that invalidates a dependent local operation is blocking.
 - Ordering/reordering is not assumed to be semantically irrelevant. Until ED/business confirms whether order is meaningful, concurrent reorder against edits to the same collection is a conflict; do not silently reorder.
 - Recalculate per-line totals, per-Hamper totals, extended totals and Context aggregates from the reconciled composition using the approved calculation/price contract. Persisted/displayed derived totals are not merge authorities.
 - Do not merge across different Context IDs, different employee/site scopes or incompatible schema/processor versions.
@@ -621,7 +621,7 @@ This decision supersedes every conflicting 2026-12-25 statement that Customer is
 4. The generalized model must support the more expressive Customer case (one Customer Context with multiple Hampers) without making the common anonymous/display case cumbersome. A no-Customer Context normally contains one Hamper, but this is a UI/business default, not a schema cardinality restriction.
 5. Review must not ask the employee to choose “Display” versus “Customer”. It determines the case from the resolved Customer state. If all Customer-identifying fields are empty and no existing Customer is selected, treat it as no Customer. If Customer details are partially entered or ambiguous, do not silently create/match a Customer or misclassify the data; show a clear completion/resolve path and preserve the composition.
 6. Do not invent mandatory Customer fields. Existing Customer data and the already recorded phone-primary matching decision must be audited/reconciled before specifying required fields, normalization, duplicate resolution, privacy, visibility, retention or persistence. An empty Customer is not a Customer record.
-7. Both cases use the same explicit Context Save, revision, local Working State/Edit Working State, shared Picked Hamper List, concurrency, Archive/Restore and authoritative read-back contracts. Customer association and its authorized fields are included in the same atomic Context aggregate when present.
+7. Both cases use the same explicit Context Save, revision, local Working State/Edit Working State, shared Picked Hamper List, concurrency, Customer detach/delete and authoritative read-back contracts. Customer association and its authorized fields are included in the same atomic Context aggregate when present.
 8. No Customer-specific second cache is required. Keep one Hamper feature cache boundary and the shared committed Picked List replica. Customer association and Customer presentation are projections/relationships within the unified model, not a separate writable cache or workflow.
 9. Ready-made Kit remains separate and deferred. Single internal store remains the current deployment scope. Existing stock acknowledgement, price interpretation and employee/Owner permissions remain unchanged.
 
@@ -723,7 +723,7 @@ Binding invariants:
 5. A stale revision, changed lifecycle state, failed eligibility read or unknown Save outcome preserves the exact local composition and requires reconciliation; never redirect or retry as a second logical append.
 6. Editing an existing committed configuration remains a separate Option B local Edit Working State + explicit Save flow. Any three-way merge used to reconcile concurrent edits is not supplement semantics and must not be reused to merge a new composition into an existing configuration.
 
-This decision resolves the supplement semantics gate in HMP-SPEC-06. It does not approve implementation, schema, provider, authorization, archive-target or deployment choices. Those remain governed by the full specification and owner approval gate.
+This decision resolves the supplement semantics gate in HMP-SPEC-06. It does not approve implementation, schema, provider, authorization, delete authorization, provider or deployment choices. Those remain governed by the full specification and owner approval gate.
 
 
 ## Owner-confirmed Picked List cache and final-state synchronization contract — 2026-12-25
