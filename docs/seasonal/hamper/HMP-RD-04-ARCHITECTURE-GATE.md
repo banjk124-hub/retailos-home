@@ -350,7 +350,7 @@ The approved Hamper price interpretation in Owner Decisions §2.2 is not reopene
 
 ## 10. Owner decision supersession — 2026-12-18
 
-Use [Owner Decisions & Next Plan](./OWNER_DECISIONS_AND_NEXT_PLAN.md) and HMP-SPEC-05 as the current binding owner decision records. Older Display/Customer capability splits, Customer PII gates, branch/site authorization and immutability assumptions are historical and superseded. The current custom workflow is Hamper tự chọn, using the existing Display workspace as its runtime foundation. Context is the transaction/revision aggregate; Save is explicit and all-or-nothing. The approved Hamper-owned price interpretation remains in force and must not be reopened. Daily stock publication identity is used for Review; shortage/unknown requires acknowledgement but does not block confirmation after acknowledgement. All active employees may view/create/edit. Delete-operation permissions must be verified against the server-side authorization contract; do not inherit the retired Owner-only Archive/Restore rule. Gỡ and Xóa are distinct business operations. Realtime is a final-state invalidation hint; receivers coalesce missed events and reconcile record existence and revision against authoritative storage.
+Use [Owner Decisions & Next Plan](./OWNER_DECISIONS_AND_NEXT_PLAN.md) and HMP-SPEC-05 as the current binding owner decision records. Older Display/Customer capability splits, Customer PII gates, branch/site authorization and immutability assumptions are historical and superseded. The current custom workflow is Hamper tự chọn, using the existing Display workspace as its runtime foundation. Context is the transaction/revision aggregate; Save is explicit and all-or-nothing. The approved Hamper-owned price interpretation remains in force and must not be reopened. Daily stock publication identity is used for Review; shortage/unknown requires acknowledgement but does not block confirmation after acknowledgement. All active employees may view/create/edit and perform Gỡ/Xóa operations on shared Picked Hamper data. Destructive actions require explicit confirmation and server-side authorization; do not inherit the retired Owner-only Archive/Restore rule. Gỡ and Xóa are distinct business operations. Realtime is a final-state invalidation hint; receivers coalesce missed events and reconcile record existence and revision against authoritative storage.
 
 
 ## 11. Display runtime implementation authorization — owner supersession — 2026-12-18
@@ -478,9 +478,9 @@ Hệ thống phải phân biệt rõ các trường hợp:
 | Tài khoản hết hiệu lực | Từ chối; không thay đổi dữ liệu |
 | Nhân viên xem danh sách chung | Được xem nếu tài khoản hợp lệ |
 | Nhân viên tạo/chỉnh sửa | Được phép nếu dữ liệu hợp lệ |
-| Nhân viên Gỡ Customer | Theo server-side permission contract; preserves Hamper data |
-| Nhân viên Xóa Customer | Requires explicit cascade confirmation and server-side permission |
-| Nhân viên Xóa Hamper | Deletes only selected Hamper and its Product Lines, subject to permission |
+| Nhân viên Gỡ Customer | Allowed for active employees; preserves Hamper data |
+| Nhân viên Xóa Customer | Allowed for active employees after explicit cascade confirmation and server-side authorization |
+| Nhân viên Xóa Hamper | Allowed for active employees after confirmation; deletes only selected Hamper and its Product Lines |
 | Hai người sửa hai phần độc lập | Giữ cả hai phần; yêu cầu người lưu sau xác nhận lại |
 | Hai người sửa cùng một phần | Báo xung đột; không tự ghi đè |
 | B lưu sau khi A đã lưu nhưng chưa nhận thông báo | Kiểm tra phiên bản tại nơi lưu và từ chối bản cũ |
