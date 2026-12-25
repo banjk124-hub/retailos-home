@@ -210,7 +210,7 @@ Use the existing lifecycle primitive where compatible. The derived-cache event b
 - It is not a live reservation/availability service.
 - Display it with snapshot context where useful.
 - Do not reserve, issue or decrement stock.
-- Insufficient/unknown stock validation policy remains owner-decision-gated; no implied hard block.
+- Owner policy is explicit: insufficient/unknown stock requires acknowledgement but does not block Hamper confirmation; ambiguous identity and invalid composition remain hard blockers.
 
 ### 7.3 Price
 
@@ -334,7 +334,7 @@ Customer name/phone and any additional approved customer data require minimal co
 | Hamper applied-price interpretation | Owner-approved for Display in Owner Decisions §2.2 / VS-01A §6; Seasonal remains raw and Display must implement a typed projection | Typed projection, parser fixtures, precision/rounding and price-drift evidence remain implementation gates; authoritative commit also requires trusted security/server contract |
 | Gift Set adjustment/discount policy | Open | Blocks adjustment UI/calculation |
 | Ambiguous product identity resolution | Open; safe default is commit-blocking | Blocks ambiguous Product Line commit |
-| Stock unknown/insufficient validation | Informational baseline; policy open | Blocks hard stock validation |
+| Stock unknown/insufficient validation | Explicit acknowledgement required; confirmation allowed after acknowledgement | Persist evidence with committed revision and project across devices |
 | Committed Hamper edit/revision | Owner-confirmed Option B; logical reconciliation contract documented in §12 | Runtime/backend remains blocked pending HMP-SPEC-04 security/atomicity approval and HMP-SPEC-05 plan |
 | Archive/restore | Separate owner-confirmed lifecycle decision; not part of Option B edit | Requires its own ED/PCR-01 authorization and retention/purge contract |
 | Branch/site authorization scope and customer-data visibility | Must be reconciled with AUTH and actual store scope | Blocks Supabase/RLS implementation |
