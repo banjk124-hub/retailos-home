@@ -369,3 +369,36 @@ The final gate statement in §10 that every VS must wait for prototype acceptanc
 This does not waive any RD-04 security or authoritative commit gates. The following remain blocked: Supabase schema/RPC/RLS/Realtime writes without trusted site/employee authorization; authoritative commit until the server-side contract, idempotency and recovery behavior are closed; stock reservation/decrement; Customer PII persistence; Production deployment without separate approval.
 
 The current Display price parser and local totals may be implemented from the owner-approved GIÁ BÁN HIỂN THỊ interpretation when every line has a safe applied unit price. This does not authorize an authoritative price-dependent commit or any inferred price economics. Current implementation comparison and open ED/mobile/device gates are recorded in [VS-01B-02 §17](./view-specs/VS-01B-02-DISPLAY-WORKSPACE.md) and [Implementation Status §24](./IMPLEMENTATION_STATUS.md).
+
+## 13. Owner-confirmed committed editing supersession — 2026-12-25
+
+This section supersedes older RD-04 statements that first-release committed records are immutable, that updates are deferred, or that the Picked Hamper List itself is the only local representation. The owner has confirmed direct editing (Option B) of an existing Picked Hamper, with strict local-cache isolation.
+
+### 13.1 Binding interpretation
+
+- Picked Hamper List remains a read-only projection of the last verified committed revision.
+- Opening a row creates/opens a separate local Edit Working State based on the latest verified Context revision. The employee experience is direct editing of that existing Hamper; the committed record is not mutated in place.
+- Only explicit Save may update the authoritative record. Save creates a new Context revision after server validation, atomic expected-revision check, idempotent persistence and authoritative read-back.
+- The previous committed Picked List projection remains visible until the new revision is confirmed.
+- Realtime is notification/invalidation only. It does not transport business payload or synchronize local edits.
+- Concurrent changes use three-way reconciliation (base/local/remote) by stable field and child IDs. Disjoint changes may merge; same-scope divergent changes and structural dependencies require employee resolution.
+- A stale revision must be rejected atomically at the authoritative persistence boundary. Client-only revision checks are not sufficient.
+- Offline local work may be retained, but offline is never represented as a shared Save success. Reconnect requires authoritative refresh/reconciliation before Save.
+
+### 13.2 Superseded and still-open decisions
+
+Superseded:
+- “Committed records are immutable in the initial Display/Customer slices.”
+- “Updates are deferred in first release.”
+- “Committed edit/revision is deferred as a separate capability” insofar as it blocks the owner-confirmed edit path.
+- Any wording that suggests editing the Picked List replica itself.
+
+Still open/gated:
+- Trusted site/branch scope and employee/module authorization.
+- Customer field requirements, PII access, local retention and lawful deletion/purge.
+- Exact conflict scopes, durable cursor/replay and cache representation (specified logically in PCR-01; implementation details remain open).
+- Atomic server-side expected-revision and idempotency enforcement.
+- Customer deletion aggregate transaction, audit and tombstone/retention contract.
+- UI/ED states for conflict, stale, deleted, offline and recovery.
+
+This owner decision does not authorize runtime, IndexedDB, Supabase schema/RPC/RLS/Realtime, Worker, merge, deployment or Production changes.
