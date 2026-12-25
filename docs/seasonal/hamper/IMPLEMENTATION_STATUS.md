@@ -819,12 +819,12 @@ A working contract has been added to HAMPER_SELF_SELECTED_FOUNDATION.md §12. It
 | Workstream | Current state | Remaining gate |
 |---|---|---|
 | Business scope | Owner-confirmed: one store, one custom Hamper workflow, optional Customer association at Review | Do not split Display and Customer into separate workflows/caches; no branch/site partitioning |
-| Shared permissions | Owner-confirmed: all active employees view/create/edit; Owner only Archive/Restore | Verify actual DEV AUTH identity/role source and server-side enforcement |
+| Shared permissions | All active employees may view/create/edit; delete permissions require explicit server-side authorization design | Verify actual DEV AUTH identity/role source and server-side enforcement |
 | Context/save model | Documented: Context is transaction/revision unit; atomic Save covers all Hamper configurations and Product Lines | Verify server transaction and expected-revision enforcement |
 | Multi-employee editing | Owner-confirmed target: Realtime notice, preserve local edits, reconcile non-overlap, employee resolves conflicts | Implementation and two-device acceptance not started |
 | Stock | Owner-confirmed: daily snapshot; aggregate demand; shortage/unknown acknowledgement, no reservation/decrement | Verify publication identity/freshness and current runtime behavior |
 | Price | Existing Hamper-owned `GIÁ BÁN HIỂN THỊ` contract remains authoritative | Implement/test against approved fixtures; do not reopen business interpretation |
-| Archive/Restore | Owner-only; 3-day restore; bounded opportunistic cleanup | Owner must confirm whole-Context vs single-configuration Archive scope |
+| Removal operations | Gỡ Customer preserves Hamper data; Xóa Customer cascades; Xóa Hamper removes only the selected Hamper | Owner-confirmed business semantics; server-side permissions, atomicity and non-PII sync-marker retention remain engineering gates |
 | PCR-01 | Current single-cache/Context model documented; historical topology being reconciled | Complete source/data/cache compatibility audit |
 | SPEC-04 | Business/security behavior documented | Verify AUTH, atomicity, idempotency, read-back and event recovery |
 | SPEC-05 | Draft implementation plan documented | Complete ED/PCR-01 alignment and explicit Owner approval |
