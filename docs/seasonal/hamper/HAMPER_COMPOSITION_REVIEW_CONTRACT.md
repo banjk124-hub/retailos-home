@@ -217,3 +217,27 @@ This local Composition/Review contract must be interpreted under the following c
 - Customer deletion's business scope includes the profile and every related Context. Technical cascade, authorization, audit and retention are not defined here and remain gated by HMP-SPEC-03/04.
 
 Still open pending audits: new Customer required fields; numeric limits and monetary precision/rounding. Do not add fields, schema, UI constraints or migrations based on assumptions. The canonical decision register is [HAMPER_SELF_SELECTED_FOUNDATION.md §12.13](./HAMPER_SELF_SELECTED_FOUNDATION.md).
+
+## 12. Owner-confirmed editing of committed Picked Hamper — 2026-12-25
+
+The owner selected **direct editing (Option B)** for a Hamper already shown in Picked Hamper List, with an important boundary: the employee edits a local business-cache working copy, not the authoritative system record. The committed record is updated only after explicit Save succeeds.
+
+### 12.1 Local edit lifecycle
+
+- Load the latest verified committed Context/Hamper and capture its base revision.
+- Keep all in-progress edits in the local Working State/cache.
+- Do not emit Realtime or write the shared business payload for local edits.
+- Keep the previous committed projection available until a new Save is authoritatively confirmed.
+
+### 12.2 Another employee commits during local editing
+
+- Realtime notifies the device that the affected Context has changed; the event is not authoritative content.
+- Fetch the latest authoritative affected Context/revision without replacing the in-progress working copy.
+- Reconcile by field/line scope. Preserve local-only changes; accept remote-only changes; flag overlapping or structurally incompatible changes for employee review.
+- Recompute affected Hamper and Context totals from the reconciled composition.
+- Clearly notify the employee and preserve the active working screen and local intent.
+- Do not permit Save while unresolved conflicts remain. Before Save, check expected revision atomically at the authoritative persistence boundary; if it is stale, fetch/reconcile again.
+
+### 12.3 Design and implementation boundary
+
+The exact merge keys, structural conflict definitions, cache data shape, event replay/cursor, offline repair, server-side revision enforcement and uncertain-save recovery remain HMP-SPEC-03/04 decisions. This contract documents target behavior only; it does not authorize schema, runtime or backend changes.
