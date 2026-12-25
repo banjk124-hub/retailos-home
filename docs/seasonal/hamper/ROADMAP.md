@@ -32,7 +32,7 @@ The list below records the initial discovery questions that shaped RD-04. Their 
 4. Trace the applied price and promotion source; define currency, precision, rounding and price-drift rules.
 5. Confirm the upstream owner/feed/schema/version for ready-made kits. This may remain a blocked future slice while Display/Customer work proceeds if the feed is not available.
 6. Decide ambiguous product identity and unknown/insufficient stock behavior.
-7. Confirm committed Hamper edit/revision/archive policy; current edit choice is now Owner-confirmed Option B, while archive/restore/delete remain separate lifecycle gates.
+7. Confirm committed Hamper edit/revision plus Customer detach/delete semantics; Option B edit and Gỡ/Xóa behavior are owner-confirmed.
 8. Reconcile branch/site scope, employee authorization and customer PII visibility with the current AUTH contract.
 9. Confirm whether ready-made kits can be copied into a Customer or Display Hamper; default is no cross-flow action.
 10. Review ED prototype direction, per-element choreography, platform composition and accessibility.
@@ -65,7 +65,7 @@ RD-04 may close with a clearly isolated ready-made feed dependency deferred, pro
 
 - Customer planning context with only approved fields.
 - Product/Gift Set composition and planned-versus-actual/budget-versus-actual semantics.
-- Separate Customer feature cache and transient Working State.
+- One shared Hamper feature cache and one committed Picked List projection; Customer is an optional relationship within Context.
 - Explicit commit and authoritative committed record.
 - Picked-list integration and cross-device reconciliation.
 - Acceptance includes customer privacy, employee/account isolation, offline recovery, price validity and revision safety.
@@ -82,8 +82,7 @@ RD-04 may close with a clearly isolated ready-made feed dependency deferred, pro
 
 - Direct edit/revision of an existing Picked Hamper is Owner-confirmed Option B and its logical data contract is specified in PCR-01 §12.
 - The employee edits a separate local Edit Working State; Picked List remains the read-only committed projection; only explicit Save creates a new authoritative revision.
-- Runtime/backend implementation remains blocked pending HMP-SPEC-04 security/atomicity approval, HMP-SPEC-05 plan and explicit Owner approval.
-- Archive/restore/delete, print/export and other adjacent operations remain separate conditional capabilities. Do not infer them from edit permission; each needs its own ED/PCR-01, authorization, revision, lifecycle and acceptance contract.
+- Runtime begins after documentation merge, green exact-head CI and merged-main re-audit. Customer detach/delete is owner-confirmed; server-side permission, atomicity and recovery remain technical gates. Print/export and other adjacent operations remain separately gated.
 
 ## 4. Cross-cutting implementation requirements
 
@@ -175,8 +174,8 @@ This section supersedes conflicting older sequencing and blockers above. See [Ow
 1. Documentation reconciliation across business, data, ED and roadmap contracts.
 2. VS-01 Display: discover workflow, then design/prototype each View, flow and state independently through ED + PCR-01. No runtime UI until prototype and specifications are accepted.
 3. VS-01 technical prerequisites: implement only justified source-derived projection/background capabilities and price-parser fixtures ahead of UI. Seasonal remains the source; Hamper owns interpretation of GIÁ BÁN HIỂN THỊ. Reconcile every relevant field on snapshot updates, incrementally for 7k→30k rows.
-4. VS-02 Customer: begin after Display foundations are stable; conduct independent discovery, privacy/PII review, ED/PCR-01 specification and interactive prototype before runtime UI.
-5. Shared committed lifecycle: one authoritative database contract and one Realtime invalidation mechanism for both capabilities; revision edits, archive/restore (3 days), trusted purge, cursor/snapshot recovery and offline reconciliation.
+4. Customer association is resolved at final Review inside the same Hamper workflow; no separate Customer workflow, cache or commit path.
+5. Shared committed lifecycle: one authoritative database contract and one Realtime invalidation mechanism for both capabilities; revision edits, Customer detach/delete, final-state event coalescing, cursor/snapshot recovery and offline reconciliation.
 6. Ready-made remains deferred and is not a VS-01/VS-02 dependency.
 
 Old immutable-record, non-monetary-only VS-01, ETL price-audit and unknown-retention statements are no longer current decisions.
