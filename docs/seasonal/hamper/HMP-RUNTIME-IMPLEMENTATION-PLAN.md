@@ -232,3 +232,9 @@ Authorization does not waive engineering gates: provider allocation, trusted emp
 
 - CI #4942 identified the stale legacy needs-resolution assertion; commit acec394 moved that assertion to the Review model contract and added Context projection checks.
 - CI #4943 then stopped on the newly added static assertions because their regular-expression metacharacters were double-escaped. This is a test-authoring defect, not a Runtime failure. Correct the regex literals and rerun exact-head CI; do not reintroduce duplicated issue logic in the controller.
+
+
+### 7.10 Context Review test-harness isolation
+
+- CI #4944 reached HMP-NEXT-02 and failed because the test harness transpiles the pure model modules into one temporary module; the Context Review helper named issue collided with the existing Review helper of the same top-level name.
+- Rename the Context-specific helper to contextIssue. This is a module/test-harness symbol collision; it does not change the Review contract or business rules. Rerun exact-head CI before proceeding.

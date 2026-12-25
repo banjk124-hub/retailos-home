@@ -925,3 +925,10 @@ Do not mark Runtime accepted from UI appearance alone. Evidence must cover domai
 - CI #4943 on acec394 failed in HMP-VS-00 because three new static assertions used double-escaped regex metacharacters. The first failing assertion could not match the actual projection expression in DisplayHamperWorkspace.
 - The test contract is being corrected to match the real source expression and to check absence of Customer/destination fields as object properties rather than matching explanatory comments.
 - No production Runtime failure was reported before the preflight stop. A fresh exact-head CI run is required after this test-only correction.
+
+
+## 2026-12-25 — CI #4944 model test result
+
+- CI #4944 on 9999a5 failed in HMP-NEXT-02 because the concatenated pure-model test harness found duplicate top-level helper name issue in reviewModel and contextReviewModel.
+- Context helper renamed to contextIssue to keep module symbols distinct in the test harness. No business rule or persisted data contract changed.
+- Exact-head CI must be rerun after this correction; no Runtime deployment or remote data change occurred.

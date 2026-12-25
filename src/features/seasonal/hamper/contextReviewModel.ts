@@ -105,7 +105,7 @@ const moneySum = (a: number, b: number) => {
   return Number.isFinite(value) && value >= 0 ? value : null;
 };
 
-function issue(
+function contextIssue(
   code: ContextReviewIssue['code'],
   severity: ReviewIssue['severity'],
   message: string,
@@ -133,21 +133,21 @@ export function buildHamperWorkingContextReview(context: HamperWorkingContextDra
   let total = 0;
   let totalValid = true;
 
-  if (!context.id.trim()) issues.push(issue('CONTEXT_ID_INVALID', 'blocking',
+  if (!context.id.trim()) issues.push(contextIssue('CONTEXT_ID_INVALID', 'blocking',
     'Working Context chưa có định danh ổn định.', 'Khởi tạo lại phiên làm việc.'));
-  if (context.giftSets.length === 0) issues.push(issue('CONTEXT_EMPTY', 'info',
+  if (context.giftSets.length === 0) issues.push(contextIssue('CONTEXT_EMPTY', 'info',
     'Context chưa có cấu hình Hamper.', 'Tạo ít nhất một cấu hình Hamper.'));
   const requestedValid = context.requestedHamperQuantity === null || positiveSafeInt(context.requestedHamperQuantity);
-  if (!requestedValid) issues.push(issue('REQUESTED_QUANTITY_INVALID', 'blocking',
+  if (!requestedValid) issues.push(contextIssue('REQUESTED_QUANTITY_INVALID', 'blocking',
     'Số lượng Hamper yêu cầu phải là số nguyên dương.', 'Kiểm tra lại số lượng yêu cầu.'));
   const contextBudgetValid = context.budgetPerHamper === null || nonNegativeFinite(context.budgetPerHamper);
-  if (!contextBudgetValid) issues.push(issue('BUDGET_INVALID', 'blocking',
+  if (!contextBudgetValid) issues.push(contextIssue('BUDGET_INVALID', 'blocking',
     'Ngân sách tham chiếu của Context không hợp lệ.', 'Kiểm tra lại ngân sách mỗi Hamper.'));
 
   for (const [index, giftSet] of context.giftSets.entries()) {
     const id = giftSet.id.trim();
     const name = giftSet.name.trim() || 'Cấu hình ' + (index + 1);
-    if (!id || seenGiftSetIds.has(id)) issues.push(issue('GIFT_SET_ID_DUPLICATE', 'blocking',
+    if (!id || seenGiftSetIds.has(id)) issues.push(contextIssue('GIFT_SET_ID_DUPLICATE', 'blocking',
       'Cấu hình Hamper thiếu định danh hoặc bị trùng.', 'Tạo định danh riêng cho từng cấu hình.', id || null, name));
     if (id) seenGiftSetIds.add(id);
 
@@ -155,19 +155,19 @@ export function buildHamperWorkingContextReview(context: HamperWorkingContextDra
     if (!countValid) {
       physicalCountValid = false;
       invalidQuantityCount += 1;
-      issues.push(issue('GIFT_SET_QUANTITY_INVALID', 'blocking',
+      issues.push(contextIssue('GIFT_SET_QUANTITY_INVALID', 'blocking',
         'Số lượng Hamper vật lý phải là số nguyên dương.', 'Điều chỉnh số lượng cấu hình.', id || null, name));
     } else {
       const next = quantitySum(physicalHamperCount, giftSet.physicalQuantity);
       if (next === null) {
         physicalCountValid = false;
-        issues.push(issue('CONTEXT_TOTAL_OVERFLOW', 'blocking',
+        issues.push(contextIssue('CONTEXT_TOTAL_OVERFLOW', 'blocking',
           'Tổng số Hamper vật lý vượt giới hạn tính toán an toàn.', 'Kiểm tra số lượng các cấu hình.', id || null, name));
       } else physicalHamperCount = next;
     }
 
     const overrideValid = giftSet.budgetOverridePerHamper === null || nonNegativeFinite(giftSet.budgetOverridePerHamper);
-    if (!overrideValid) issues.push(issue('BUDGET_INVALID', 'blocking',
+    if (!overrideValid) issues.push(contextIssue('BUDGET_INVALID', 'blocking',
       'Ngân sách ghi đè của cấu hình không hợp lệ.', 'Kiểm tra ngân sách mỗi Hamper.', id || null, name));
     const effectiveBudgetPerHamper = overrideValid
       ? giftSet.budgetOverridePerHamper ?? (contextBudgetValid ? context.budgetPerHamper : null)
@@ -185,11 +185,11 @@ export function buildHamperWorkingContextReview(context: HamperWorkingContextDra
       ? quantityProduct(perHamper.summary.itemCount, giftSet.physicalQuantity)
       : null;
     if (countValid && extendedQuantity === null && perHamper.summary.itemCount > 0) {
-      issues.push(issue('DEMAND_OVERFLOW', 'blocking',
+      issues.push(contextIssue('DEMAND_OVERFLOW', 'blocking',
         'Tổng nhu cầu sản phẩm của cấu hình vượt giới hạn tính toán an toàn.', 'Kiểm tra số lượng sản phẩm và số lượng Hamper.', id || null, name));
     } else if (extendedQuantity !== null) {
       const next = quantitySum(itemCount, extendedQuantity);
-      if (next === null) issues.push(issue('DEMAND_OVERFLOW', 'blocking',
+      if (next === null) issues.push(contextIssue('DEMAND_OVERFLOW', 'blocking',
         'Tổng nhu cầu sản phẩm của Context vượt giới hạn tính toán an toàn.', 'Kiểm tra số lượng các cấu hình.', id || null, name));
       else itemCount = next;
     }
@@ -199,13 +199,13 @@ export function buildHamperWorkingContextReview(context: HamperWorkingContextDra
       : null;
     if (countValid && perHamper.summary.total !== null && extendedTotal === null) {
       totalValid = false;
-      issues.push(issue('CONTEXT_TOTAL_OVERFLOW', 'blocking',
+      issues.push(contextIssue('CONTEXT_TOTAL_OVERFLOW', 'blocking',
         'Tổng giá trị cấu hình vượt giới hạn tính toán an toàn.', 'Kiểm tra đơn giá và số lượng Hamper.', id || null, name));
     } else if (extendedTotal !== null) {
       const next = moneySum(total, extendedTotal);
       if (next === null) {
         totalValid = false;
-        issues.push(issue('CONTEXT_TOTAL_OVERFLOW', 'blocking',
+        issues.push(contextIssue('CONTEXT_TOTAL_OVERFLOW', 'blocking',
           'Tổng giá trị Context vượt giới hạn tính toán an toàn.', 'Kiểm tra đơn giá và số lượng các cấu hình.', id || null, name));
       } else total = next;
     } else totalValid = false;
@@ -215,7 +215,7 @@ export function buildHamperWorkingContextReview(context: HamperWorkingContextDra
     for (let lineIndex = 0; lineIndex < perHamper.lines.length; lineIndex += 1) {
       const reviewLine = perHamper.lines[lineIndex];
       const sourceLine = giftSet.lines[lineIndex];
-      if (seenRows.has(reviewLine.rowId)) issues.push(issue('DUPLICATE_PRODUCT_LINE', 'blocking',
+      if (seenRows.has(reviewLine.rowId)) issues.push(contextIssue('DUPLICATE_PRODUCT_LINE', 'blocking',
         'Một cấu hình có nhiều dòng cho cùng sản phẩm nguồn.', 'Gộp số lượng về một Product Line.', id || null, name, reviewLine.rowId));
       seenRows.add(reviewLine.rowId);
 
@@ -223,7 +223,7 @@ export function buildHamperWorkingContextReview(context: HamperWorkingContextDra
         ? quantityProduct(reviewLine.quantity, giftSet.physicalQuantity)
         : null;
       if (countValid && positiveSafeInt(reviewLine.quantity) && requiredQuantity === null) {
-        issues.push(issue('DEMAND_OVERFLOW', 'blocking',
+        issues.push(contextIssue('DEMAND_OVERFLOW', 'blocking',
           'Nhu cầu sản phẩm vượt giới hạn tính toán an toàn.', 'Kiểm tra số lượng Product Line và số lượng Hamper.', id || null, name, reviewLine.rowId));
       }
       const extendedLineTotal = requiredQuantity !== null && reviewLine.lineTotal !== null
@@ -244,7 +244,7 @@ export function buildHamperWorkingContextReview(context: HamperWorkingContextDra
 
       const rowId = reviewLine.rowId.trim();
       if (!rowId) {
-        issues.push(issue('PRODUCT_IDENTITY_CONFLICT', 'blocking',
+        issues.push(contextIssue('PRODUCT_IDENTITY_CONFLICT', 'blocking',
           'Product Line không có định danh nguồn ổn định.', 'Đối chiếu lại sản phẩm trong danh mục.', id || null, name));
         continue;
       }
@@ -264,14 +264,14 @@ export function buildHamperWorkingContextReview(context: HamperWorkingContextDra
           existing.identityConflict = true;
           existing.requiredQuantity = null;
           existing.sourceResolved = false;
-          issues.push(issue('PRODUCT_IDENTITY_CONFLICT', 'blocking',
+          issues.push(contextIssue('PRODUCT_IDENTITY_CONFLICT', 'blocking',
             'Cùng một source row đang ánh xạ tới nhiều định danh hàng hóa.', 'Đối chiếu Goldcode/Barcode và nguồn Seasonal.', id || null, name, rowId));
         } else if (!existing.identityConflict) {
           const next = existing.requiredQuantity !== null && requiredQuantity !== null
             ? quantitySum(existing.requiredQuantity, requiredQuantity)
             : null;
           if (next === null && existing.requiredQuantity !== null && requiredQuantity !== null) {
-            issues.push(issue('DEMAND_OVERFLOW', 'blocking',
+            issues.push(contextIssue('DEMAND_OVERFLOW', 'blocking',
               'Nhu cầu tổng hợp của sản phẩm vượt giới hạn tính toán an toàn.', 'Kiểm tra số lượng trên các cấu hình.', id || null, name, rowId));
           }
           existing.requiredQuantity = next;
