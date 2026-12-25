@@ -176,7 +176,7 @@ The accepted workspace transition begins from the actual Hamper Kit card and doe
 Proposed reveal order:
 1. Page structure and stable background/surface establish.
 2. Hamper Kit identity/header enters.
-3. Three peer Spotlights reveal as one grouped composition with a restrained stagger.
+Two Landing entries reveal as one grouped composition with a restrained stagger.
 4. Picked-list heading and truthful local committed-cache state appear.
 5. Interaction-ready/focus ownership is established.
 
