@@ -546,7 +546,7 @@ The employee-led Hamper flow remains one unified workflow. Customer details are 
 
 Cloudflare is the preferred platform direction: Workers for trusted APIs, D1 as the candidate authoritative relational store, Durable Objects only if coordination/realtime needs justify them, R2 for retained files only when required, KV for non-authoritative cache/configuration, and Queues/Workflows/Cron only for concrete background workloads. Supabase remains conditional after auditing existing Auth/Realtime dependencies. Existing PWA hosting is not migrated as part of this decision.
 
-The technical target must be proven against concurrency, idempotency, recovery, backups, quota behavior and actual employee identity/permissions before implementation. No runtime/schema/infrastructure change is authorized.
+The technical target must be proven against concurrency, idempotency, recovery, backups, quota behavior and actual employee identity/permissions before implementation. Runtime implementation is authorized only after the documentation PR is merged, exact-head CI is green and merged main is re-audited. Production remains excluded.
 
 ## Owner correction — Context-driven orchestration and shared cloud portfolio (2026-12-25)
 
