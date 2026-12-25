@@ -67,7 +67,7 @@ Names, reorder, duplicate, adjustments and discount controls are not assumed. Di
 
 ### 2.1 Product source
 
-For loose-product selection in Display and Customer, the approved product source is the existing Seasonal normalized projection derived from Shared Local Cache dataset `ton-gia`. Ready-made supplied-kit records have a separate upstream source/feed; Seasonal is only a reference/enrichment source where a supplied kit explicitly maps to Seasonal products. Verified implementation paths:
+For loose-product selection in the current Hamper tự chọn workflow, the approved product source is the existing Seasonal normalized projection derived from Shared Local Cache dataset `ton-gia`. Ready-made supplied-kit records have a separate future upstream source/feed; Seasonal is only a reference/enrichment source where a supplied kit explicitly maps to Seasonal products. Verified implementation paths:
 - `src/features/seasonal/data/seasonalCatalogCache.ts`
 - `src/features/seasonal/data/seasonalCatalogSync.ts`
 - `src/features/data/sharedDatasetConsumer.ts`
@@ -75,7 +75,7 @@ For loose-product selection in Display and Customer, the approved product source
 The projection preserves the 11 original source columns and provides `rowId`, `sourceRowNumber`, `sourceColumns`, `goldcode`, `barcode`, `stockRaw`, parsed `stock`, `imageUrl`, `displayPriceRaw`, `identityMode`, `identityAmbiguous` and `fingerprint`. Seasonal owns parsing, source identity, atomic row reconciliation, metadata and LKG.
 
 Hamper must:
-- Display and Customer consume the committed Seasonal derived cache, not raw Shared Cache rows;
+- The custom Hamper workflow consumes the committed Seasonal derived cache, not raw Shared Cache rows;
 - Ready-made consumes its own validated upstream feed and may resolve explicit product references against the Seasonal derived cache;
 - treat events as invalidation hints and reread the authoritative local IndexedDB projection;
 - do not duplicate the Seasonal `ton-gia` parser or create an alternate lookup for loose products; Ready-made may own a feed adapter/parser once its upstream contract is supplied, and must not invent that contract;
@@ -96,7 +96,7 @@ The existing `startSharedDatasetConsumer` is a lifecycle/invalidation primitive,
 
 ### 2.3 Source freshness and LKG
 
-- Display and Customer store the processed Seasonal input identity they consumed (release, snapshot date, source commit identity, schema version and Seasonal processor version). Ready-made stores its upstream feed identity/version and, when it resolves Seasonal references, the relevant Seasonal projection identity.
+- The custom Hamper feature stores the Seasonal input identity it consumed (release, snapshot date, source commit identity, schema version and Seasonal processor version). Ready-made stores its future upstream feed identity/version and, when it resolves Seasonal references, the relevant Seasonal projection identity.
 - Same identity skips unnecessary processing; changed identity triggers only the owning capability's reconciliation.
 - Preserve the last-known-good capability cache if parsing, validation, computation or IndexedDB commit fails.
 - Do not publish a processed-input identity before the corresponding output is durably committed and verified.
@@ -220,14 +220,14 @@ Committed records are not edited in place by local cache mutation. Owner-confirm
 
 ## 7. Supabase, Realtime and cross-device authority
 
-- Supabase is the authoritative store for committed Display/Customer records only; it is not the Seasonal catalog store and not a Working State sync service.
-- Do not create feature tables, RPCs, RLS or Realtime channels until trusted site scope, employee permissions, PII policy and exact payload contracts are approved.
+- Supabase is the intended authoritative store for committed Context aggregates only; it is not the Seasonal catalog store and not a Working State sync service.
+- Do not create feature tables, RPCs, RLS or Realtime channels until trusted employee/Owner permissions, atomic Context payload and exact security contracts are verified and approved. No branch/site partition or Customer PII policy is required for this release.
 - AUTH currently establishes identity/session validity and account lifecycle; it does not provide a complete module permission matrix or a verified Hamper site/branch claim. `EmployeeSession`, department, position and local role are not server authorization.
 - Site/branch scope must come from a trusted server-side assignment/claim or deployment boundary validated by the data service. Never trust a site ID supplied only by the browser.
 - Realtime carries only record identity, capability kind, revision and minimal invalidation metadata; no customer name/phone or full composition payload.
 - Receiving devices fetch/read the authoritative record under server-enforced scope. They do not trust the event body as content.
 - Reconcile by stable record ID + monotonic revision/cursor; reject stale/duplicate replay. Recover missed events on startup/foreground and cursor gaps by authoritative read/snapshot.
-- The picked-list cache is updated only after validated read-back; it remains read-only and contains committed Display/Customer records only.
+- The Picked List cache is updated only after validated read-back; it remains read-only and contains fully committed Context aggregates only.
 - No generic polling loop, cloud copy of Working State or permanent connection solely to synchronize transient edits.
 
 ## 8. UI and Experience Architecture decisions for implementation
@@ -339,7 +339,7 @@ The approved Hamper price interpretation in Owner Decisions §2.2 is not reopene
 | HMP-ADR-006 | Stock is informational; no reservation/decrement | Closed |
 | HMP-ADR-007 | Owner-approved Display applied-price interpretation; typed projection and safe local totals | Business meaning closed for Display; typed projection/fixtures/rounding remain implementation evidence; authoritative commit remains security-gated |
 | HMP-ADR-008 | Ready-made feed deferred to VS-03 | Closed as sequencing decision |
-| HMP-ADR-009 | Customer PII persistence blocked pending owner/privacy approval | Open |
+| HMP-ADR-009 | Customer PII persistence | Deferred outside current release; not a current blocker |
 | HMP-ADR-010 | Trusted site/module authorization required server-side | Open dependency |
 | HMP-ADR-011 | Committed Hamper edit via local Working State and explicit new revision; archive/restore/delete remain separate | Edit owner-confirmed; management lifecycle separately gated |
 | HMP-ADR-012 | Ready-made cross-use disabled | Closed |
@@ -351,14 +351,14 @@ The approved Hamper price interpretation in Owner Decisions §2.2 is not reopene
 
 ## 10. Owner decision supersession — 2026-12-18
 
-Use [Owner Decisions & Next Plan](./OWNER_DECISIONS_AND_NEXT_PLAN.md) as the latest binding owner decision record. Older statements that committed records are immutable, edit/archive/restore are deferred, archive retention is unknown, price depends on ETL audit/other datasets, or VS-01 is non-monetary-only are superseded. Edit/revision is allowed; archive restore is 3 days followed by trusted purge. Seasonal ton-gia is the source; Hamper owns the Display price interpretation and typed projection. Display Working State has one active session at a time with multiple explicitly retained local sessions and a keep/discard/stay gate; Customer recovery remains separately gated. Display may calculate a complete local total only when every line has a safe applied unit price; authoritative price-dependent commit remains subject to remaining precision/rounding, trusted authorization and server-commit gates. Current delivery focuses on Display then Customer; Ready-made is deferred. Each VS requires independent ED/PCR-01 discovery and prototype acceptance before runtime UI. Realtime events are invalidation hints; receivers reconcile record existence, revision and lifecycle against authoritative storage.
+Use [Owner Decisions & Next Plan](./OWNER_DECISIONS_AND_NEXT_PLAN.md) and HMP-SPEC-05 as the current binding owner decision records. Older Display/Customer capability splits, Customer PII gates, branch/site authorization and immutability assumptions are historical and superseded. The current custom workflow is Hamper tự chọn, using the existing Display workspace as its runtime foundation. Context is the transaction/revision aggregate; Save is explicit and all-or-nothing. The approved Hamper-owned price interpretation remains in force and must not be reopened. Daily stock publication identity is used for Review; shortage/unknown requires acknowledgement but does not block confirmation after acknowledgement. All active employees may view/create/edit; only Owner may Archive/Restore. Restore is available for 3 days from the authoritative timestamp, followed by bounded opportunistic cleanup. Realtime is an invalidation hint; receivers reconcile record existence, Context revision and lifecycle against authoritative storage.
 
 
 ## 11. Display runtime implementation authorization — owner supersession — 2026-12-18
 
 The final gate statement in §10 that every VS must wait for prototype acceptance before any runtime UI is too broad for the current Display slice and is superseded by the owner's explicit implementation direction recorded in [Owner Decisions §16 and §19](./OWNER_DECISIONS_AND_NEXT_PLAN.md). The existing Display Spotlight → Display workspace runtime implementation is authorized and is tracked in PR #390.
 
-This does not waive any RD-04 security or authoritative commit gates. The following remain blocked: Supabase schema/RPC/RLS/Realtime writes without trusted site/employee authorization; authoritative commit until the server-side contract, idempotency and recovery behavior are closed; stock reservation/decrement; Customer PII persistence; Production deployment without separate approval.
+This does not waive any RD-04 security or authoritative commit gates. The following remain blocked: Supabase schema/RPC/RLS/Realtime writes until trusted employee/Owner authorization and atomic Context Save are verified; authoritative commit until idempotency, read-back and recovery behavior are closed; stock reservation/decrement; Production deployment without separate approval. Customer and branch/site partitioning are outside current scope.
 
 The current Display price parser and local totals may be implemented from the owner-approved GIÁ BÁN HIỂN THỊ interpretation when every line has a safe applied unit price. This does not authorize an authoritative price-dependent commit or any inferred price economics. Current implementation comparison and open ED/mobile/device gates are recorded in [VS-01B-02 §17](./view-specs/VS-01B-02-DISPLAY-WORKSPACE.md) and [Implementation Status §24](./IMPLEMENTATION_STATUS.md).
 
