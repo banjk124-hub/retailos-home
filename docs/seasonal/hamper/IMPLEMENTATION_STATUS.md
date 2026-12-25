@@ -1,5 +1,7 @@
 > **Scope correction — 2026-12-25:** The current Hamper release is one internal store, one custom Hamper workflow, and no Customer capability. Customer is a possible future extension only. Branch/site partitioning is not required. Existing Display runtime is the foundation being reconciled; current Review has no Hamper-count aggregate stock validation and Commit remains unavailable. HMP-SPEC-05 is the target plan, not implemented functionality.
 
+> **Current status authority — 2026-12-25:** Historical phase/status entries below are point-in-time records. The current single-store, no-Customer scope and specification state are summarized in §32; use that section together with HMP-RD-04 §14–15 and HMP-SPEC-05 for current decisions.
+
 # Hamper Kit — Implementation Status
 
 **Status date:** 2026-12-23  
@@ -809,3 +811,22 @@ A working contract has been added to HAMPER_SELF_SELECTED_FOUNDATION.md §12. It
 
 
 > **Stock confirmation policy correction — 2026-12-25:** The previous status wording that treated insufficient/unknown/stale stock as a hard confirmation block is superseded. The target behavior is explicit acknowledgement, persisted with the committed Hamper revision and visible across devices. This is not stock reservation, decrement or purchase-order creation.
+
+## 32. Current Hamper specification status — 2026-12-25
+
+**Current PR:** [#426 — single-store stock-aware SPEC-05](https://github.com/banjk124-hub/retailos-home/pull/426), branch `docs/hamper-unified-workflow-spec`.
+
+| Workstream | Current state | Remaining gate |
+|---|---|---|
+| Business scope | Owner-confirmed: one store, one custom Hamper workflow, no Customer capability | No Customer or branch/site dependency may be reintroduced |
+| Shared permissions | Owner-confirmed: all active employees view/create/edit; Owner only Archive/Restore | Verify actual DEV AUTH identity/role source and server-side enforcement |
+| Context/save model | Documented: Context is transaction/revision unit; atomic Save covers all Hamper configurations and Product Lines | Verify server transaction and expected-revision enforcement |
+| Multi-employee editing | Owner-confirmed target: Realtime notice, preserve local edits, reconcile non-overlap, employee resolves conflicts | Implementation and two-device acceptance not started |
+| Stock | Owner-confirmed: daily snapshot; aggregate demand; shortage/unknown acknowledgement, no reservation/decrement | Verify publication identity/freshness and current runtime behavior |
+| Price | Existing Hamper-owned `GIÁ BÁN HIỂN THỊ` contract remains authoritative | Implement/test against approved fixtures; do not reopen business interpretation |
+| Archive/Restore | Owner-only; 3-day restore; bounded opportunistic cleanup | Owner must confirm whole-Context vs single-configuration Archive scope |
+| PCR-01 | Current single-cache/Context model documented; historical topology being reconciled | Complete source/data/cache compatibility audit |
+| SPEC-04 | Business/security behavior documented | Verify AUTH, atomicity, idempotency, read-back and event recovery |
+| SPEC-05 | Draft implementation plan documented | Complete ED/PCR-01 alignment and explicit Owner approval |
+
+**Implementation boundary:** documentation only. No runtime, IndexedDB, Supabase, Worker, Realtime or Production changes. PR merge and implementation remain separate approval gates. Exact-head CI status must be checked from the current PR head; a prior run is not evidence for later commits.
