@@ -863,7 +863,7 @@ This is a binding correction to the business model, not implementation authoriza
 
 ## Current runtime audit — 2026-12-25
 
-The current DEV source audit is consolidated in [HMP-SPEC-06 §8–10](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md). Verified baseline: the existing Display-named workspace is a local product-discovery/composition runtime with IndexedDB Working State/Working Sessions and local Review validation. It has no verified Customer association, Context destination routing, multi-configuration aggregate, authoritative Hamper Save, remote Picked List or Hamper Realtime invalidation. The current CI run on PR #426 head was still in progress during this audit; do not treat it as completed acceptance. No code/schema/provider/deployment change was made.
+The current DEV source audit is consolidated in [HMP-SPEC-06 §8–10](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md). Verified baseline: the existing Display-named workspace is a local product-discovery/composition runtime with IndexedDB Working State/Working Sessions and local Review validation. It has no verified Customer association, Context destination routing, multi-configuration aggregate, authoritative Hamper Save, remote Picked List or Hamper Realtime invalidation. The latest CI check observed on PR #426 head completed successfully; every documentation change after that check requires a fresh CI run on the new exact head. No code/schema/provider/deployment change was made.
 
 
 ## Runtime alignment — supplement semantics confirmed (2026-12-25)
@@ -879,3 +879,22 @@ Binding invariants:
 6. Editing an existing committed configuration remains a separate Option B local Edit Working State + explicit Save flow. Any three-way merge used to reconcile concurrent edits is not supplement semantics and must not be reused to merge a new composition into an existing configuration.
 
 This decision resolves the supplement semantics gate in HMP-SPEC-06. It does not approve implementation, schema, provider, authorization, archive-target or deployment choices. Those remain governed by the full specification and owner approval gate.
+
+
+## Owner-confirmed Runtime behavior and execution status — 2026-12-25
+
+The owner has confirmed the following target behavior:
+- Picked List shows anonymous Hampers directly; Customer-associated Contexts show Customer name, phone, Pick date and Hamper count, then drill down to Hampers and Product Lines.
+- Gỡ removes only the Customer association and preserves all Hamper data. Xóa Customer cascades through all Hamper data belonging to that Customer and requires explicit confirmation. Deleting one Hamper removes only that Hamper and its Product Lines.
+- Product-level edits are staged and committed once through explicit Save. Customer detach, Customer cascade delete and Hamper delete execute immediately after confirmation.
+- Concurrent edits reconcile base/local/latest state: retain non-conflicting changes, recalculate dependent values and require employee resolution for conflicts using latest data. A deleted target blocks stale Commit and cannot be resurrected from cache.
+- One final-state event follows one successful Commit. Intermediate edits do not emit events. Missed events are coalesced to the latest authoritative state.
+- No continuous polling. Open/foreground/reconnect triggers one catch-up before online Picked List display. Incremental updates are scoped; full authoritative snapshot is the fallback when cursor/scope integrity cannot be proven.
+- Customer selection occurs at final Review and may be skipped. Customer records originate from employee-entered consultation needs; no external Customer master is assumed.
+- Context budget is the common reference; a Hamper may override it.
+
+### Current delivery gate
+PR #426's earlier CI success applied to its then-current head only. The newly aligned documentation must be checked on the exact latest head. After merge, re-fetch main and verify the merge commit and relevant files before any Runtime implementation. Runtime begins from verified main, DEV-only.
+
+### Required engineering proof
+Do not mark Runtime accepted from UI appearance alone. Evidence must cover domain invariants, IndexedDB compatibility, atomic transaction and idempotency, authorization, revision/CAS, conflict resolution, delete cascades, event emission after commit, event coalescing, no-polling, cursor expiry, offline/multi-day recovery, stale-target protection and physical-device behavior. Every technical change must state whether existing code was retained, upgraded, replaced or removed and why.
