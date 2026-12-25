@@ -1,5 +1,8 @@
 # Hamper Kit — PCR-01 Data Architecture
 
+> **Binding owner scope — 2026-12-25 (SPEC-05):** This document's historical three-capability/cache topology below is not the current release architecture. The current release has ONE custom Hamper workflow and ONE shared Hamper data model for one internal store. Customer is not implemented or included in this release; do not create Customer entities, Customer cache, Customer fields/PII, matching, deletion or UI as dependencies. Branch/site partitioning and cross-branch inventory are out of scope. The existing Display workspace is the current runtime foundation, not a separate business workflow or a separate committed-record type. Picked Hamper List remains the committed projection; local composition/editing remains employee-scoped Working State. Ready-made is a separate deferred capability and must not be allowed to split or fork the custom Hamper workflow. This binding scope supersedes conflicting capability counts, cache tables, flow diagrams and Customer/branch gates in this document until a future owner-approved scope change.
+
+
 **Status:** Target architecture documented; no Hamper runtime cache, schema, RPC or Supabase feature object is implemented.  
 **PCR standard:** `docs/ai-context/PCR_01_PROGRESSIVE_CONTENT_REVEAL.md` v1.2.  
 **Data Platform authority:** `docs/retailos-data/README.md`, `SYSTEM.md`, `DATA_MAP.md`, `LIFECYCLE.md`.  
@@ -7,12 +10,12 @@
 
 ## 1. Architectural objective
 
-Provide three independently owned Hamper capabilities with separate feature caches and local transient Working State. Display and Customer consume the existing Seasonal normalized product projection for loose-product selection. Ready-made consumes a separate upstream supplied-kit feed and may resolve validated references to Seasonal products where applicable. Publish only confirmed Display/Customer Hampers as authoritative shared records.
+Provide one custom Hamper workflow with one shared Hamper data model, using the existing Display workspace as its current runtime foundation. The workflow consumes the existing Seasonal normalized product projection for loose-product selection. Local transient Working State remains separate from the committed Picked Hamper List projection. Publish only explicitly confirmed Hamper records as authoritative shared records. Ready-made remains deferred and separate; Customer is outside the current release.
 
 The architecture must preserve:
-- one authoritative Seasonal normalized product projection for Display/Customer loose-product selection and validated kit references;
-- a distinct upstream supplied-kit source for Ready-made, once its contract is available;
-- three separate feature cache/processing boundaries;
+- one authoritative Seasonal normalized product projection for custom Hamper product selection;
+- one custom Hamper feature/cache ownership boundary for the current workflow;
+- Ready-made's distinct upstream supplied-kit source only if/when that deferred capability is separately approved;
 - transient uncommitted work distinct from committed business records;
 - one committed-record replica for the picked list;
 - authoritative Supabase commit and post-commit cross-device invalidation/reconciliation;
@@ -54,7 +57,7 @@ The current `displayPriceRaw` is a raw value. `GIÁ BÁN` and other source field
 - The Seasonal derived cache emits `retailos:seasonal-derived-cache-updated` after a successful derived-cache reconciliation.
 - Feature processing remains Feature-owned. Do not add a central business dependency registry, universal recalculation engine, scheduler or Feature Cache coordinator.
 
-Display and Customer consume the Seasonal derived projection, not the raw source sheet. Their implementations must bridge successful Seasonal-derived-cache changes to the relevant feature consumers and reread the authoritative local Seasonal cache. An event payload is only an invalidation hint. Do not assume the raw Shared Cache event means the derived Seasonal cache is already committed. Ready-made is different: its primary source is the as-yet-unknown upstream supplied-kit feed; it may resolve references against Seasonal products but must not treat Seasonal as the source of the supplied kit itself.
+The current custom Hamper workflow consumes the Seasonal derived projection, not the raw source sheet. Their implementations must bridge successful Seasonal-derived-cache changes to the relevant feature consumers and reread the authoritative local Seasonal cache. An event payload is only an invalidation hint. Do not assume the raw Shared Cache event means the derived Seasonal cache is already committed. Ready-made is different: its primary source is the as-yet-unknown upstream supplied-kit feed; it may resolve references against Seasonal products but must not treat Seasonal as the source of the supplied kit itself.
 
 ## 3. Target data flow
 
