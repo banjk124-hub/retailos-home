@@ -440,4 +440,4 @@ Reconciliation is field/line scoped, not whole-record replacement:
 
 ### 19.4 Scope and approval boundary
 
-This decision defines the target business behavior and consistency contract. Exact field-level merge keys, structural conflict scopes, event replay/cursor implementation, IndexedDB representation, server-side atomic revision enforcement, authorization and retry details remain HMP-SPEC-03/04 work. It does not authorize runtime, IndexedDB schema, Supabase schema/RPC/RLS/Realtime or Production changes.
+This decision defines the target business behavior and consistency contract. Logical field/line merge scopes, event/cursor recovery and the atomic Save/security contract are now documented in PCR-01 §12 and HMP-RD-04 §14. Physical IndexedDB representation, deployed AUTH/site-permission mapping, actual DEV database reconciliation and final event/cursor mechanism remain implementation gates. This does not authorize runtime, IndexedDB schema, Supabase schema/RPC/RLS/Realtime or Production changes.
