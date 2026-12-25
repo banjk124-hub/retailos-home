@@ -1,4 +1,6 @@
 > **Superseding owner clarification (2026-12-24):** See [Hamper tự chọn — Foundation & Business Expansion Specification](./HAMPER_SELF_SELECTED_FOUNDATION.md). The previous Display/Customer split is no longer the Landing/runtime capability model. Keep the existing Display runtime as the local-first foundation and expand it incrementally. All product lookup, selection, composition, calculations, Working State and Review remain local. Supabase is used only after an explicit save/share decision for authoritative persistence and post-success Realtime invalidation; Realtime is a hint, not business data or a calculation service. The older decisions below remain historical evidence and are superseded where inconsistent with this clarification. This note does not authorize schema, RPC, RLS, Realtime or Production changes.
+>
+> **Binding scope correction — 2026-12-25:** Current release is one internal store and one custom Hamper workflow. Customer is excluded (future extension only); no Customer fields/PII, matching, Context selection, conversion, deletion, cache or UI are current dependencies. No branch/site partitioning is required. All active employees may view/create/edit the shared Picked Hamper List; only Owner may Archive/Restore. Context is the Save/revision aggregate and contains one or more Hamper configurations. Stock shortage/unknown/stale requires explicit acknowledgement, not a hard confirmation block. The existing Hamper price interpretation in §2.2 remains the approved contract and must not be reopened or reinterpreted.
 
 
 ## 0. Unified workflow decision — 2026-12-24 (binding)
@@ -419,3 +421,20 @@ This is the binding scope correction for the current release and supersedes olde
 - SPEC-05 is now the integrated delivery plan covering business calculation, PCR-01, Review UX, confirmation gate, concurrency, CI, physical-device acceptance and rollback.
 
 The worked example and binding UI/data rules are in [HAMPER_SELF_SELECTED_FOUNDATION.md §20](./HAMPER_SELF_SELECTED_FOUNDATION.md#20-owner-scope-correction--single-store-customer-deferred-stock-aware-hamper-quantity--2026-12-25) and [ROADMAP.md §12](./ROADMAP.md#12-hmp-spec-05--integrated-implementation-plan-owner-correction-2026-12-25). No runtime or backend changes are authorized by this specification update.
+
+## 7. Current owner-confirmed scope and remaining business gate — 2026-12-25
+
+- One internal store; no branch/site partitioning or cross-branch inventory.
+- One custom Hamper workflow; the existing Display workspace is its runtime foundation, not a separate business capability.
+- No Customer capability in this release. Customer data, PII, matching, conversion, deletion and Customer-specific UI/cache are excluded.
+- Picked Hamper List is shared store-wide. All active employees may view/create/edit; only Owner may Archive/Restore.
+- One Context may contain multiple Hamper configurations. Context is the transaction and revision unit; Save is all-or-nothing for the Context and all child configurations/lines.
+- Daily stock snapshot cadence is confirmed. Use actual snapshot publication date/release/commit identity; do not invent a fixed TTL or infer freshness from processor-ready status.
+- Stock shortage/unknown/stale is acknowledgement-required, not a hard confirmation block after acknowledgement.
+- Existing §2.2 price interpretation remains the approved business contract. Engineering must implement and test that contract, not reopen pricing policy.
+
+**Open Owner decision:** When a Context contains multiple Hamper configurations, does Archive/Restore apply to the entire Context or to one configuration? Engineering recommendation: whole Context, because Context is the transaction/revision aggregate. No partial Archive behavior should be implemented until this is confirmed.
+
+**Technical gates (not additional business choices):** verify the DEV AUTH source for Owner/employee identity and server-side permissions; verify the atomic Context write boundary and idempotent request recovery; prove Realtime invalidation plus authoritative read-back/cursor repair; and validate bounded opportunistic expiry cleanup against Supabase Free limits. These are source/architecture verification tasks, not requests to revisit the confirmed business rules.
+
+No runtime, IndexedDB schema, Supabase schema/RPC/RLS/Realtime, Worker or Production change is authorized by this decision record.
