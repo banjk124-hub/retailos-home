@@ -512,3 +512,38 @@ Realtime is a prompt to check for change, not a durable queue and not authoritat
 ### 12.7 Explicitly unresolved implementation decisions
 
 This contract does not select physical IndexedDB stores, SQL table names, RPC names, event provider, cursor storage format or retention duration. HMP-SPEC-04 must close trusted site/employee authorization, atomic revision enforcement, idempotency, transactional event publication, Customer PII access/retention, deletion audit and uncertain-outcome recovery. HMP-SPEC-05 must turn the accepted contract into implementation slices and tests. No runtime or backend changes are authorized.
+
+### 12.8 Employee-visible states and acceptance scenarios
+
+The ED must represent these states distinctly; do not collapse them into one spinner or generic “syncing” badge:
+
+| State | Employee-visible meaning | Allowed action |
+|---|---|---|
+| Clean | Local edit base matches latest verified committed revision; no local changes | Edit or exit |
+| Editing | Local changes exist only on this device | Continue editing, Review, Save, or discard with confirmation |
+| Remote update detected | Another employee has saved a newer revision | Continue reading current screen; reconciliation starts without replacing local work |
+| Reconciling | Latest authoritative revision is being fetched and compared | Editing may be temporarily paused only for affected scopes; do not allow Save |
+| Conflict needs review | Same-scope or structural conflict remains | Resolve each conflict; Save remains blocked |
+| Ready to save | Reconciled working copy is based on latest verified revision and has no unresolved conflict | Explicit Save |
+| Saving | Frozen submission is in flight | Prevent duplicate confirmation; retain request identity |
+| Outcome unknown | Request may have committed but confirmation is unavailable | Verify same request; do not create a second request |
+| Saved and verified | New revision is confirmed by authoritative read-back | Return/update Picked List projection |
+| Deleted/access changed | Target was deleted or is no longer readable/writable | Block Save; preserve safe local work for explanation/recovery, never resurrect |
+
+Notification must identify that another employee updated the Hamper/Context and whether reconciliation is complete or employee action is required. Do not expose the other employee's private data beyond the minimum actor label permitted by the employee directory/privacy contract. The active screen, scroll/focus position and local edits remain intact.
+
+Minimum acceptance scenarios:
+1. Two employees open the same revision; A saves a quantity change; B receives the event, retains unrelated local name change, accepts the remote quantity and can save a new revision.
+2. A and B change the same quantity differently; the later Save is rejected as stale, B sees a conflict and must explicitly choose/re-enter a value before retry.
+3. A changes Hamper 1 while B changes a line in Hamper 2; disjoint changes merge and all affected totals are recalculated exactly once.
+4. A edits a line while B deletes that same line; conflict is explicit and neither silent resurrection nor silent data loss occurs.
+5. B deletes the Context or Customer aggregate while A edits; A is notified, Save is blocked and stale state cannot recreate the record.
+6. Event arrives twice or out of order; the committed projection never regresses.
+7. Event is missed while A is offline; reconnect/startup cursor repair fetches the latest aggregate before Save.
+8. A loses network after pressing Save; the same request identity is verified before any retry and no duplicate revision is created.
+9. Local cache write fails after server commit; the receipt is retained and read-back/cache repair is retried without re-submitting the mutation.
+10. Two tabs for the same employee edit from the same base; the second stale Save follows the same conflict path as another employee.
+11. Employee account changes during local editing; the previous user's Working State is locked and cannot be submitted using the new identity.
+12. A source product row changes or becomes ambiguous during reconciliation; the employee's selected line is preserved but marked unresolved under the existing product-source contract.
+
+These are target acceptance requirements, not completed tests. HMP-SPEC-05 must map each scenario to deterministic fixtures, service tests, browser tests and multi-device/device acceptance evidence. CI passing alone cannot establish the real two-employee/device behavior.
