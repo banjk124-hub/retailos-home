@@ -326,7 +326,7 @@ Customer-data audit, Customer PII, Customer deletion and Customer-specific UI/ca
 1. **S0 — Contract and source audit:** verify current DEV Seasonal product projection, stock field semantics, snapshot freshness/LKG, stable product identity, current employee auth/role source and existing UI entry points. Do not invent stock freshness thresholds or trusted role claims.
 2. **S1 — Pure calculation/domain layer:** implement and unit-test per-Hamper totals, extended totals, Context totals, aggregate demand by stable product identity, shortage calculation, unknown/stale stock handling and no-double-multiplication invariants. No UI or persistence change in this slice.
 3. **S2 — Review UX:** add per-configuration Hamper count, total demand, availability status and line-level shortage explanation. Desktop/Mobile may differ in layout, not business result. Keep local state/cache behavior; no backend write.
-4. **S3 — Confirmation gate:** re-evaluate against the latest available valid snapshot immediately before explicit confirmation. Block unresolved/insufficient demand; preserve employee composition and let them adjust count/lines or refresh source. No reserve/decrement.
+4. **S3 — Confirmation gate:** re-evaluate against the latest available valid snapshot immediately before explicit confirmation. Require explicit acknowledgement for insufficient/unknown stock; block only invalid identity/composition and other hard data-integrity failures. Preserve employee composition. No reserve/decrement.
 5. **S4 — Local persistence and recovery:** align Working State and source snapshot provenance; verify refresh, interrupted work, cache failure and stale source handling. Avoid schema changes until current IndexedDB is audited and the design is approved.
 6. **S5 — Authoritative committed lifecycle:** only after SPEC-03/04 approval, implement atomic idempotent create/update, expected revision, authoritative read-back, Picked List projection and minimal invalidation event.
 7. **S6 — Edit/concurrency:** implement local Edit Working State, three-way reconciliation, stale revision rejection, uncertain Save recovery and multi-employee acceptance.
@@ -335,7 +335,7 @@ Customer-data audit, Customer PII, Customer deletion and Customer-specific UI/ca
 ### 12.3 Minimum domain test matrix
 
 - One Hamper A×1/B×2/C×3; count=1 and count=4.
-- B stock=3 with B×2 per Hamper and count=4 → required 8, shortage 5; confirmation blocked.
+- B stock=3 with B×2 per Hamper and count=4 → required 8, shortage 5; explicit acknowledgement required, confirmation remains possible.
 - Exact stock boundary (required equals available) passes; one unit below fails.
 - Multiple configurations use same product identity: aggregate before comparing stock.
 - Same display name but different stable source identities do not merge.
@@ -351,7 +351,7 @@ Customer-data audit, Customer PII, Customer deletion and Customer-specific UI/ca
 ### 12.4 UI/UX acceptance
 
 - Employee can identify per-Hamper composition, Hamper count, aggregate demand and shortage without mental multiplication.
-- Insufficient stock is persistent, actionable and blocks final confirmation; no success animation or completion state is shown.
+- Insufficient/unknown stock is persistent, actionable and requires explicit acknowledgement; after acknowledgement the Hamper may be confirmed, with no claim of reservation or replenishment.
 - Adjusting count updates demand, extended monetary total and availability in place.
 - Mobile shows required/available/shortage together without clipping; primary action remains reachable.
 - Desktop presents dense operational detail without duplicating totals or mixing monetary and inventory quantities.
@@ -365,3 +365,6 @@ Customer-data audit, Customer PII, Customer deletion and Customer-specific UI/ca
 - Local schema migration, if later approved, must be versioned, idempotent, preserve recoverable Working State and have a tested rollback/recovery path.
 - Remote commit changes require backward-compatible payload/version handling, idempotency and server-side revision enforcement; do not roll back by deleting committed business data.
 - Do not deploy or modify Production. Do not merge the specification PR or start runtime work until the complete plan and specification receive explicit owner approval.
+
+
+> **Owner correction — stock exception policy:** Stock shortage is not a hard confirmation gate. SPEC-05 must persist the acknowledged shortage against the committed revision and expose it in Picked Hamper List across devices. Unknown stock requires an explicit acknowledgement and must never be represented as available. Ambiguous product identity/invalid composition remains a hard blocker. Acknowledgement is not a purchase order or stock reservation.
