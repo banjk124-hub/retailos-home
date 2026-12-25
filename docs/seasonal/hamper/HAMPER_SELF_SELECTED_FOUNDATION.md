@@ -403,3 +403,41 @@ The following decisions are now binding where marked Owner-confirmed. Items expl
 - [ ] Owner accepts the final HMP-SPEC-01 contract.
 
 **Current result:** The seven decisions above are recorded as Owner-confirmed; two decisions remain open pending data audits. HMP-SPEC-01 remains **In progress / Owner review required** until the Customer-data and numeric-limit audits are completed, inherited business/price rules are cross-checked, and the Owner accepts the complete contract. Do not treat this update as approval to implement or to advance runtime work.
+
+## 19. Owner-confirmed committed Hamper editing and multi-employee reconciliation — 2026-12-25
+
+**Owner-confirmed decision:** use direct editing of an existing Hamper from Picked Hamper List (Option B), but edit the device's local business cache/Working State only. This is not an immediate write to the authoritative system record. The authoritative committed record changes only after the employee explicitly presses Save and the save is accepted.
+
+### 19.1 Operational behavior
+
+1. Opening a committed Context/Hamper loads its latest verified committed revision into the device's local working cache and captures that revision as the edit base.
+2. The employee edits the local working copy. Product, quantity, name or other edits do not write the shared business record and do not emit Realtime.
+3. Another employee may commit a change to the same Context while the first employee is still working.
+4. The first device receives a lightweight Realtime event indicating that the committed record has changed. The event is a notification/invalidation signal only; it is not the business payload and does not overwrite the employee's working copy.
+5. The client fetches the latest authoritative revision for the affected Context, then reconciles it against the employee's local edits.
+6. The employee is clearly notified that another employee updated this Hamper. The working screen and local intent are preserved while reconciliation occurs.
+7. The employee reviews any actual conflicts. Save is allowed only after conflicts are resolved and the client performs a final expected-revision check. If a newer revision has appeared, reconciliation repeats; a stale save must never overwrite it.
+
+### 19.2 Reconciliation rules
+
+Reconciliation is field/line scoped, not whole-record replacement:
+
+- Fields/lines unchanged locally accept the latest committed value.
+- Local changes in a scope untouched by the other employee are preserved.
+- If both employees changed the same field, product line, quantity or overlapping structural scope, mark that scope as a conflict and ask the current employee to choose/reconcile; do not silently choose either value.
+- If the latest commit removed or structurally changed an item that the local edit depends on, mark the dependent local operation as unresolved and require employee review.
+- Recompute affected Hamper totals and then the parent Context aggregates from the reconciled result. Do not reuse stale totals or double-apply quantity multipliers.
+- Do not discard local edits, replace the active screen, or silently save a merged result without the employee's explicit confirmation.
+
+### 19.3 Commit and event rules
+
+- Save is an explicit user action and the only business persistence boundary for an edit.
+- The save request must carry the revision on which the employee's edit is based (expected/base revision) and an idempotency key.
+- The authoritative persistence layer must atomically reject a stale expected revision; client-side checks alone are insufficient.
+- After accepted commit and authoritative confirmation, update the committing device's committed Picked List cache and publish the lightweight change event.
+- Receiving devices fetch/reconcile the affected Context only. Realtime must not carry the authoritative Hamper payload or perform business calculations.
+- If network outcome is uncertain, retain the local working copy and resolve the submission outcome before retrying; do not create duplicate commits or report success prematurely.
+
+### 19.4 Scope and approval boundary
+
+This decision defines the target business behavior and consistency contract. Exact field-level merge keys, structural conflict scopes, event replay/cursor implementation, IndexedDB representation, server-side atomic revision enforcement, authorization and retry details remain HMP-SPEC-03/04 work. It does not authorize runtime, IndexedDB schema, Supabase schema/RPC/RLS/Realtime or Production changes.
