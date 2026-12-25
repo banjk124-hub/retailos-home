@@ -96,7 +96,6 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const modalFocusInitializedRef = useRef(new Set<string>());
   const modalReturnFocusRef = useRef(new Map<string, HTMLElement | null>());
   const modalReturnFocusRowIdRef = useRef(new Map<string, string>());
-  const previousActiveModalRef = useRef<string | null>(null);
   const addButtonRef = useRef<HTMLButtonElement | null>(null);
   const resultsRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -345,46 +344,48 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       : reviewOpen ? 'review'
         : detail ? 'detail' : null;
 
-  // Restore Detail focus only after React has committed the Search surface.
-  // Search results can be reconciled while Detail is open, so resolve by stable
-  // rowId and retry across frames while the closing sheet releases its modal state.
+  // Keep the committed modal owner available to the post-close focus handoff.
   useLayoutEffect(() => {
-    // Keep the ref aligned with committed modal state. Mutating it during render
-    // can leave an abandoned render's value visible to the delayed focus guard.
     activeModalRef.current = activeModal;
-    const previousModal = previousActiveModalRef.current;
-    if (previousModal === 'detail' && activeModal === null) {
-      const returnFocus = modalReturnFocusRef.current.get('detail');
-      const rowId = modalReturnFocusRowIdRef.current.get('detail');
-      const clearReturnFocus = () => {
-        modalFocusInitializedRef.current.delete('detail');
-        modalReturnFocusRef.current.delete('detail');
-        modalReturnFocusRowIdRef.current.delete('detail');
-      };
-      // Mobile Search is touch-first: return keyboard focus to its persistent
-      // search field rather than the non-interactive result article. Desktop
-      // returns to the exact result card that opened Detail.
-      if (activeModalRef.current === null) {
-        const latestResult = rowId
-          ? Array.from(document.querySelectorAll<HTMLElement>('[data-display-result-id]'))
-            .find((row) => row.dataset.displayResultId === rowId)
-          : null;
-        // Prefer the exact invoking result on Desktop while it still exists.
-      // A catalog refresh can remove that row before Detail closes; in that case
-      // the persistent Search field is the stable, connected fallback on both platforms.
-      const target = platform === 'mobile'
-        ? searchInputRef.current
-        : latestResult ?? (returnFocus?.isConnected ? returnFocus : searchInputRef.current);
-        const canRestoreTarget = target?.isConnected
-          && !target.closest('[inert], [hidden]')
-          && !(target instanceof HTMLButtonElement && target.disabled)
-          && target.tabIndex >= 0;
-        if (canRestoreTarget) target.focus();
-      }
-      clearReturnFocus();
-    }
-    previousActiveModalRef.current = activeModal;
   }, [activeModal]);
+
+  const restoreDetailFocusAfterClose = () => {
+    const returnFocus = modalReturnFocusRef.current.get('detail');
+    const rowId = modalReturnFocusRowIdRef.current.get('detail');
+    const clearReturnFocus = () => {
+      modalFocusInitializedRef.current.delete('detail');
+      modalReturnFocusRef.current.delete('detail');
+      modalReturnFocusRowIdRef.current.delete('detail');
+    };
+
+    // The detail dialog is inert during its exit animation. Defer one frame
+    // after the React state update so focus is handed back only after its DOM
+    // subtree has been removed and the persistent Search surface is committed.
+    window.requestAnimationFrame(() => {
+      if (activeModalRef.current !== null) {
+        clearReturnFocus();
+        return;
+      }
+      const latestResult = rowId
+        ? Array.from(document.querySelectorAll<HTMLElement>('[data-display-result-id]'))
+          .find((row) => row.dataset.displayResultId === rowId)
+        : null;
+      const desktopTarget = latestResult
+        ?? (returnFocus?.isConnected ? returnFocus : null);
+      const preferredTarget = platform === 'mobile' ? searchInputRef.current : desktopTarget;
+      const canFocus = (target: HTMLElement | null | undefined): target is HTMLElement => Boolean(
+        target?.isConnected
+        && !target.closest('[inert], [hidden], [aria-hidden="true"]')
+        && !(target instanceof HTMLButtonElement && target.disabled)
+        && target.tabIndex >= 0
+      );
+      const target = canFocus(preferredTarget)
+        ? preferredTarget
+        : searchInputRef.current;
+      if (canFocus(target)) target.focus();
+      clearReturnFocus();
+    });
+  };
 
   const captureModalReturnFocus = (modal: string) => {
     const activeElement = document.activeElement;
@@ -444,6 +445,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     setBasketExpanded(restoreBasket && lines.length > 0 ? restoreBasketExpandedRef.current : false);
     restoreBasketExpandedRef.current = false;
     detailClosingRef.current = false;
+    restoreDetailFocusAfterClose();
   };
 
   const closeDisplayOverlay = async (key: string, surfaceRef: { current: HTMLElement | null }, onClose: () => void) => {
