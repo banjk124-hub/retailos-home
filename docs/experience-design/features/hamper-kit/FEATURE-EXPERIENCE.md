@@ -45,7 +45,7 @@ A staff member can enter the correct Hamper workflow immediately, work without l
 | Level | Stable identity (proposed) | Responsibility |
 |---|---|---|
 | Seasonal Tết Page | Existing Seasonal Tết destination | Parent context and entry |
-| Hamper Kit Page | `seasonal.tet.hamper-kit` | Landing, three peer Spotlights and picked-list section |
+| Hamper Kit Page | `seasonal.tet.hamper-kit` | Landing, two entries and picked-list section |
 | Ready-made View | `hamper-kit.ready-made` | Deferred browse of supplied kits |
 | Hamper tự chọn View | `hamper-kit.display` (existing runtime identity retained) | Unified compose/review/commit; Customer is optional Review association |
 | Picked-list section | `hamper-kit.picked-list` | Read committed Contexts regardless of Customer association |
@@ -59,12 +59,12 @@ Recommended navigation model: one Hamper Kit Page inside the existing Seasonal T
 **Desktop / wide layout**
 1. Existing authenticated Shell and Seasonal Page host.
 2. Hamper Kit identity/header region.
-3. Three equal-weight Spotlight cards in one horizontal row.
+3. Two entry cards: Ready-made (deferred) and Hamper tự chọn (current workflow).
 4. Picked Hamper list beneath the card row, full content width.
 
 **Mobile layout**
-- Preserve the three Spotlights as equal peers in a horizontal, touch-scrollable rail with snap alignment; do not squeeze three cards into unreadable narrow columns.
-- Keep a visible cue that more cards are available and preserve keyboard/accessibility access to every card.
+- Preserve the two entries in a horizontal, touch-scrollable rail with snap alignment; do not squeeze cards into unreadable narrow columns.
+- Keep a visible cue when more content is available and preserve keyboard/accessibility access to both entries.
 - Place the picked list below the rail in the normal vertical content flow.
 - Avoid a fixed overlay or bottom dock that obscures the list or primary controls.
 
@@ -80,7 +80,7 @@ Recommended navigation model: one Hamper Kit Page inside the existing Seasonal T
 | Spotlight surface | Peer entry affordance | Hamper Kit |
 | Workflow surface | Task-specific catalog, composition and review | Owning capability |
 | Product detail surface | Product identity and selection intent | Workflow |
-| Customer context surface | Customer planning data | Customer workflow |
+| Customer information surface | Optional Customer identity/details resolved at Review | Unified Hamper workflow |
 | Review/confirmation surface | Exact payload being committed | Owning workflow |
 | Picked-list surface | Committed shared records | Picked-list projection |
 | Dialog/sheet/popover | Temporary local decision or detail | Feature-local overlay, coordinated with Shell |
@@ -95,9 +95,9 @@ Entry Spotlight → ready-made View → truthful source-readiness state → supp
 
 The upstream feed is not yet known. Do not fabricate kits, prices, composition or availability. Do not present a ready-made kit as a committed custom-picked Hamper. Any later action that copies a ready-made kit into a customer/display workflow requires a separately confirmed business rule.
 
-### 4.2 Display Hamper
+### 4.2 Hamper tự chọn
 
-Entry Spotlight → establish transient working context only when an actual employee action requires it → browse/search/filter → product detail → explicit add → Gift Set composition → review → explicit confirmation → authoritative commit → committed local cache → picked-list row → post-commit cross-device invalidation/reconciliation.
+Hamper tự chọn entry → establish transient Working Context only when an actual employee action requires it → browse/search/filter → product detail → explicit add → one-or-more Hamper configurations → Review (resolve optional Customer association) → explicit confirmation → authoritative Context commit → committed local cache → Picked List row → post-commit cross-device invalidation/reconciliation.
 
 Exit before confirmation preserves only transient local Working State under the approved recovery/retention policy. It must never appear in the shared picked list.
 
