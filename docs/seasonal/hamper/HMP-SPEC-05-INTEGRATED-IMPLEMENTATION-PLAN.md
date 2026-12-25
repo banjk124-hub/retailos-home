@@ -130,11 +130,11 @@ Each slice must be independently reviewable. Do not combine unrelated refactors 
 ## 9. Open audit items before implementation
 
 - Confirm stock field semantics and source identity from Seasonal code. Owner confirms the stock snapshot is updated daily. Implementation must use the actual snapshot date/publish identity and expose missing, failed or older cached snapshots honestly; do not reopen the daily cadence or invent a fixed TTL. The source processor's `ready` state alone does not prove that the snapshot is today's publication.
-- Confirm trusted employee identity and server-side Owner/employee operation checks from current DEV AUTH. Current business permission decision: all active employees may view/create/edit; only Owner may Archive/Restore. No branch/site claim is needed.
+- Confirm trusted employee identity and server-side Owner/employee operation checks from current DEV AUTH. Current business permission decision: all active employees may view/create/edit. Delete-operation permissions must be verified against the server-side authorization contract; do not infer them from the retired Archive/Restore rule. No branch/site claim is needed.
 - Verify the Hamper-owned parser against the already approved rules in `OWNER_DECISIONS_AND_NEXT_PLAN.md` §2.2 using real source fixtures. Do not reopen or reinterpret the price policy. If a source example cannot be classified by that contract, record the exact example and raise only that uncovered case for Owner decision; do not invent a price. Keep implementation precision/rounding consistent with the already accepted contract and identify any genuinely unspecified technical representation separately.
 - Confirm current IndexedDB/runtime contracts and migration hazards.
 - Confirm exact Review and confirmation surfaces/prototype acceptance.
-- Close SPEC-04 atomic commit/security contract without Customer or branch dependencies. It must support shared Picked Hamper List, revision checks at the authoritative write boundary, preserving a second employee's unsaved work, overlap conflict resolution, recalculation after remote changes, Owner-only Archive/Restore and low-maintenance expiry cleanup.
+- Close SPEC-04 atomic commit/security contract without Customer or branch dependencies. It must support shared Picked Hamper List, revision checks at the authoritative write boundary, preserving a second employee's unsaved work, overlap conflict resolution, recalculation after remote changes, Customer detach, cascading Customer delete and one-Hamper delete, each with explicit UI scope, server authorization, atomicity and offline reconciliation.
 
 ## 10. Approval gate
 
@@ -213,7 +213,7 @@ The sum is across all configurations in the current Context. Reject invalid coun
 
 - Picked Hamper List is shared across the one internal store. It is not partitioned by creator, employee, device or department.
 - Every active authenticated employee may view the shared list, create a Hamper and edit a committed Hamper.
-- Only Owner may Archive or Restore.
+- Customer detach, Customer cascade delete and one-Hamper delete are separate operations. Their authorization must be enforced server-side; no Owner-only Archive/Restore rule applies.
 - Creator/editor identity and timestamps are audit information, not ownership restrictions.
 - Server-side authorization must enforce these rules. Hiding a button in the PWA is not sufficient.
 
@@ -229,15 +229,16 @@ The sum is across all configurations in the current Context. Reject invalid coun
 - The authoritative write must reject stale revisions atomically, even if the Realtime notification has not arrived. Realtime latency is not a data-integrity control.
 - On focus, reconnect and before Save, the client must repair missed notifications by checking the latest revision. Offline work remains local and is never reported as shared success.
 
-### 13.3 Archive, Restore and cleanup
+### 13.3 Customer detach, Customer delete and Hamper delete
 
-- Archive is a status change, not immediate deletion; only Owner may Archive or Restore.
-- Restore is available for 3 days from Archive. Restore creates a new lifecycle revision and is announced to other devices.
-- After 3 days the record is no longer restorable and becomes eligible for permanent cleanup.
-- Prefer bounded cleanup during suitable management operations over a continuously running scheduler or a separate maintenance service. Cleanup must include child rows and prevent stale clients from recreating an expired record.
-- Keep only the minimum audit/expiry information required. Do not create a large event-history table or retain full old payload copies solely for synchronization.
-- Validate actual Supabase Free limits and deletion/vacuum behavior before implementation. Row deletion does not guarantee immediate physical storage reclamation; do not promise an instant reduction in billed/used storage.
-- The implementation plan must include tests for Owner-only lifecycle actions, expiry boundary, bounded cleanup, orphan prevention and stale-client rejection.
+- Gỡ Customer removes only the association from the selected Context/group; all Hamper configurations, Product Lines and quantities remain and are reprojected as anonymous entries.
+- Xóa Customer deletes the Customer and all Hamper data belonging to that Customer. The employee must explicitly confirm the complete cascade scope.
+- Xóa one Hamper deletes only that Hamper and its Product Lines; sibling Hampers and Customer data remain.
+- Product Line deletion/edit is a local micro-edit and is included in the next explicit Save.
+- Customer detach, Customer cascade delete and one-Hamper delete execute immediately after confirmation as separate atomic, idempotent and permission-checked transactions.
+- No user-facing Archive/Restore state or 3-day Restore window applies. Any temporary non-PII deletion marker is synchronization metadata only and must have a defined retention/expiry policy.
+- Provider storage reclamation is separate from logical deletion; do not promise immediate physical quota reduction.
+
 
 ### 13.4 Required two-employee acceptance scenarios
 
@@ -246,9 +247,9 @@ The sum is across all configurations in the current Context. Reject invalid coun
 3. A saves while B is offline or Realtime is delayed: B's local work remains; on reconnect/focus/pre-save, B fetches the latest revision and reconciles before saving.
 4. Both submit Save from the same base revision: only the first accepted revision commits; the other receives a stale-revision result and retains its Working State.
 5. A Save succeeds but the response is lost: retry resolves the same request and does not create a second revision.
-6. Owner archives while an employee is editing: the employee is informed and cannot save against the pre-Archive state.
-7. Owner restores within 3 days: all devices converge on the restored lifecycle state.
-8. Expired records are cleaned in bounded batches without orphan rows or stale-client resurrection.
+6. Customer or Hamper is deleted while another employee is editing: the stale target is invalidated and Commit is blocked; no old cache can recreate it.
+7. Customer detach preserves all Hamper data and reprojects it as anonymous.
+8. Customer deletion atomically removes all dependent Hamper data; an offline device converges to the latest final state.
 
 
 
