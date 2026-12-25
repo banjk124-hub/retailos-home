@@ -186,7 +186,7 @@ The current release is one employee-led Hamper workflow for one internal store. 
 
 - One shared Context → Hamper configuration → Product Line model. A Context may contain one or more Hamper configurations.
 - Customer is an optional association in this release's unified workflow. Review resolves a no-Customer anonymous/display-style Context when Customer information is empty, or a Customer-associated Context when a Customer is identified. Customer field/privacy requirements remain gated by data audit.
-- Picked Hamper List is shared across the store. All active employees may view, create and edit. Delete-operation permissions must be enforced by the server-side authorization contract; the retired Owner-only Archive/Restore rule does not apply.
+- Picked Hamper List is shared across the store. All active employees may view, create, edit, detach and delete shared Picked Hamper records. Destructive operations require explicit confirmation and server-side authorization; the retired Owner-only Archive/Restore rule does not apply.
 - Context is the transaction and revision unit. One explicit Save writes the complete Context aggregate, including every Hamper configuration and Product Line, atomically.
 - The existing Display workspace is the runtime foundation for Hamper tự chọn, not a separate business capability.
 - Hamper quantity means the count of identical physical Hampers. Review aggregates product demand across configurations by stable product identity.
