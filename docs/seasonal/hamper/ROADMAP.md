@@ -74,11 +74,12 @@ RD-04 may close with a clearly isolated ready-made feed dependency deferred, pro
 - Present supplied kit list/detail truthfully.
 - Do not include catalog entries in the picked list or enable copy-to-customer/display until that business action is confirmed.
 
-### HMP-VS-04 — Committed Hamper management (conditional)
+### HMP-VS-04 — Committed Hamper management (re-scoped)
 
-- Detail, edit/revision, archive/restore, print/export or other adjacent operations only when confirmed by business discovery.
-- Each action receives its own ED/PCR-01, authorization, revision, lifecycle and acceptance contract.
-- Do not create a generic management surface that assumes every candidate capability is required.
+- Direct edit/revision of an existing Picked Hamper is Owner-confirmed Option B and its logical data contract is specified in PCR-01 §12.
+- The employee edits a separate local Edit Working State; Picked List remains the read-only committed projection; only explicit Save creates a new authoritative revision.
+- Runtime/backend implementation remains blocked pending HMP-SPEC-04 security/atomicity approval, HMP-SPEC-05 plan and explicit Owner approval.
+- Archive/restore/delete, print/export and other adjacent operations remain separate conditional capabilities. Do not infer them from edit permission; each needs its own ED/PCR-01, authorization, revision, lifecycle and acceptance contract.
 
 ## 4. Cross-cutting implementation requirements
 
@@ -120,8 +121,8 @@ The detailed decision authority is [HMP-RD-04 Architecture Gate](./HMP-RD-04-ARC
 **Gate outcome: architecture shape closed; implementation authorization is slice-specific.**
 
 - **Closed:** peer capability boundaries, picked-list inclusion, Seasonal source contract, four cache boundaries, row identity/ambiguity, informational-only stock, transient Working State as a non-business entity, idempotent atomic commit contract, owner-confirmed local-cache edit/revision behavior, no ready-made cross-use, and per-View technology selection. Archive/restore/delete remain separately gated.
-- **Deferred:** ready-made upstream feed to VS-03; edit/archive/restore and correction lifecycle to a separately approved management scope.
-- **Blocked:** price-dependent totals/commit pending a validated applied-price/promotion/rounding contract; Customer PII persistence and Customer schema pending field/privacy/retention approval; all Supabase writes pending trusted site scope and server-side feature authorization.
+- **Deferred:** ready-made upstream feed to VS-03; archive/restore/delete and other management operations beyond the owner-confirmed edit/revision path remain separately gated.
+- **Blocked:** Customer PII persistence and Customer schema pending field/privacy/retention approval; all Supabase writes (including edit commits) pending trusted site scope, server-side employee authorization and HMP-SPEC-04 atomic commit/security approval. Price-dependent commits retain their own price precision/rounding and source-validity gates.
 - **Can proceed:** VS-00 landing/navigation and truthful picked-list shell; Display catalog discovery and non-monetary composition exploration using exact Seasonal row identity. This does not authorize a priced or committed Hamper.
 
 PR #376 merged into DEV main at `ab843fd9c7a22b5ec5df8394ddda494179669ca6`. Post-merge CI run `49998458861` completed SUCCESS on merge commit `ab843fd9c7a22b5ec5df8394ddda494179669ca6`. A green CI verifies only the checks actually run and does not close owner/security dependencies or imply runtime implementation.
