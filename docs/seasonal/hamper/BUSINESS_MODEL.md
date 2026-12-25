@@ -195,22 +195,22 @@ The current release is one employee-led Hamper workflow for one internal store. 
 
 Historical Customer planning and conversion material below/above this section is reference only and must not be treated as current-release requirements.
 
-## 8. Owner-confirmed editing of a committed Hamper — 2026-12-25
+## 8. Owner-confirmed editing of a committed Context — 2026-12-25
 
-Editing an existing Hamper from Picked Hamper List follows **direct-edit behavior (Option B) with local-cache isolation**:
+Editing an existing Context from Picked Hamper List follows **direct-edit behavior (Option B) with local-cache isolation**. The Context may contain multiple Hamper configurations; the Context is the transaction/revision unit:
 
-- The employee opens the latest committed Hamper into a local working copy/cache and edits that copy. The shared/authoritative record is not changed while the employee is working.
-- Only an explicit Save may update the committed Hamper. Save must validate the expected revision so an older working copy cannot overwrite a newer commit.
+- The employee opens the latest committed Context into a local Edit Working State and edits that copy. The shared/authoritative Context is not changed while the employee is working.
+- Only an explicit Save may update the committed Context. Save writes all Hamper configurations and Product Lines atomically and validates the expected Context revision so an older working copy cannot overwrite a newer commit.
 - Realtime is a lightweight change notification/invalidation signal only. It does not transmit or write the business payload and does not replace the employee's local working copy.
 - If another employee commits while this employee is editing, notify the employee, fetch the latest affected Context and reconcile it with the local edits.
 - Preserve local edits and automatically accept only non-conflicting changes. Same-field/line or dependent structural changes are shown as conflicts for employee review.
-- Recalculate affected Hamper and Context totals after reconciliation. Require a final revision check at Save; if a newer commit has arrived, reconcile again before saving.
+- Recalculate affected Hamper and Context totals after reconciliation. Require a final Context revision check at Save; if a newer commit has arrived, reconcile again before saving.
 - Never silently discard local work, silently choose a conflicting value, or allow a stale save to overwrite a newer committed revision.
 
 This is a target contract for HMP-SPEC-03/04, not evidence that editing, remote persistence or Realtime is implemented. It does not authorize runtime or Supabase changes.
 
 ### Edit-cache boundary and conflict handling — PCR-01 binding detail
 
-For clarity, the employee opens the existing Picked Hamper and edits it directly in the workflow, but the Picked List's committed row is not the editing buffer. The application creates a separate local Edit Working State from the latest verified revision. The Picked List remains the last confirmed committed view until explicit Save succeeds and authoritative read-back completes.
+For clarity, the employee opens the existing Picked Context and edits it directly in the workflow, but the Picked List's committed row is not the editing buffer. The application creates a separate local Edit Working State from the latest verified Context revision. The Picked List remains the last confirmed committed view until the complete Context Save succeeds and authoritative read-back completes.
 
 If another employee saves first, the current employee is notified and the local work is reconciled against the new committed revision. Disjoint changes can be retained/merged; same-scope divergent or structurally dependent changes require employee resolution. The authoritative revision check at Save prevents stale overwrite. The detailed binding data contract is PCR-01 §12; do not invent a second policy here.
