@@ -280,7 +280,7 @@ Open [VS-01B-02-prototype.html](./VS-01B-02-prototype.html) directly in a modern
 6. Close Product Detail; the compact summary returns to its normal anchor and the previous basket presentation is restored only when valid.
 7. Open Session Switcher with active work; explicitly keep, discard or stay before proceeding. Then choose a prior non-empty saved session or start a fresh empty workspace.
 8. Inspect numeric program pricing, regular fallback, standalone CLEAR, special-condition and unresolved-price examples. Unresolved price must not be silently priced or included as a complete total.
-9. Inspect a zero-stock product; it cannot be newly added.
+9. Inspect a zero-stock product; Add remains available for planned demand and displays the availability exception. Review requires acknowledgement before commit.
 
 The prototype is a behavior/visual exploration artifact, not a data or persistence test. Its sample values are illustrative and must not be used as production price fixtures.
 
@@ -496,7 +496,7 @@ This section extends §17 and is binding for the next Display runtime implementa
 - Do not append separate paragraphs below Add for ordinary persistent product availability states.
 - The Add component owns its semantic states: available, availability exception (zero/negative/unknown snapshot), identity requires resolution, and source row no longer exists. Availability exceptions remain selectable as planned demand; unresolved identity/source rows remain unavailable for selection.
 - State is expressed by button availability, icon, semantic surface/color and a concise persistent inline state within the Add component. Availability exception changes the label/feedback but does not disable Add; unresolved identity/source row disables Add. It must not be a transient toast or layout-breaking system notice.
-- Stock remains snapshot-only. Zero/negative blocks Add; null remains unknown and is not treated as zero.
+- Stock remains snapshot-only. Zero/negative/null is an availability exception but does not block Add for planned demand; Review requires acknowledgement before commit. Never treat null as zero or as available.
 
 #### 18.4 Linked motion choreography
 
@@ -618,7 +618,7 @@ Các mục này vẫn là điều kiện nghiệm thu toàn VS-01B, không đư�
 - [ ] Return về đúng Hamper Kit context, card focus và scroll position.
 - [ ] Search giữ query, result order/scroll và nhận diện chính xác barcode/Goldcode; fuzzy matching không áp dụng lên identifier-like query.
 - [ ] Scanner dùng shared scanner engine; kết quả scan hội tụ về cùng Product Detail; Escape đóng lớp trên cùng trước, không làm mất trạng thái Basket bên dưới.
-- [ ] Product Detail hiển thị đúng source identity, stock, typed price interpretation, promotion note và Add availability.
+- [ ] Product Detail hiển thị đúng source identity, stock, typed price interpretation, promotion note và Add availability; stock exception không chặn chọn planned demand.
 - [ ] Add thành công cập nhật một Working State; sản phẩm trùng tăng quantity, không tạo duplicate line; Add không tự mở Basket.
 - [ ] Basket compact/expanded dùng cùng một nguồn dữ liệu; line count khác unit count; total chỉ hiển thị khi mọi line có applied unit price hợp lệ.
 - [ ] Stock 0/âm/null hiển thị đúng ngoại lệ nhưng không chặn Add để lập nhu cầu; identity mơ hồ/source row mất vẫn chặn chọn.
@@ -706,6 +706,8 @@ The screenshots reviewed on 2026-12-22 showed that the independent tags were pre
 
 
 ## 18. Review-to-confirmation stock feasibility — ED binding addition (2026-12-25)
+
+This section supersedes older §17 stock/Add rules and earlier test steps wherever they say zero/negative stock disables Add. Selection is demand planning; physical collection is a separate employee-reported state.
 
 The workspace must distinguish product discovery availability from the quantity feasibility of the complete Hamper order. Search/Detail stock labels remain snapshot information; Review owns the final multi-Hamper demand explanation.
 
