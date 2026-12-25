@@ -581,3 +581,18 @@ This decision supersedes every conflicting 2026-12-25 statement that Customer is
 - Update ED, PCR-01, RD-04 and SPEC-05 consistently. Do not initialize runtime or change schemas until the complete corrected specification and plan are approved.
 
 This is a binding correction to the business model, not implementation authorization.
+
+## Owner correction — Context-driven Customer and request orchestration (2026-12-25)
+
+### Customer selection and continuation
+
+- Selecting an existing Customer establishes the active Customer context for the current Hamper composition. Keep it selected while the employee continues working; do not ask for the same Customer again at Review unless the employee chooses to change it.
+- Customer selection does not itself choose the request destination. At Review, show the employee the available paths together:
+  1. Create a new request/Context for this Customer.
+  2. Add the current composition to an existing eligible request/Context for this Customer.
+- Show existing eligible requests with enough identifying summary to distinguish them. The employee explicitly chooses the destination. Never silently append or merge just because the Customer matches.
+- If the employee changes Customer or destination, update the choices in place and preserve the current composition.
+- If all Customer fields are skipped and no existing Customer is selected, infer the anonymous/display-style Context without a Customer selector or forced prompt.
+- Budget is normally a per-Hamper reference value and can be adjusted in the current Context; it is not a permanent Customer profile field or hard cap by default.
+
+This is contextual orchestration within one Hamper workflow, not a separate Display/Customer mode or another workflow entry.
