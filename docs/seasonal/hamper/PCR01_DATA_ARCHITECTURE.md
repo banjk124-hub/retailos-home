@@ -62,74 +62,69 @@ The current custom Hamper workflow consumes the Seasonal derived projection, not
 ## 3. Target data flow
 
 ```text
-Upstream supplied-kit feed                 Publisher / Snapshot release
-          |                                          |
-          v                                          v
-Ready-made Kit Cache                    Data Platform Shared Local Cache
-  supplied kits + version                  dataset:ton-gia
-  + validated Seasonal refs                          |
-          |                                          v
-          |                                Existing Seasonal processor
-          |                                          |
-          |                                Seasonal Shared Derived Cache
-          |                                  retailos-seasonal-derived-cache
-          |                                          |
-          |                              +-----------+-----------+
-          |                              |                       |
-          |                              v                       v
-          |                      Display Hamper Cache   Customer Hamper Cache
-          |                       transient work         transient work
-          |                       + feature output       + feature output
-          |                              |                       |
-          |                              v                       v
-          |                       Explicit commit         Explicit commit
-          |                              |                       |
-          |                              +-----------+-----------+
-          |                                          |
-          |                                          v
-          |                               Supabase authoritative
-          |                               committed Hamper records
-          |                                          |
-          |                                 post-commit invalidation
-          |                                          |
-          +------------------------------------------+
-                                                     |
-                                                     v
-                                           Picked Hamper List Cache
-                                           (committed replica only)
-                                                     |
-                                                     v
-                                           Danh sách Hamper đã pick
+Publisher / Snapshot release
+          |
+          v
+Data Platform Shared Local Cache
+          | dataset: ton-gia
+          v
+Existing Seasonal processor
+          |
+          v
+Seasonal Shared Derived Cache
+(retailos-seasonal-derived-cache)
+          |
+          v
+Single custom Hamper feature boundary
+  - source-derived product projection
+  - employee-scoped Working State
+  - separate local Edit Working State
+          |
+          | explicit Save of the whole Context
+          v
+Authoritative committed Context aggregate
+(Context + Hamper configurations + Product Lines)
+          |
+          | post-commit invalidation only
+          v
+Picked Hamper List Cache
+(verified committed Contexts + revisions/cursor)
+          |
+          v
+Shared Picked Hamper List on all authorized employee devices
+
+Future / deferred only:
+Upstream supplied-kit feed -> Ready-made Kit Cache
+(no current custom Hamper or Picked List dependency)
 ```
 
-The ready-made feed is a separate upstream dependency not yet identified. Its source may later be a versioned Snapshot dataset or another authorized feed. Do not assume a dataset ID, supplier API or schema. If it becomes a Snapshot dataset, the publisher, manifest, Worker and client schema-validation contract must be extended together; the current operational publisher/runtime has a five-dataset hard-coded contract.
+The current release has one custom Hamper workflow and one feature-owned local cache boundary. The existing Display workspace is its runtime foundation, not a separate business capability. Ready-made remains deferred until its upstream feed is identified and separately approved. Do not infer a dataset ID, supplier API or schema. If the future feed becomes a Snapshot dataset, publisher, manifest, Worker and client schema-validation changes require a separate scope approval.
 
 ## 4. Cache ownership and separation
 
-The three feature caches are mandatory and independent. Display and Customer depend on the Seasonal normalized product projection; Ready-made depends on its own upstream supplied-kit feed and optionally validated Seasonal product references. The picked-list replica is a fourth, separate read cache.
+The current release has one custom Hamper feature cache boundary and one separate Picked Hamper List read replica. Logical namespaces within the feature boundary may separate catalog projection, transient Working State and Edit Working State; this does not require separate physical IndexedDB databases. Ready-made is a deferred capability with its own future feed/cache boundary. There is no Customer cache in the current release.
 
-| Cache | Owner | Contains | Must not contain |
+| Cache / logical boundary | Owner | Contains | Must not contain |
 |---|---|---|---|
-| Ready-made Kit Cache | Ready-made capability | Supplied kit records, upstream version/identity, validated kit-to-Seasonal product references and local presentation projection | Employee-created display/customer Working State; committed picked-list authority |
-| Display Hamper Cache | Display capability | Display feature projection, source-derived values, transient local Working State and its recovery metadata in separate logical namespaces | Customer identity/planning data; ready-made catalog; remote authority |
-| Customer Hamper Cache | Customer capability | Customer feature projection, customer planning context, transient local Working State and recovery metadata in separate logical namespaces | Display-only working data; ready-made catalog; remote authority |
-| Picked Hamper List Cache | Shared picked-list read model | Verified committed Display/Customer records, record revisions, sync cursor and tombstone/archive projection if approved | Transient Working State; ready-made catalog; uncommitted intent |
+| Hamper feature cache | Hamper tự chọn | Seasonal-derived product projection, source identity, employee/device-scoped transient Working State and separate Edit Working State | Authoritative committed records; other employees' uncommitted work; Ready-made catalog |
+| Picked Hamper List Cache | Shared committed read model | Verified authoritative Context aggregates, all Hamper configurations/Product Lines, Context revision, sync cursor and lifecycle/tombstone state | Transient Working State, uncommitted intent, Ready-made catalog |
+| Ready-made Kit Cache (deferred) | Future Ready-made capability | Supplied-kit feed and its version/provenance, only after upstream contract approval | Current Hamper Working State or committed Picked List authority |
 
-"Separate cache" means separate ownership, schema/version, processed-input identity, invalidation and failure boundary. It does not automatically require four separate IndexedDB databases. Physical database/store boundaries are decided after storage/lifecycle audit and measured isolation needs. Do not reuse retired Hamper IndexedDB database/store names or migration paths without a fresh compatibility review.
+A logical cache boundary defines ownership, schema/version, processed-input identity, invalidation and failure isolation. It does not mandate one IndexedDB database per boundary. Physical database/store/key design must follow a current storage audit and owner-approved migration plan. Do not reuse retired Hamper IndexedDB names or migration paths without compatibility review.
 
 ### 4.1 Working State is not a Draft entity
 
 - Local uncommitted work is transient and device-local.
 - It has no shared business identity, Draft Library or remote Realtime lifecycle.
 - Its persistence/recovery envelope is a technical mechanism, not a user-managed business object.
-- Display multi-session coexistence and explicit recovery are owner-confirmed in §4.1.1. Customer-specific concurrent work and recovery remain separately scoped; the retention horizon for abandoned local work is not inferred by the Display decision.
+- Multiple local Working Sessions and explicit recovery follow §4.1.1 in the existing workspace. This is employee/device-local continuity, not a shared or committed business record.
 - A local commit intent/receipt used for safe retry is technical recovery metadata, not a Draft business record.
 - Successful authoritative commit produces the real Hamper and only then permits cleanup of the corresponding transient state.
 
 
-### 4.1.1 Display — multiple local Working Sessions and explicit recovery
+### 4.1.1 Existing Display workspace — Hamper Working Sessions and explicit recovery
 
-Owner-confirmed for HMP-VS-01B-02 on 2026-12-18; this section refines the general Working State principles above for Display only.
+Owner-confirmed for the existing Display workspace on 2026-12-18; this behavior remains the local Working Session foundation for the unified Hamper workflow and does not create a separate Display business capability.
 
 - A normal Display entry opens an empty workspace. Mounting the View does not allocate a durable session identity.
 - The first successful product Add creates the active local Working Session identity. This remains uncommitted employee intent, not a Hamper/Draft business entity.
@@ -142,7 +137,7 @@ Owner-confirmed for HMP-VS-01B-02 on 2026-12-18; this section refines the genera
 - A legacy non-empty user-scoped Working State, if present at migration time, is preserved as one recoverable session after verified idempotent migration. Empty legacy records are not promoted into sessions.
 - This is a logical lifecycle contract, not an approved IndexedDB database/store/key design. Exact schema/version/keying, atomic migration and retention horizon remain implementation gates. No Supabase Working State sync, cross-device session or Realtime channel is implied.
 
-Customer session multiplicity and any Customer-PII local recovery remain outside this Display-specific decision and require their own owner/security approval.
+Customer-specific session and PII recovery are outside the current release and must not be implemented as dependencies.
 
 ## 5. Feature input and processed identity
 
@@ -158,12 +153,13 @@ Each consumer reads the Seasonal cache metadata and uses a stable identity conta
 
 Do not use only snapshot date or release label as identity. A same-date release with a different commit identity must be detected.
 
-### 5.2 Per-feature identities
+### 5.2 Current feature identities
 
-- Ready-made: upstream kit-feed identity/version **plus** the Seasonal product-cache identity used for enrichment.
-- Display: Seasonal product-cache identity **plus** Display calculation/schema version.
-- Customer: Seasonal product-cache identity **plus** Customer calculation/schema version and the relevant customer-planning schema version.
-- Picked list: authoritative Supabase record revision and a server-side sync cursor/version; it is not keyed to Seasonal product snapshot identity.
+- Custom Hamper: Seasonal product-cache identity **plus** Hamper projection/calculation schema version. The identity is retained with the source-derived projection and any Working State that depends on it.
+- Picked list: authoritative Context revision and the approved server-side sync position/cursor; it is not keyed to the Seasonal product snapshot identity.
+- Ready-made: future upstream kit-feed identity/version plus any explicitly mapped Seasonal product-cache identity used for enrichment. This is deferred and has no current-release dependency.
+
+No Customer-specific processor, cache identity or schema version is part of the current release.
 
 A changed source invalidates only affected outputs. An unchanged complete identity must reuse the current Feature Cache without recalculation or redundant writes.
 
