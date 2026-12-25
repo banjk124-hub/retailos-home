@@ -1177,11 +1177,7 @@ for (const platform of ['desktop', 'mobile'] as const) {
   await staleAdd.click();
   await expect.poll(async () => page.evaluate(async (userId) => {
     const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
-    const [catalog, state] = await Promise.all([
-      display.getDisplayCatalogSnapshot(),
-      display.readDisplayActiveWorkingState(userId),
-    ]);
-    const latest = catalog?.products.find((row: { goldcode: string }) => row.goldcode === '00099104');
+    const state = await display.readDisplayActiveWorkingState(userId);
     const line = state?.lines.find((item: { goldcode: string }) => item.goldcode === '00099104');
     const latest = line ? await display.getLatestDisplayProduct(line.rowId) : undefined;
     return {
