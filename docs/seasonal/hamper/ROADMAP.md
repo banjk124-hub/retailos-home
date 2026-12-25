@@ -1,5 +1,7 @@
 > **Binding scope correction — 2026-12-25:** Current delivery is one internal store and one custom Hamper workflow. Customer is deferred as a possible future extension, not an optional step in the current UI or data model. Remove Customer-data audits, Customer PII, matching, deletion, and branch/site authorization from current SPEC dependencies. Employee authentication and operation authorization remain. HMP-SPEC-05 is the current implementation plan and supersedes earlier roadmap sequencing that treats Customer as a current capability.
 
+> **Current roadmap authority — 2026-12-25:** Earlier roadmap tables and stage descriptions are historical where they retain Display/Customer as peer workflows, Customer audits/PII, branch/site authorization, or old price/stock blockers. The current scope and delivery status are in §13 and HMP-SPEC-05.
+
 # Hamper Kit — Rebuild Roadmap
 
 **Authority:** Hamper domain delivery sequence. Whole-app sequencing remains in [RetailOS Roadmap](../../ai-context/ROADMAP.md).  
@@ -344,7 +346,7 @@ Customer-data audit, Customer PII, Customer deletion and Customer-specific UI/ca
 - Null, negative, malformed, stale or missing stock never silently passes as available.
 - Source refresh between Review and final confirmation invalidates the previous result.
 - Existing committed collected lines are not re-collected on edit; newly added/changed lines follow the collection and stock gate.
-- Price unresolved and stock unresolved remain distinct blockers.
+- Unresolved price prevents a valid complete monetary total under the existing approved price contract. Stock shortage/unknown/stale requires explicit acknowledgement but does not block confirmation after acknowledgement; invalid identity/composition remains a blocker.
 - No stock reservation/decrement/POS side effect occurs.
 - Concurrent local edits and stale expected revision preserve local work and reject stale commit.
 
@@ -368,3 +370,20 @@ Customer-data audit, Customer PII, Customer deletion and Customer-specific UI/ca
 
 
 > **Owner correction — stock exception policy:** Stock shortage is not a hard confirmation gate. SPEC-05 must persist the acknowledged shortage against the committed revision and expose it in Picked Hamper List across devices. Unknown stock requires an explicit acknowledgement and must never be represented as available. Ambiguous product identity/invalid composition remains a hard blocker. Acknowledgement is not a purchase order or stock reservation.
+
+## 13. Current specification and delivery status — 2026-12-25
+
+**Current scope:** one internal store, one custom Hamper workflow, no Customer capability and no branch/site partition. The existing Display workspace is the runtime foundation. Ready-made remains deferred pending its upstream feed.
+
+| Workstream | Status | Next gate |
+|---|---|---|
+| SPEC-01 business | Core current-release scope, Context/Hamper quantity and stock acknowledgement rules owner-confirmed | Resolve remaining business details only where genuinely unspecified, including Archive aggregate target |
+| SPEC-02 ED/View | Existing workspace and View specifications provide the presentation foundation | Complete integrated Review/confirmation/Picked List states and acceptance |
+| SPEC-03 PCR-01 | Single custom Hamper cache, employee Working State, committed Context replica and reconciliation contract documented | Finish source/cache compatibility and implementation-level failure matrix |
+| SPEC-04 security/commit | Context-level Save, permissions, idempotency, revision and multi-employee behavior documented | Verify DEV AUTH, server-side permission enforcement, atomic write/read-back and event recovery |
+| SPEC-05 plan | Drafted on PR #426 | Owner review/approval after all specification and source audits |
+| Runtime/backend | Not started under this authorization | Requires explicit approval of complete SPEC-01…05 and implementation plan |
+
+**Known current behavior gap:** runtime Add still blocks zero/negative stock, while the approved target allows planned demand selection and moves the acknowledgement to Review. This is not implemented and must be handled only after specification approval.
+
+**No implementation authorization:** do not create runtime branches/PRs, IndexedDB migrations, Supabase schema/RPC/RLS/Realtime, Worker changes or Production deployment until the complete specification and plan are explicitly approved.
