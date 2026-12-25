@@ -403,7 +403,7 @@ Phần này mô tả hệ thống phải hành xử thế nào khi nhân viên l
 - Chỉ có **một cửa hàng nội bộ** trong phạm vi hiện tại. Không có phân chia dữ liệu theo chi nhánh, quầy, bộ phận hoặc địa điểm.
 - Picked Hamper List là danh sách chung. Mọi nhân viên đã đăng nhập và còn hiệu lực đều được xem danh sách và xem nội dung Hamper đã lưu.
 - Mọi nhân viên được tạo Hamper mới và chỉnh sửa Hamper đã lưu.
-- Chỉ **Owner** được Archive hoặc Restore Hamper.
+- Gỡ Customer, Xóa Customer và Xóa Hamper là các thao tác riêng; quyền thực hiện từng thao tác phải được xác định và kiểm tra tại máy chủ. Không còn quyền Owner-only Archive/Restore.
 - Người tạo/người chỉnh sửa và thời điểm thao tác được lưu để truy vết; các thông tin này không tạo ra quyền sở hữu riêng hay giới hạn người khác xem/chỉnh sửa.
 - Hệ thống phải kiểm tra quyền tại nơi lưu dữ liệu, dựa trên phiên đăng nhập và quyền đã xác thực. Không được tin vào tên, mã nhân viên, vai trò hoặc nút chức năng do trình duyệt tự gửi lên.
 - Khi tài khoản không còn hiệu lực hoặc không đủ quyền, thao tác phải bị từ chối và không được thay đổi dữ liệu.
