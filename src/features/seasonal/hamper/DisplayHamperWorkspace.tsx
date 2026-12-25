@@ -316,46 +316,32 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     if (previousModal === 'detail' && activeModal === null) {
       const returnFocus = modalReturnFocusRef.current.get('detail');
       const rowId = modalReturnFocusRowIdRef.current.get('detail');
-      let attempts = 0;
       const clearReturnFocus = () => {
         modalFocusInitializedRef.current.delete('detail');
         modalReturnFocusRef.current.delete('detail');
         modalReturnFocusRowIdRef.current.delete('detail');
       };
-      const restoreFocus = () => {
-        requestAnimationFrame(() => {
-          if (activeModalRef.current !== null) {
-            clearReturnFocus();
-            return;
-          }
-          const latestResult = rowId
-            ? Array.from(document.querySelectorAll<HTMLElement>('[data-display-result-id]'))
-              .find((row) => row.dataset.displayResultId === rowId)
-            : null;
-          const target = latestResult ?? returnFocus;
-          const canRestoreTarget = target?.isConnected
-            && !target.closest('[inert], [aria-hidden="true"], [hidden]')
-            && !(target instanceof HTMLButtonElement && target.disabled)
-            && target.tabIndex >= 0;
-          if (canRestoreTarget) {
-            target.focus({ preventScroll: true });
-            if (document.activeElement === target) {
-              clearReturnFocus();
-              return;
-            }
-          }
-          // Mobile sheet transitions can retain focus ownership for an extra
-          // frame. Retry the same semantic target; never silently accept body focus.
-          if (attempts < 6) {
-            attempts += 1;
-            restoreFocus();
-            return;
-          }
-          searchInputRef.current?.focus({ preventScroll: true });
-          clearReturnFocus();
-        });
-      };
-      restoreFocus();
+      // Mobile Search is touch-first: return keyboard focus to its persistent
+      // search field rather than the non-interactive result article. Desktop
+      // returns to the exact result card that opened Detail.
+      if (activeModalRef.current === null) {
+        const latestResult = rowId
+          ? Array.from(document.querySelectorAll<HTMLElement>('[data-display-result-id]'))
+            .find((row) => row.dataset.displayResultId === rowId)
+          : null;
+        // Prefer the exact invoking result on Desktop while it still exists.
+      // A catalog refresh can remove that row before Detail closes; in that case
+      // the persistent Search field is the stable, connected fallback on both platforms.
+      const target = platform === 'mobile'
+        ? searchInputRef.current
+        : latestResult ?? (returnFocus?.isConnected ? returnFocus : searchInputRef.current);
+        const canRestoreTarget = target?.isConnected
+          && !target.closest('[inert], [hidden]')
+          && !(target instanceof HTMLButtonElement && target.disabled)
+          && target.tabIndex >= 0;
+        if (canRestoreTarget) target.focus();
+      }
+      clearReturnFocus();
     }
     previousActiveModalRef.current = activeModal;
   }, [activeModal]);

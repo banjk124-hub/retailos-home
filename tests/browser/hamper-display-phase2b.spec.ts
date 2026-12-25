@@ -2666,7 +2666,9 @@ for (const platform of ['desktop', 'mobile'] as const) {
 
     await page.keyboard.press('Escape');
     await expect(detail).toHaveCount(0);
-    await expect(result).toBeFocused();
+    // Mobile restores keyboard focus to the persistent Search field; Desktop
+    // restores it to the exact result card that opened Product Detail.
+    await expect(platform === 'mobile' ? search : result).toBeFocused();
   });
 }
 

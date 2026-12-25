@@ -10,7 +10,9 @@ const reviewJavascript = ts.transpile(reviewSource, { module: ts.ModuleKind.ESNe
   .replace("import { summarizeComposition } from './compositionModel';", '');
 const contextReviewJavascript = ts.transpile(contextReviewSource, { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 })
   .replace("import { buildReview } from './reviewModel';", '');
-const javascript = compositionJavascript + '\n' + reviewJavascript + '\n' + contextReviewJavascript;
+const stockReviewSource = fs.readFileSync('src/features/seasonal/hamper/contextStockReviewModel.ts', 'utf8');
+const stockReviewJavascript = ts.transpile(stockReviewSource, { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 });
+const javascript = compositionJavascript + '\n' + reviewJavascript + '\n' + contextReviewJavascript + '\n' + stockReviewJavascript;
 const model = await import('data:text/javascript;base64,' + Buffer.from(javascript).toString('base64'));
 
 function line(overrides = {}) {
@@ -172,3 +174,41 @@ const overflowReview = model.buildReview([line({ unitPrice: Number.MAX_VALUE, qu
 assert.ok(overflowReview.issues.some((entry) => entry.code === 'TOTAL_OVERFLOW' && entry.severity === 'blocking'));
 assert.equal(overflowReview.lines[0].lineTotal, null);
 assert.equal(overflowReview.isLocallyReviewable, false);
+
+const demand = contextReview.productDemand;
+const stockSnapshot = {
+  releaseId: 'release-2026-12-25',
+  snapshotDate: '2026-12-25',
+  rows: [
+    { rowId: 'p1', sourceFingerprint: 'fp-1', stock: 8 },
+    { rowId: 'p2', sourceFingerprint: 'fp-1', stock: 0 },
+  ],
+};
+const stockBeforeAck = model.assessContextStock(demand, stockSnapshot);
+assert.equal(stockBeforeAck.assessments.find((item) => item.rowId === 'p1')?.state, 'sufficient');
+assert.equal(stockBeforeAck.assessments.find((item) => item.rowId === 'p2')?.state, 'shortage');
+assert.equal(stockBeforeAck.assessments.find((item) => item.rowId === 'p2')?.shortageQuantity, 3);
+assert.equal(stockBeforeAck.acknowledgementMissingCount, 1);
+assert.equal(stockBeforeAck.canProceed, false);
+const shortageAssessment = stockBeforeAck.assessments.find((item) => item.rowId === 'p2');
+assert.ok(shortageAssessment?.assessmentKey);
+const stockAfterAck = model.assessContextStock(demand, stockSnapshot, [{ assessmentKey: shortageAssessment.assessmentKey }]);
+assert.equal(stockAfterAck.acknowledgementMissingCount, 0);
+assert.equal(stockAfterAck.canProceed, true);
+// Any change in required demand, source identity or exact snapshot invalidates the acknowledgement.
+const changedDemand = demand.map((item) => item.rowId === 'p2' ? { ...item, requiredQuantity: 4 } : item);
+assert.equal(model.assessContextStock(changedDemand, stockSnapshot, [{ assessmentKey: shortageAssessment.assessmentKey }]).canProceed, false);
+const changedSnapshot = { ...stockSnapshot, releaseId: 'release-2026-12-26' };
+assert.equal(model.assessContextStock(demand, changedSnapshot, [{ assessmentKey: shortageAssessment.assessmentKey }]).canProceed, false);
+const changedSource = stockSnapshot.rows.map((row) => row.rowId === 'p2' ? { ...row, sourceFingerprint: 'fp-stale' } : row);
+assert.equal(model.assessContextStock(demand, { ...stockSnapshot, rows: changedSource }, [{ assessmentKey: shortageAssessment.assessmentKey }]).canProceed, false);
+const unknownSnapshot = { ...stockSnapshot, rows: stockSnapshot.rows.map((row) => row.rowId === 'p2' ? { ...row, stock: null } : row) };
+const unknown = model.assessContextStock(demand, unknownSnapshot);
+assert.equal(unknown.assessments.find((item) => item.rowId === 'p2')?.state, 'unknown');
+assert.equal(unknown.acknowledgementMissingCount, 1);
+const noSnapshot = model.assessContextStock(demand, null);
+assert.equal(noSnapshot.canProceed, false, 'No exact snapshot means no acknowledgement can be accepted.');
+assert.equal(noSnapshot.assessments.find((item) => item.rowId === 'p2')?.acknowledgeable, false);
+const identityConflictDemand = identityConflict.productDemand;
+assert.equal(model.assessContextStock(identityConflictDemand, stockSnapshot).canProceed, false);
+console.log('HMP Context stock assessment and exact-snapshot acknowledgement matrix passed.');

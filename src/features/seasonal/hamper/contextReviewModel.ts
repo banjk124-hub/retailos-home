@@ -65,6 +65,7 @@ export type ProductDemandProjection = {
   requiredQuantity: number | null;
   sourceResolved: boolean;
   identityConflict: boolean;
+  sourceFingerprint: string;
   giftSetIds: string[];
 };
 
@@ -253,7 +254,7 @@ export function buildHamperWorkingContextReview(context: HamperWorkingContextDra
         demand.set(rowId, {
           rowId, name: reviewLine.name, goldcode: contextLine.goldcode, barcode: contextLine.barcode,
           requiredQuantity, sourceResolved: reviewLine.sourceStatus === 'available',
-          identityConflict: false, giftSetIds: id ? [id] : [],
+          identityConflict: false, sourceFingerprint: sourceLine.sourceFingerprint, giftSetIds: id ? [id] : [],
         });
       } else {
         const identityConflict = Boolean(

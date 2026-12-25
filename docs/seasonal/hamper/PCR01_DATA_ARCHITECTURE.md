@@ -825,3 +825,29 @@ The first executable Context Review slice is implemented in src/features/seasona
 - Ambiguous identity or a missing/unresolvable source row remains a hard Add blocker.
 - Stock shortage/unknown acknowledgement is a separate final-Review requirement. It must be bound to the exact evaluated snapshot and committed revision; this Add correction does not implement or bypass that acknowledgement.
 - Runtime acceptance: known zero, negative and unknown stock can be added from Search; zero/unknown can be added from Detail; ambiguous identity remains disabled; a stale positive result whose source becomes zero before click is accepted with stockAtSelection=0 from the latest source row.
+
+
+## 10. Context stock assessment and Review acknowledgement contract — 2026-12-25
+
+The local Context/Gift Set domain review aggregates product demand by stable Seasonal `rowId`. For each product:
+
+`requiredQuantity = Σ(physicalQuantity × perHamperLineQuantity)`
+
+Evaluate that demand against one exact committed Seasonal snapshot. The assessment identity must bind:
+- stable Seasonal `rowId`;
+- current source fingerprint;
+- snapshot release ID and snapshot date;
+- aggregate required quantity;
+- observed stock value and evaluated state.
+
+Stock states:
+- `sufficient`: valid non-negative integer stock is at least the required quantity; no acknowledgement is required.
+- `shortage`: valid stock is lower than required quantity, including zero; show the shortage quantity and require explicit employee acknowledgement in final Review.
+- `unknown`: no matching source row, source fingerprint mismatch, null/malformed/negative stock, or otherwise unusable stock; require explicit acknowledgement only when the exact snapshot identity is available.
+- `not-attributable`: product identity/source is unresolved or conflicted, or aggregate demand is invalid; this remains blocking and cannot be bypassed by a stock acknowledgement.
+
+Acknowledgement is valid only for the exact assessment key. Any change to source identity/fingerprint, snapshot release/date, observed stock, or aggregate required quantity creates a different key and invalidates the previous acknowledgement. If no exact snapshot is available, the client cannot acknowledge an unknown value because there is no authoritative evidence boundary to bind it to.
+
+Selection-time `stockAtSelection` remains provenance only and is never used for current Review availability. This model does not reserve/decrement stock and does not imply inventory commitment.
+
+**Implementation boundary:** `contextStockReviewModel.ts` implements the pure assessment/key contract. It is not yet connected to Review UI, Working Context persistence or remote Save. The acknowledgement state must remain local to the active Review until an approved authoritative Save contract defines its persisted representation. No provider schema/RPC/Realtime or Production change is implied.
