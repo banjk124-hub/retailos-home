@@ -202,7 +202,7 @@ Historical status; VS-01A was subsequently accepted. Current delivery follows th
 
 ## VS-01B direction update — Hybrid Experience
 
-VS-01B includes both Seasonal-origin Hamper and Self-selected Hamper as first-class entry contexts. Seasonal-origin preserves HamperKit-style entry continuity and Seasonal art/background; Self-selected uses the same opening principle where appropriate but owns a distinct art direction, background and interior layout. Search-led and Workbench patterns remain candidates to combine responsively; do not preassign one to Mobile and the other to Desktop. The owner delegated detailed design and evaluation. ED and PCR-01 jointly shape each prototype. Next: VS-01B-02 inspectable prototype across both entry contexts and realistic responsive ranges. No runtime change is authorized.
+Superseded historical exploration direction: the current business model is one Hamper tự chọn workflow inside the Hamper Kit. Do not create Seasonal-origin and Self-selected as separate business entry contexts, workspaces, caches or commit paths. Preserve the existing Seasonal entry continuity and evolve the current workspace using the unified ED/PCR-01 contract. Search-led and Workbench remain responsive design patterns, not separate workflows or fixed Mobile/Desktop assignments.
 
 
 
