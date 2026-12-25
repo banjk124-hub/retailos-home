@@ -16,7 +16,7 @@ This section supersedes the older Display/Customer split in this document, inclu
 - Customer continuation restores the same context and active Hamper; adding a new Hamper must not overwrite an existing one.
 - Customer identity is resolved in Review before the first Context commit. Do not create a separate Display-to-Customer conversion/copy workflow.
 
-The new specification sequence is HMP-SPEC-01 Unified Business Workflow → HMP-SPEC-02 ED/View Architecture → HMP-SPEC-03 PCR-01 Data/Cache Architecture → HMP-SPEC-04 Commit/Security Contract → HMP-SPEC-05 Integrated Implementation Plan. Each stage has an explicit exit gate in [HAMPER_SELF_SELECTED_FOUNDATION.md](./HAMPER_SELF_SELECTED_FOUNDATION.md) §9. No runtime, IndexedDB or Supabase changes are authorized until the complete specification and plan are approved.
+The specification sequence is HMP-SPEC-01 Unified Business Workflow → HMP-SPEC-02 ED/View Architecture → HMP-SPEC-03 PCR-01 Data/Cache Architecture → HMP-SPEC-04 Commit/Security Contract → HMP-SPEC-05 Integrated Implementation Plan. Owner direction for this delivery is: merge this documentation PR only after exact-head CI is green; then re-audit merged DEV `main`, current source, migrations and tests; then begin DEV Runtime implementation on that verified `main`. Remote persistence/schema/provider work remains gated by source-backed authorization, atomicity, idempotency, recovery and whole-RetailOS provider/capacity decisions. Production remains excluded.
 
 # Hamper Kit — Owner Decision Reconciliation & Next Delivery Plan
 
@@ -415,7 +415,7 @@ This is the binding scope correction for the current release and supersedes olde
 - A stock feasibility pass does not reserve or decrement inventory and does not guarantee live shelf stock.
 - SPEC-05 is now the integrated delivery plan covering business calculation, PCR-01, Review UX, confirmation gate, concurrency, CI, physical-device acceptance and rollback.
 
-The worked example and binding UI/data rules are in [HAMPER_SELF_SELECTED_FOUNDATION.md §20](./HAMPER_SELF_SELECTED_FOUNDATION.md#20-owner-scope-correction--single-store-customer-deferred-stock-aware-hamper-quantity--2026-12-25) and [ROADMAP.md §12](./ROADMAP.md#12-hmp-spec-05--integrated-implementation-plan-owner-correction-2026-12-25). No runtime or backend changes are authorized by this specification update.
+The worked example and binding UI/data rules are in [HAMPER_SELF_SELECTED_FOUNDATION.md §20](./HAMPER_SELF_SELECTED_FOUNDATION.md#20-owner-scope-correction--single-store-customer-deferred-stock-aware-hamper-quantity--2026-12-25) and [ROADMAP.md §12](./ROADMAP.md#12-hmp-spec-05--integrated-implementation-plan-owner-correction-2026-12-25). This specification update authorizes the staged DEV Runtime sequence only after documentation merge and merged-main source/migration/test re-audit. It does not authorize Production or bypass the separate remote persistence/provider/security gates.
 
 ## 7. Current owner-confirmed scope and remaining business gate — 2026-12-25
 
