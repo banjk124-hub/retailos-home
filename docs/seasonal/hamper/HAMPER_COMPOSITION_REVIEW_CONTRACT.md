@@ -1,8 +1,8 @@
 # Hamper tự chọn — Composition, Working State và Review Contract
 
-> **Binding scope correction — 2026-12-25:** Current release is one internal store and one employee-led Hamper workflow with no Customer capability. Customer optionality/selection/matching/deletion language in historical sections is superseded and must not be implemented in this release. No branch/site partitioning is required. Stock shortage/unknown is acknowledgement-required, not a hard confirmation block; the current owner clarification in §13 controls over earlier validation language.
+> **Binding scope correction — 2026-12-25 (superseded by the unified Customer-first correction at the end of this document):** Current release is one internal store and one employee-led Hamper workflow with optional Customer association resolved at Review. Customer is not a separate workflow. Empty Customer information yields anonymous/display-style presentation; identified Customer may have multiple Hampers in one Context. Customer fields/PII remain gated by data audit. Stock shortage/unknown is acknowledgement-required, not a hard confirmation block.
 >
-> **Section authority:** §§10–11 are retained as historical Customer-optional exploration and are superseded by the no-Customer current-release scope above. §§12–13 remain applicable to local committed editing, Context-level reconciliation and quantity-aware stock acknowledgement. Do not treat Customer selection/deletion or Customer PII as current acceptance criteria.
+> **Section authority:** §§10–11 contain earlier optional-Customer exploration; apply them only where consistent with the latest binding correction at the end of this document. §§12–13 remain applicable to local committed editing, Context-level reconciliation and quantity-aware stock acknowledgement. Customer fields and PII require the current data/privacy audit.
 
 > Trạng thái: technical design / AS-IS audit, chưa phải business contract đã được Owner chốt.
 > Phạm vi: DEV, nối tiếp PR #425. Không tạo Hamper record, không thêm Supabase schema/RPC/Realtime.
