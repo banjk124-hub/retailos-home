@@ -332,14 +332,14 @@ The existing zero-stock Add gate remains: a product with zero stock cannot be ne
 
 At Review, after the employee chooses the number of identical Hampers, calculate the aggregate product demand across the Context. For each product, `required = per-Hamper line quantity × Hamper count`, summed across configurations sharing the same stable source product identity.
 
-Example: B is 2 units per Hamper; employee chooses 4 Hampers; B demand is 8. If snapshot stock is 3, show shortage 5 and block confirmation. Do not accept the count of 4 unchanged.
+Example: B is 2 units per Hamper; employee chooses 4 Hampers; B demand is 8. If snapshot stock is 3, show shortage 5 and require explicit employee acknowledgement; the employee may still confirm the count of 4 unchanged. The committed record must retain the shortage evidence for cross-device visibility.
 
 ### 13.2 Employee resolution and state behavior
 
 - Recalculate on Hamper count, line quantity, composition and relevant stock snapshot changes.
 - Show per-Hamper quantity, Hamper count, total required, available snapshot quantity and shortage together.
-- Let the employee reduce Hamper count, adjust permitted line quantities, replace/remove the product or refresh the source. Never silently change the count/composition.
-- Unknown, malformed or stale stock is unresolved and blocks final confirmation.
+- Let the employee reduce Hamper count, adjust permitted line quantities, replace/remove the product or refresh the source; alternatively, explicitly acknowledge the shortage and continue with the selected demand for later replenishment handling. Never silently change the count/composition.
+- Unknown, malformed or stale stock is an availability exception requiring explicit acknowledgement; it must never be treated as available. Ambiguous product identity and invalid composition remain blockers.
 - Keep the Review view, scroll/focus and Working State intact while values update; use localized motion/feedback rather than a full-page transition.
 - A stock pass is snapshot feasibility only. It does not reserve/decrement inventory or guarantee live stock.
 - Existing committed lines with confirmed collection are not re-collected merely due to a later zero-stock snapshot; edit-mode checks follow the unchanged-versus-new/changed line contract.
