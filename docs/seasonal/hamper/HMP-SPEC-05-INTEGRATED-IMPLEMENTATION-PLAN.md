@@ -341,3 +341,32 @@ Binding invariants:
 6. Editing an existing committed configuration remains a separate Option B local Edit Working State + explicit Save flow. Any three-way merge used to reconcile concurrent edits is not supplement semantics and must not be reused to merge a new composition into an existing configuration.
 
 This decision resolves the supplement semantics gate in HMP-SPEC-06. It does not approve implementation, schema, provider, authorization, archive-target or deployment choices. Those remain governed by the full specification and owner approval gate.
+
+
+## Integrated Runtime execution correction — 2026-12-25
+
+The current plan must be executed only after the documentation PR is merged and the exact merged main has been re-audited. Do not branch Runtime from the documentation branch or from an earlier source snapshot. Runtime work is DEV-only; Production is excluded.
+
+The implementation must be coordinated across business rules, data contracts, PCR-01 and ED in each slice. Do not complete UI first and retrofit data behavior later.
+
+### Required work order
+1. Re-audit merged main: source files, IndexedDB stores/versioning, migrations, current tests, permissions/Auth, provider bindings and actual active remote objects. Separate verified AS-IS from historical migrations and proposed TO-BE.
+2. Establish the domain contract: Customer-optional Context, multiple Hamper configurations, Product Lines, anonymous/customer Picked List projections, detach/delete semantics, and request-level budget with per-configuration override.
+3. Establish local state ownership: Composition, resumable Working Session, Edit Working State and committed Picked List projection remain separate. Preserve the current workspace foundations unless source evidence requires change.
+4. Establish transaction contract: micro-edits batch to one explicit Save; top-level detach/delete execute immediately after confirmation; all writes are atomic, idempotent and revision-checked.
+5. Establish concurrency contract: three-way comparison of base/local/latest state; retain non-conflicting changes; recalculate dependent values; require employee resolution for conflicts; block stale commits to deleted targets.
+6. Establish synchronization contract: one post-commit final-state event, no polling, event coalescing, scoped incremental reconciliation, durable cursor, open/foreground/reconnect catch-up before online list display, and authoritative snapshot fallback after cursor expiry.
+7. Build ED and PCR-01 together for every user journey and state, including empty/loading/offline/unverified/conflict/deleted/unknown-outcome states.
+8. Add automated tests at domain, persistence, transaction, event, recovery and browser layers. Then validate on physical iOS Safari and Android Chrome; visual acceptance alone is insufficient.
+
+### Engineering responsibility and evidence
+The implementation owner must report, for each slice:
+- what existing source was kept, upgraded, replaced or removed and why;
+- the authoritative data owner and transaction boundary;
+- state/cache ownership and migration compatibility;
+- concurrency and failure behavior;
+- event/cursor and recovery behavior;
+- tests added/run and what they prove;
+- unverified assumptions and remaining blockers.
+
+No speculative schema or provider choice. Cloudflare and Supabase must be compared against the full RetailOS workload and free-tier headroom before remote persistence is selected. No dual-write for one business record.
