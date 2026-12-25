@@ -868,8 +868,6 @@ The current DEV source audit is consolidated in [HMP-SPEC-06 §8–10](./HMP-SPE
 
 ## Runtime alignment — supplement semantics confirmed (2026-12-25)
 
-## Owner-confirmed rule — supplement appends new Hamper configuration(s) (2026-12-25)
-
 **Decision status: CONFIRMED by the owner.** When an employee explicitly chooses to supplement an eligible existing Context, the incoming composition is appended as one or more new Hamper configurations within that Context.
 
 Binding invariants:
