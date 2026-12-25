@@ -213,3 +213,9 @@ Editing an existing Hamper from Picked Hamper List follows **direct-edit behavio
 - Never silently discard local work, silently choose a conflicting value, or allow a stale save to overwrite a newer committed revision.
 
 This is a target contract for HMP-SPEC-03/04, not evidence that editing, remote persistence or Realtime is implemented. It does not authorize runtime or Supabase changes.
+
+### Edit-cache boundary and conflict handling — PCR-01 binding detail
+
+For clarity, the employee opens the existing Picked Hamper and edits it directly in the workflow, but the Picked List's committed row is not the editing buffer. The application creates a separate local Edit Working State from the latest verified revision. The Picked List remains the last confirmed committed view until explicit Save succeeds and authoritative read-back completes.
+
+If another employee saves first, the current employee is notified and the local work is reconciled against the new committed revision. Disjoint changes can be retained/merged; same-scope divergent or structurally dependent changes require employee resolution. The authoritative revision check at Save prevents stale overwrite. The detailed binding data contract is PCR-01 §12; do not invent a second policy here.
