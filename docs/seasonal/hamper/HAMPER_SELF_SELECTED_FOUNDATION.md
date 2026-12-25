@@ -259,10 +259,10 @@ The exact order/placement of optional customer information relative to Hamper co
 
 - Every Context has a stable Context ID independent of whether it has a Customer.
 - Every Hamper has a stable Hamper ID within the Context.
-- Each Hamper requires a user-visible name before commit. The naming UX, default name generation and duplicate-name policy remain open decisions.
+- Each Hamper requires a user-visible name before commit. The system generates a default name; the employee may edit it. The exact generation pattern and duplicate-name policy remain open unless covered by an existing approved naming rule.
 - Customer identity is optional. No Customer ID means display-style presentation; do not infer customer identity from a free-text name.
 - If a new Customer is entered, it remains staged locally until the Context commit. A failed/abandoned Context must not create a partially committed Customer record as a side effect.
-- Customer matching/deduplication fields and the source/cache for existing Customer lookup must be defined in HMP-SPEC-03/04; do not invent identity matching from name alone.
+- Phone number is the primary matching key when reconciling a newly entered Customer against existing Customer records. Exact normalization, missing-phone handling, duplicate-candidate resolution and authoritative lookup/cache source remain open for HMP-SPEC-03/04; do not treat a raw, unnormalized phone string as a finalized identity contract.
 
 ### 12.6 Calculation contract
 
@@ -347,7 +347,7 @@ The owner has raised the need to turn a display Hamper into one for a customer. 
 - committing the new Context does not mutate, relabel or delete the original display Context;
 - provenance records the source Context/Hamper relationship if the accepted data contract supports it.
 
-Whether the source Hamper quantity is copied, reset to one, or explicitly confirmed is **not decided**. Do not implement conversion until this is resolved in HMP-SPEC-02/03.
+The employee must explicitly confirm the quantity for the customer-derived copy. The interaction may present the source quantity as the initial value, but it must not silently finalize that quantity. Exact defaulting/presentation remains an ED decision. The original display Context remains unchanged.
 
 ### 12.12 Error and exception behavior
 
@@ -364,19 +364,30 @@ Whether the source Hamper quantity is copied, reset to one, or explicitly confir
 | Context deleted by another employee | Invalidate stale Draft and prevent resurrection; notify the active employee |
 | Employee exits without Commit | Retain or discard according to explicit Working Session policy; never publish as Picked |
 
-### 12.13 Owner decisions still required to close HMP-SPEC-01
+### 12.13 Owner decision register — HMP-SPEC-01 (updated 2026-12-25)
 
-The following are intentionally not guessed:
+The following decisions are now binding where marked Owner-confirmed. Items explicitly marked Open remain unresolved and must not be converted into implementation assumptions.
 
-1. **Hamper naming:** Is every Hamper name mandatory and freely editable? Is there a default generated name? Must names be unique within one Context?
-2. **Display Context identity:** When Customer is skipped, what is the Context title/name? Is it simply the Hamper name, or is there a separate group/context name?
-3. **Multiple Hamper configurations without Customer:** May a display-style Context contain multiple Hampers, or should the UI normally create one while the data model remains capable of more?
-4. **New Context vs add Hamper:** When selecting an existing Customer, should the default action resume the latest uncommitted Context, offer committed Context history, or always create a new Context unless the employee explicitly chooses one?
-5. **Customer information minimum:** Which fields are mandatory for a new Customer (e.g. name, phone), and which are optional? Do not assume a phone number is always available.
-6. **Customer duplicate matching:** Which fields identify an existing Customer and how should duplicate candidates be handled?
-7. **Display-to-customer quantity:** When copying a display Context to a Customer, should each Hamper quantity be copied, reset, or confirmed?
-8. **Deletion semantics:** Does deleting a committed Customer Context mean deleting only this order/context, or also deleting the reusable Customer profile? These must be separate actions by default unless owner says otherwise.
-9. **Numeric limits:** Maximum Hampers per Context, maximum physical quantity, maximum product quantity per Hamper, and monetary precision/rounding limits.
+| # | Topic | Owner decision | Status / remaining boundary |
+|---:|---|---|---|
+| 1 | Hamper naming | Generate a default Hamper name automatically; employee may edit it. | **Owner-confirmed.** Exact naming pattern and duplicate-name policy remain open. |
+| 2 | Display Context name | Use the Hamper name as the display Context name. | **Owner-confirmed.** If a display Context contains multiple Hampers, the title/display aggregation rule needs ED clarification; do not invent a new separate Context-name field. |
+| 3 | Multiple Hampers without Customer | Normally one Hamper, but do not lock the shared model to one. | **Owner-confirmed.** UI may optimize the common single-Hamper case; model/cardinality remains one-or-more. |
+| 4 | Existing Customer selection | Let the employee choose an existing Context or create a new Context. | **Owner-confirmed.** Do not silently append to a prior committed Context or automatically resume an uncommitted Context without an explicit selection/resume action. |
+| 5 | New Customer required fields | Determine after auditing the existing Customer data. | **Open — data audit required.** No mandatory/optional field list is approved yet. |
+| 6 | Customer duplicate matching | Phone number is the primary matching key. | **Owner-confirmed.** Normalization, missing phone, duplicate resolution and source-of-truth lookup remain open technical/data details. |
+| 7 | Display-to-customer quantity | Employee explicitly confirms the quantity when creating the customer-derived copy. | **Owner-confirmed.** Exact default value and confirmation UI remain ED details. |
+| 8 | Customer deletion | Deleting a Customer means deleting the Customer profile and all related Contexts. | **Owner-confirmed business intent.** Authorization, confirmation, audit, retention/tombstone, offline propagation and legal/data-retention constraints remain HMP-SPEC-03/04 gates. This is a destructive aggregate operation, not a routine Context delete. |
+| 9 | Numeric limits | Audit actual operational data before deciding limits. | **Open — data audit required.** Maximum configurations, physical quantity, per-line quantity and monetary precision/rounding are not approved. |
+
+### 12.13.1 Consequences and guardrails
+
+- Customer selection must expose both explicit paths: select an existing Context, or create a new Context for that Customer.
+- A Customer may have many Contexts; the Context identity remains independent of Customer identity.
+- The normal display case is one Hamper, not a schema constraint. Multi-Hamper display Contexts remain structurally valid unless a later owner decision changes the rule.
+- A Customer deletion request cascades in business scope to all related Contexts. The technical cascade must be designed and authorized in HMP-SPEC-03/04; no client-side best-effort cascade or partial delete is acceptable.
+- The phone number is the primary matching key, not a declaration that phone is mandatory for every new Customer. Field requirements remain open pending audit.
+- Quantity confirmation during display-to-customer conversion applies to the copied Draft only; it never edits the source display Context.
 
 ### 12.14 HMP-SPEC-01 exit checklist
 
@@ -385,8 +396,10 @@ The following are intentionally not guessed:
 - [x] Per-Hamper, extended and Context calculation formulas documented.
 - [x] Draft, commit, edit, conflict and delete lifecycle drafted.
 - [x] Resume and customer continuation rules drafted.
-- [ ] Owner decisions 1–9 resolved or explicitly deferred with an accepted default.
+- [x] Owner decisions 1, 2, 3, 4, 6, 7 and 8 recorded as Owner-confirmed.
+- [ ] Decision 5 (new Customer required fields) remains open pending Customer data audit.
+- [ ] Decision 9 (numeric limits and monetary precision/rounding) remains open pending operational data audit.
 - [ ] Existing business/price rules cross-checked against source documents and no contradiction remains.
 - [ ] Owner accepts the final HMP-SPEC-01 contract.
 
-**Current result:** HMP-SPEC-01 is substantially drafted but remains **In progress / Owner review required**. Do not advance to HMP-SPEC-02 as an approved baseline until the blocking owner decisions are resolved.
+**Current result:** The seven decisions above are recorded as Owner-confirmed; two decisions remain open pending data audits. HMP-SPEC-01 remains **In progress / Owner review required** until the Customer-data and numeric-limit audits are completed, inherited business/price rules are cross-checked, and the Owner accepts the complete contract. Do not treat this update as approval to implement or to advance runtime work.
