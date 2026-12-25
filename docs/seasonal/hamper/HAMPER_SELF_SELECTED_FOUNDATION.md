@@ -343,16 +343,15 @@ A Context is eligible for Commit only when:
 
 Missing/ambiguous/changed/unverified product source or invalid price remains blocking where required by the existing Review contract. Warnings that are explicitly non-blocking may be shown but must not be silently promoted to errors. Empty Drafts may be retained locally but cannot be committed.
 
-### 12.11 Display-to-customer continuation
+### 12.11 Historical display-to-customer conversion proposal — superseded 2026-12-25
 
-The owner has raised the need to turn a display Hamper into one for a customer. The safe business rule is:
-- employee opens the committed display Context and chooses an explicit “use as starting point for customer” action;
-- the system creates a new local Draft/Context derived from the source composition and Hamper configuration;
-- employee selects/creates Customer and may adjust the copy;
-- committing the new Context does not mutate, relabel or delete the original display Context;
-- provenance records the source Context/Hamper relationship if the accepted data contract supports it.
+The former conversion/copy proposal is superseded. A Hamper is not first created as a separate Display entity and later converted into a Customer entity. The unified workflow resolves the optional Customer association during Review before the first Context commit:
+- employee continues in the same Hamper workspace and reaches Review;
+- if Customer information is empty and no Customer is selected, commit the Context as an anonymous/display-style Hamper;
+- if the employee identifies/selects a Customer, associate that Customer with the same Context and allow multiple Hamper configurations in that Context;
+- do not create a second Context, copy the composition or require a conversion action merely because Customer information was supplied.
 
-The employee must explicitly confirm the quantity for the customer-derived copy. The interaction may present the source quantity as the initial value, but it must not silently finalize that quantity. Exact defaulting/presentation remains an ED decision. The original display Context remains unchanged.
+There is no display-to-customer copy quantity step in the unified creation flow. Hamper configuration quantity and physical Hamper count follow the same Review rules in either Customer state. Any later reassignment of an already committed anonymous Context to a Customer is a separate lifecycle decision and must not be inferred.
 
 ### 12.12 Error and exception behavior
 
@@ -504,6 +503,35 @@ Rules:
 - Unresolved price prevents a complete monetary total under the existing approved price contract. Stock shortage/unknown/stale requires explicit acknowledgement but does not block final confirmation after acknowledgement. These are separate states and must be presented separately.
 
 This is a binding business/ED/PCR-01 requirement. It does not authorize runtime, IndexedDB, database, Supabase, stock reservation, stock decrement or POS changes.
+
+
+## Owner correction — unified Customer-first Hamper Context with optional Customer identity (2026-12-25)
+
+This decision supersedes every conflicting 2026-12-25 statement that Customer is excluded, deferred, future-only, or not part of the current Hamper workflow. It also supersedes any interpretation that Display and Customer are two separate creation workflows.
+
+**Binding business interpretation**
+
+1. There is one Hamper workflow and one Context aggregate. Customer is the primary/generalized business model, but Customer identification is optional at Review; it is not a separate workflow selector or a prerequisite for composing a Hamper.
+2. The employee always composes Hamper(s) in the same workspace. At Review, the system derives the presentation and association from the Customer information actually supplied/selected:
+   - **No Customer identified:** Customer fields remain empty/null. The Context is a valid anonymous/display-style Hamper record. The normal case is one Hamper configuration; do not create a fake Customer or require Customer data.
+   - **Customer identified:** associate the Context with that Customer. The Customer Context can contain multiple Hamper configurations, because one Customer may pick multiple baskets. Present and manage the result in the Customer context.
+3. The two cases are one data model, not two capabilities, caches, workflows, commit paths or Picked List systems. Use one Context → zero-or-one Customer association → one-or-more Hamper configurations → Product Lines. Customer association is nullable; the Context and Hamper identity remain valid without it.
+4. The generalized model must support the more expressive Customer case (one Customer Context with multiple Hampers) without making the common anonymous/display case cumbersome. A no-Customer Context normally contains one Hamper, but this is a UI/business default, not a schema cardinality restriction.
+5. Review must not ask the employee to choose “Display” versus “Customer”. It determines the case from the resolved Customer state. If all Customer-identifying fields are empty and no existing Customer is selected, treat it as no Customer. If Customer details are partially entered or ambiguous, do not silently create/match a Customer or misclassify the data; show a clear completion/resolve path and preserve the composition.
+6. Do not invent mandatory Customer fields. Existing Customer data and the already recorded phone-primary matching decision must be audited/reconciled before specifying required fields, normalization, duplicate resolution, privacy, visibility, retention or persistence. An empty Customer is not a Customer record.
+7. Both cases use the same explicit Context Save, revision, local Working State/Edit Working State, shared Picked Hamper List, concurrency, Archive/Restore and authoritative read-back contracts. Customer association and its authorized fields are included in the same atomic Context aggregate when present.
+8. No Customer-specific second cache is required. Keep one Hamper feature cache boundary and the shared committed Picked List replica. Customer association and Customer presentation are projections/relationships within the unified model, not a separate writable cache or workflow.
+9. Ready-made Kit remains separate and deferred. Single internal store remains the current deployment scope. Existing stock acknowledgement, price interpretation and employee/Owner permissions remain unchanged.
+
+**Required specification reconciliation**
+
+- Reopen Customer as an in-scope optional association and Review branch, not a deferred feature.
+- Restore Customer data audit and privacy/security decisions as required specification gates only for the fields actually collected/persisted. Do not block anonymous Hamper composition on Customer fields.
+- Define how the Picked List presents anonymous single-Hamper Contexts versus Customer-associated multi-Hamper Contexts without splitting the underlying aggregate.
+- Reconcile Customer matching/selection, Context creation/continuation and the existing phone-primary decision against actual DEV data before finalizing field requirements.
+- Update ED, PCR-01, RD-04 and SPEC-05 consistently. Do not initialize runtime or change schemas until the complete corrected specification and plan are approved.
+
+This is a binding correction to the business model, not implementation authorization.
 
 
 ## Owner correction — unified Customer-first Hamper Context with optional Customer identity (2026-12-25)
