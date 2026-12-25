@@ -523,3 +523,20 @@ No physical database objects, RPC names, policies, Realtime channels, Worker, lo
 - HMP-SPEC-04 should define single-store employee authorization, atomic expected-revision enforcement, idempotency, audit of Hamper mutations, authoritative read-back and event recovery only.
 - Stock feasibility is a client/domain rule based on the latest valid Seasonal stock snapshot; it is not a server-side stock reservation contract. The authoritative Hamper commit must not claim that stock is locked or decremented.
 - No physical database, RLS, RPC or event implementation is selected or authorized by this scope correction.
+
+
+## 15. Stock shortage acknowledgement — owner correction 2026-12-25
+
+This section supersedes any older sentence that treats insufficient/unknown stock as a hard Hamper confirmation block or leaves first-release stock policy informational-only without an acknowledgement contract.
+
+- Known shortage: show required, available snapshot quantity and shortage; require explicit employee acknowledgement; allow Hamper confirmation after acknowledgement.
+- Unknown/stale/unusable stock: show availability as unknown, never as sufficient; require explicit acknowledgement before confirmation.
+- Invalid/ambiguous product identity, invalid quantity/composition and unrelated hard business/security validation failures remain blockers.
+- The authoritative commit persists the stock evaluation and acknowledgement as evidence bound to the exact committed Hamper revision. Evidence includes stable product identity, per-Hamper quantity, Hamper count, aggregate required, snapshot identity/time, available quantity or unknown reason, shortage when calculable, acknowledging employee and timestamp.
+- The Picked Hamper List projection distributes the committed exception evidence to every device. Realtime signals invalidation; clients fetch the authoritative revision. Durable cursor/revision repair covers missed events.
+- Acknowledgement records demand and awareness only. It does not reserve/decrement inventory, issue a purchase order, request supplier replenishment or guarantee physical availability.
+- A newer snapshot may change current availability but must not rewrite the historical snapshot evidence for the committed revision.
+- Concurrent commits continue to use expected-revision compare-and-swap, idempotency and conflict reconciliation. Stock acknowledgement is not a concurrency override.
+- UI must distinguish ordinary confirmation, confirmation with stock exception acknowledgement and blocked invalid data. The employee must understand the consequence before committing.
+
+**Gate consequence:** S3 is an acknowledgement gate, not a stock-sufficiency gate. S4 persistence must atomically store Hamper revision and acknowledgement evidence. S5 cross-device projection/event tests must prove every device eventually shows the same committed shortage record. No stock reservation or replenishment integration is included unless separately specified and approved.
