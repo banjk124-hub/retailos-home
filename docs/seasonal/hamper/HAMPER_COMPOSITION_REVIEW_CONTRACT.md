@@ -241,3 +241,9 @@ The owner selected **direct editing (Option B)** for a Hamper already shown in P
 ### 12.3 Design and implementation boundary
 
 The exact merge keys, structural conflict definitions, cache data shape, event replay/cursor, offline repair, server-side revision enforcement and uncertain-save recovery remain HMP-SPEC-03/04 decisions. This contract documents target behavior only; it does not authorize schema, runtime or backend changes.
+
+### 12.5 Binding cache and concurrency interpretation
+
+The Picked Hamper List is a read-only projection of the last verified committed Context. Opening an existing item creates a separate local Edit Working State; it does not mutate the list projection. The employee edits locally and the committed record changes only after explicit Save succeeds.
+
+If a newer commit arrives during editing, preserve the active Working State, fetch the latest Context and reconcile base/local/remote by stable identities. Do not overwrite local intent, merge conflicting edits silently or save against a stale revision. PCR-01 §12 is the detailed binding contract for merge rules, offline/event recovery and deletion safety; this Review contract must not define a competing algorithm.
