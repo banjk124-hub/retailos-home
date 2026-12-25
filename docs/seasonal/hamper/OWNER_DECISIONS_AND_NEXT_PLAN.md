@@ -422,7 +422,7 @@ The worked example and binding UI/data rules are in [HAMPER_SELF_SELECTED_FOUNDA
 - One internal store; no branch/site partitioning or cross-branch inventory.
 - One custom Hamper workflow; the existing Display workspace is its runtime foundation, not a separate business capability.
 - Customer is the generalized business model with optional identification at Review. Customer field requirements, matching, visibility, retention and persistence must be specified from the actual data audit; anonymous Hamper creation must not require Customer information.
-- Picked Hamper List is shared store-wide. All active employees may view/create/edit; only Owner may Archive/Restore.
+- Picked Hamper List is shared store-wide. All active employees may view/create/edit; delete-operation permissions must be defined and enforced server-side. The Owner-only Archive/Restore rule is retired.
 - One Context may contain multiple Hamper configurations. Context is the transaction and revision unit; Save is all-or-nothing for the Context and all child configurations/lines.
 - Daily stock snapshot cadence is confirmed. Use actual snapshot publication date/release/commit identity; do not invent a fixed TTL or infer freshness from processor-ready status.
 - Stock shortage/unknown/stale is acknowledgement-required, not a hard confirmation block after acknowledgement.
@@ -432,7 +432,7 @@ The worked example and binding UI/data rules are in [HAMPER_SELF_SELECTED_FOUNDA
 
 **Technical gates (not additional business choices):** verify the DEV AUTH source for Owner/employee identity and server-side permissions; verify the atomic Context write boundary and idempotent request recovery; prove Realtime invalidation plus authoritative read-back/cursor repair; and validate bounded opportunistic expiry cleanup against Supabase Free limits. These are source/architecture verification tasks, not requests to revisit the confirmed business rules.
 
-No runtime, IndexedDB schema, Supabase schema/RPC/RLS/Realtime, Worker or Production change is authorized by this decision record.
+This decision record authorizes the documentation merge and subsequent DEV Runtime sequence after green exact-head CI and merged-main re-audit. It does not authorize Production changes or bypass remote authorization/provider gates.
 
 
 ## Owner correction — unified Customer-first Hamper Context with optional Customer identity (2026-12-25)
