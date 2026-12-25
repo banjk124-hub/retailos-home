@@ -1,12 +1,12 @@
- > **Scope correction — 2026-12-25:** The current Hamper release is one internal store and one custom Hamper workflow with an optional Customer association resolved at Review. Empty Customer information yields an anonymous/display-style Context; an identified Customer may have multiple Hamper configurations in the same Context. Customer is not a separate workflow or cache. Branch/site partitioning is not required. Existing Display runtime is the foundation being reconciled; current Review has no Hamper-count aggregate stock validation and Commit remains unavailable. HMP-SPEC-05 is the target plan, not implemented functionality.
+ > **Current scope — 2026-12-26:** One internal store, one Hamper workflow, optional Customer association, one Context with one-or-more Hamper configurations and Product Lines. DEV main after PR #428 is `385c0abb7311d5b71f1c0f819bfee444796463bf`; exact post-merge CI #4960 passed. R1 connects snapshot-bound stock assessment to local Review; acknowledgement is ephemeral and is not committed evidence. Multi-Gift-Set runtime, Customer routing, authoritative Save, Picked List and cross-device synchronization remain incomplete.
 
-> **Current status authority — 2026-12-25:** Historical phase/status entries below are point-in-time records. The current single-store, no-Customer scope and specification state are summarized in §32; use that section together with HMP-RD-04 §14–15 and HMP-SPEC-05 for current decisions.
+> **Status authority:** Historical phase entries below are point-in-time records. Current baseline and delivery pointer are recorded in the latest dated entry at the end of this document and in `HMP-RUNTIME-IMPLEMENTATION-PLAN.md`.
 
 # Hamper Kit — Implementation Status
 
-**Status date:** 2026-12-23  
-**Verified DEV runtime baseline:** `b589434efea7dbcbd5f7303347c3936d5187a82e` (PR #391 merge; exact pre-PR #392 source).  
-**Exact-baseline CI:** [run 50361375447](https://github.com/banjk124-hub/retailos-home/actions/runs/50361375447) — SUCCESS on the exact runtime SHA.  
+**Status date:** 2026-12-26  
+**Verified DEV main baseline:** `385c0abb7311d5b71f1c0f819bfee444796463bf` (PR #428 merge).  
+**Exact post-merge CI:** [run #4960](https://github.com/banjk124-hub/retailos-home/actions/runs/51861712666) — SUCCESS on the exact merge SHA.  
 **Recovery:** PR #392 changes are excluded from current main; the post-#392 tree is preserved on `recovery/backup-main-after-pr392-2026-12-19` at `37100a4f8657a81efbf77ab4b5b697bf714aacbb`.  
 **Runtime status:** HMP-VS-00 remains closed for its defined landing/workspace scope. Display VS-01 runtime from PR #390 and PR #391 is present. Phase 2A source/platform audit is complete. Phase 2B now separates DisplayHamperWorkspace controller/state ownership from DisplayHamperPresentation rendering and selects Desktop/Mobile presentation entry points over a shared compatibility renderer. Seeded Chromium journeys, Scanner Escape regression, Desktop → Mobile → Desktop state continuity, eight-viewport geometry and 16 screenshot/geometry parity comparisons passed exact-head CI run 50448093457 on 46cef37. No CSS, DOM, Working State or persistence behavior changed. Independent platform-specific compositions, collection-decision continuity, keyboard/focus, Reduced Motion and physical-device acceptance remain open. Synthetic snapshot refresh, removed-row preservation, retained-session deletion isolation and Mobile Detail/Basket geometry passed exact-head CI run 50451224882.  
 **Data boundary:** Seasonal-derived Display projection and local Working State/Working Sessions are implemented in the restored source. No authoritative Hamper commit, stock reservation/decrement, POS integration, Supabase business write or Production deployment is claimed.
@@ -985,3 +985,14 @@ Do not mark Runtime accepted from UI appearance alone. Evidence must cover domai
 - Failure: Desktop snapshot-refresh test removed the selected source row, then Escape closed Detail. The Desktop focus-restoration path still preferred the disconnected original result reference when no refreshed result with the same rowId existed, so no connected target received focus.
 - Correction: retain exact-result restoration on Desktop when the row survives; otherwise fall back to the persistent Search input. Mobile continues to focus Search. This is a runtime edge case, not a reason to weaken the assertion.
 - Validation pending on the next exact-head CI run. PR #428 remains unmerged.
+
+
+## 2026-12-26 — Post-merge main re-audit and R1 Review stock integration
+
+- Audited DEV main after PR #428 merge at `385c0abb7311d5b71f1c0f819bfee444796463bf`; workflow #4960 (`51861712666`) completed SUCCESS on the exact SHA.
+- Verified runtime: `DisplayHamperWorkspace` owns one flat `DisplayWorkingLine[]`, one active local Working Session and one Basket. Review calls `buildSingleGiftSetWorkingDraftReview`. The multi-Gift-Set calculations are a pure projection, not yet a persisted/editor runtime.
+- Verified R1 gap: `contextStockReviewModel.ts` existed but no Review consumer or acknowledgement UI existed at merge. Commit remained disabled.
+- R1 branch connects aggregate demand to the ready Display projection (release/date + rowId + source fingerprint + parsed stock); shows sufficient/shortage/unknown/not-attributable states and per-product acknowledgement for shortage/identified unknown. Evidence-key change clears prior acknowledgement. Duplicate source row identity is not attributable.
+- R1 acknowledgement remains local to active Review and is cleared on close/reopen or evidence change. It is not stored as immutable Context evidence. Commit remains disabled.
+- No multi-Gift-Set persistence/editor, Customer routing, authoritative Save, Picked List, cross-device sync, lifecycle operation, IndexedDB migration, remote provider/schema or Production changes in R1.
+- Exact-head CI and source review are pending on `feat/hamper-r1-review-stock-ack`. Do not report R1 accepted until those gates pass.
