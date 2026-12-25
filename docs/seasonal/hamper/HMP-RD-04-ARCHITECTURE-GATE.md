@@ -424,26 +424,29 @@ Phần này mô tả hệ thống phải hành xử thế nào khi nhân viên l
 ### 14.2 Khi nhân viên bấm Lưu
 
 - Chỉ thao tác **Lưu/Xác nhận** rõ ràng của nhân viên mới gửi yêu cầu thay đổi dữ liệu chung. Việc nhập liệu, tự lưu vào máy, mở màn hình hoặc nhận thông báo không phải là lưu dữ liệu chung.
-- Mỗi lần xác nhận phải gắn với đúng Hamper, phiên bản mà nhân viên đang sửa và một mã yêu cầu duy nhất.
-- Hệ thống kiểm tra quyền, dữ liệu và phiên bản hiện tại trước khi ghi.
-- Một lần lưu phải ghi toàn bộ nội dung của Hamper và các dòng sản phẩm liên quan như một thao tác thống nhất. Không được để tình trạng chỉ lưu phần đầu mà thiếu các dòng con.
-- Nếu lưu thành công, hệ thống tăng phiên bản đúng một lần và trả về kết quả xác nhận.
-- Chỉ sau khi đọc lại và xác minh đúng phiên bản vừa lưu, thiết bị mới được báo **Đã lưu** và cập nhật Picked Hamper List.
-- Nếu mất kết nối hoặc không rõ yêu cầu đã thành công hay chưa, phải kiểm tra lại chính yêu cầu đó trước khi thử lại. Không gửi một yêu cầu mới mù quáng vì có thể tạo bản ghi hoặc phiên bản trùng.
+- **Context là đơn vị lưu và đơn vị tăng phiên bản.** Một Context có thể chứa nhiều cấu hình Hamper; không được tự tách mỗi cấu hình thành một giao dịch hoặc một revision độc lập.
+- Mỗi lần xác nhận phải gắn với đúng Context, revision nền mà nhân viên đang sửa, một mã yêu cầu duy nhất và nội dung yêu cầu đã được cố định trước khi gửi.
+- Hệ thống kiểm tra quyền, dữ liệu và revision hiện tại tại nơi lưu dữ liệu. Với cập nhật, revision nền phải khớp revision authoritative ngay tại thời điểm ghi.
+- Một lần lưu phải ghi toàn bộ Context, tất cả cấu hình Hamper và toàn bộ Product Line liên quan, cùng bằng chứng xác nhận ngoại lệ tồn kho nếu có, như **một giao dịch nguyên tử**. Hoặc toàn bộ thành công, hoặc không phần nào được ghi.
+- Nếu lưu thành công, Context revision tăng đúng một lần, bất kể Context chứa bao nhiêu cấu hình Hamper.
+- Chỉ sau khi đọc lại và xác minh đúng toàn bộ Context cùng revision vừa lưu, thiết bị mới được báo **Đã lưu** và cập nhật Picked Hamper List.
+- Nếu mất kết nối hoặc không rõ yêu cầu đã thành công hay chưa, phải tra cứu chính mã yêu cầu với nội dung đã cố định trước khi thử lại. Không tạo request key mới cho cùng một ý định Save.
 
-### 14.3 Hai nhân viên cùng chỉnh sửa một Hamper
+### 14.3 Hai nhân viên cùng chỉnh sửa một Context
 
-Ví dụ A và B cùng mở Hamper ở phiên bản 5:
+Ví dụ A và B cùng mở một Context ở revision 5; Context có thể chứa một hoặc nhiều cấu hình Hamper:
 
-1. A chỉnh sửa và bấm Lưu.
-2. Hệ thống kiểm tra phiên bản 5, lưu toàn bộ thay đổi của A và tạo phiên bản 6.
-3. Sau khi phiên bản 6 được xác nhận, hệ thống phát thông báo thay đổi đến các thiết bị khác.
-4. Nếu B vẫn đang chỉnh sửa phiên bản 5, màn hình B phải giữ nguyên nội dung chưa lưu và hiện thông báo có bản mới.
-5. Hệ thống lấy phiên bản 6 và đối chiếu ba phần: bản B đã mở ban đầu, phần B đang sửa và bản mới do A lưu.
-6. Nếu A và B sửa các phần độc lập, hệ thống có thể ghép thay đổi không xung đột, nhưng phải giữ các chỉnh sửa của B ở trạng thái chưa lưu. B được thông báo những phần đã cập nhật và phải xác nhận lưu lại trên phiên bản mới.
-7. Nếu A và B cùng sửa một trường, cùng thay đổi một dòng hoặc có thay đổi phụ thuộc lẫn nhau, hệ thống không tự chọn bên thắng. Chỉ đánh dấu phần xung đột và yêu cầu B chọn cách xử lý.
-8. Sau khi ghép hoặc giải quyết xung đột, hệ thống tính lại các thông tin phụ thuộc như số lượng tổng, thành tiền, nhu cầu hàng và trạng thái xác nhận thiếu hàng. Kết quả đánh giá cũ không được giữ nếu dữ liệu đầu vào đã đổi.
-9. B phải chủ động bấm Lưu lần nữa. Nếu phiên bản đã đổi thêm trước khi B lưu, quy trình đối chiếu được lặp lại.
+1. A chỉnh sửa một hoặc nhiều cấu hình và bấm Lưu.
+2. Hệ thống kiểm tra revision 5, ghi toàn bộ Context và các dữ liệu con trong một giao dịch, sau đó tạo revision 6.
+3. Chỉ sau khi revision 6 được xác nhận, hệ thống mới phát thông báo thay đổi đến các thiết bị khác.
+4. Nếu B vẫn đang chỉnh sửa từ revision 5, màn hình B phải giữ nguyên toàn bộ nội dung chưa lưu và hiện thông báo có bản mới.
+5. Hệ thống lấy Context revision 6 và đối chiếu ba phần: bản B đã mở ban đầu, phần B đang sửa và bản mới do A lưu.
+6. Nếu A và B sửa các trường/dòng độc lập, hệ thống có thể ghép phần không xung đột nhưng phải giữ chỉnh sửa của B ở trạng thái chưa lưu.
+7. Nếu hai người sửa cùng trường, cùng Product Line hoặc các cấu trúc có quan hệ phụ thuộc, hệ thống đánh dấu đúng phạm vi xung đột và yêu cầu B quyết định; không tự chọn bản thắng.
+8. Sau khi ghép hoặc giải quyết xung đột, hệ thống tính lại các thông tin phụ thuộc ở cả cấu hình và toàn Context: số lượng, thành tiền, nhu cầu hàng và trạng thái xác nhận thiếu hàng.
+9. B phải chủ động bấm Lưu lần nữa trên revision mới. Nếu revision đã thay đổi thêm, quy trình đối chiếu được lặp lại.
+
+**Ranh giới quan trọng:** Hamper configuration là thành phần bên trong Context; Context mới là đơn vị giao dịch và revision. Picked Hamper List chỉ nhận toàn bộ Context sau khi Save và authoritative read-back thành công.
 
 **Bảo vệ khi thông báo đến chậm:** ngay cả khi thiết bị B chưa nhận được Realtime, nơi lưu dữ liệu vẫn phải kiểm tra phiên bản hiện tại trong cùng thao tác ghi. Nếu B gửi bản dựa trên phiên bản 5 sau khi A đã lưu phiên bản 6, hệ thống từ chối ghi, giữ nguyên nội dung B và yêu cầu lấy bản mới để đối chiếu. Không được dùng kiểu “người lưu sau ghi đè người lưu trước”.
 
@@ -481,6 +484,8 @@ Hệ thống phải phân biệt rõ các trường hợp:
 - Dọn phải xử lý đầy đủ dữ liệu con và dấu tham chiếu liên quan trong một quy trình an toàn; không để dữ liệu con mồ côi hoặc cho phép bản lưu cũ khôi phục dữ liệu đã hết hạn. Lượt dọn phải có giới hạn rõ ràng, không quét toàn bộ bảng mỗi lần tải danh sách.
 - Giữ lại thông tin truy vết tối thiểu nếu cần cho vận hành; không lưu toàn bộ bản sao nội dung cũ nếu không có yêu cầu nghiệp vụ.
 - Xóa bản ghi không đồng nghĩa dung lượng vật lý được thu hồi tức thì. Không cam kết chi phí hoặc dung lượng giảm ngay sau mỗi lần xóa; cần kiểm tra giới hạn và mức sử dụng thực tế của gói Supabase trước khi chốt triển khai.
+
+**Điểm cần Owner xác nhận trước khi thiết kế Archive/Restore:** Context có thể chứa nhiều cấu hình Hamper nhưng revision được quản lý ở cấp Context. Vì vậy cần xác định Archive áp dụng cho toàn bộ Context hay chỉ một cấu hình Hamper. Đề xuất kỹ thuật mặc định là Archive/Restore toàn Context để không tạo trạng thái con bị tách khỏi revision aggregate; chưa được coi là quyết định nghiệp vụ cho đến khi Owner xác nhận.
 
 ### 14.7 Các kiểm tra bắt buộc
 
