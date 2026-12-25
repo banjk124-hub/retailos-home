@@ -99,3 +99,19 @@ The current next step is VS-01B, beginning from the existing Display capability 
 The pre-fix code reconnaissance remains preserved at [ED-RECON audit](../../ED/ED-RECON-HAMPER-LIFECYCLE-AUDIT.md). The implemented stable Basket host, single Detail close coordinator, semantic surface-first motion, source map, browser evidence and remaining device/accessibility gates are tracked in [ED-RECON-01 — Detail / Basket Lifecycle](./ED-RECON-01-DETAIL-BASKET-LIFECYCLE.md).
 
 This implementation slice changes presentation lifecycle only. Hamper business rules, Working State persistence, price/stock interpretation, Review and Commit semantics remain governed by the existing business model, PCR-01 and VS-01B-02 specifications.
+
+
+## Current authority — unified Hamper Runtime
+
+The current owner-confirmed behavior and engineering sequence are governed by:
+- [Business Model](./BUSINESS_MODEL.md) — one optional-Customer Context model and employee operations;
+- [Review Contract](./HAMPER_COMPOSITION_REVIEW_CONTRACT.md) — Review-time Customer/destination choice and composition preservation;
+- [PCR-01](./PCR01_DATA_ARCHITECTURE.md) — cache ownership, commit batching, final-state synchronization, conflict and offline recovery;
+- [ED Feature Experience](../../experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md) — Picked List hierarchy, employee interaction and feedback;
+- [HMP-SPEC-06](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md) — consolidated lifecycle, deletion, concurrency and synchronization contract;
+- [HMP-SPEC-05](./HMP-SPEC-05-INTEGRATED-IMPLEMENTATION-PLAN.md) — coordinated Runtime execution plan;
+- [Owner Decisions](./OWNER_DECISIONS_AND_NEXT_PLAN.md) — binding owner decisions.
+
+Older statements in this README or linked history that treat Customer as excluded, require Archive/Restore, describe event-by-event replay, or state that Runtime must remain permanently unauthorized are superseded by the current authority above.
+
+Execution gate: complete documentation alignment → CI green on exact PR head → merge DEV PR → re-audit merged main → Runtime implementation from verified main only. Production remains excluded. Each Runtime slice must align business, data/PCR-01 and ED together.
