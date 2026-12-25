@@ -311,7 +311,7 @@ Opening Review, returning to Basket, changing tabs, app backgrounding, browser r
 - If the session has a Customer, resume that exact Customer association; Review must not ask the employee to select/enter it again.
 - “Continue existing Hamper” and “Add new Hamper to this Context” are distinct actions. The former opens the existing Hamper; the latter creates a new child and leaves prior Hampers intact.
 - Starting a new Context for the same Customer is distinct from adding a Hamper to the current Context.
-- A committed Context is never edited in place locally. Open it as a Draft with baseRevision; only successful commit creates the next authoritative revision.
+- A committed Context is never mutated by local edits. Open it into a separate local Edit Working State with the latest verified baseRevision; the employee edits that working copy while the committed Picked List projection remains unchanged. Only successful explicit Save creates the next authoritative revision. “Draft” in older sections means this transient Working State, not a shared/user-managed Draft business entity.
 - Discarding a Draft must not delete a committed Context or other unrelated Working Sessions.
 
 ### 12.9 Edit, remove and delete semantics
