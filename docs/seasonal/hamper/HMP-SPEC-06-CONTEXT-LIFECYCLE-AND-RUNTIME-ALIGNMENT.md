@@ -1,9 +1,9 @@
 # HMP-SPEC-06 — Context Lifecycle, Request Routing & Runtime Alignment
 
-**Status:** Draft specification and DEV runtime audit; owner approval required before implementation.  
+**Status:** Owner-confirmed business and interaction rules for Context presentation, deletion, commit batching, conflict reconciliation and final-state synchronization; technical contracts and provider/security decisions remain subject to source audit and implementation design.  
 **Baseline audited:** DEV `main` source at base `a3923dd13c77cf410b0e0f587d56d984c46cf9ba`; documentation branch `docs/hamper-unified-workflow-spec` at PR #426 head `7f18499ab52399dc4922cacac289645a30255a00`.  
 **Scope:** One internal store, one employee-led Hamper workflow, optional Customer association, Context lifecycle and routing, and current runtime alignment.  
-**Non-authorization:** This document does not authorize code, IndexedDB, database, Supabase, Cloudflare, Auth, Realtime, deployment or Production changes.
+**Delivery boundary:** Complete this specification and its cross-document alignment on the DEV documentation branch, merge only after CI is green, then re-audit the merged `main` before Runtime work. Runtime work is DEV-only and must start from the verified merged `main`; Production remains out of scope.
 
 ## 1. Purpose and authority
 
@@ -121,103 +121,135 @@ Do not show Customer phone, MST or other contact identifiers in a broad list. Cu
 
 Sort newest-updated eligible Contexts first. If the candidate set is empty, show that no eligible existing request is available and retain the explicit new-Context action. Never silently redirect an unavailable destination to a new Context.
 
-## 5. Context lifecycle and supplement eligibility
+## 5. Context lifecycle, deletion and supplement eligibility
 
-### 5.1 Recommended initial lifecycle semantics — owner confirmation required
+### 5.1 Existence and lifecycle
 
-The existing runtime and current clean-slate DEV database do not provide an active authoritative Context lifecycle implementation. The following is therefore a proposed minimum contract, not a claim about existing database states:
+A committed Hamper remains an active business record while it appears in the shared Picked Hamper List. If it exists there, employees with the appropriate access may work with it; do not use an Archive state to make an existing Picked record unavailable for ordinary work.
 
-| Semantic state | Meaning | Eligible for supplement? |
-|---|---|---|
-| Open | Committed Context may receive additional Hamper configurations through explicit Save | Yes, subject to all checks below |
-| Archived | Owner has archived the Context; it is excluded from normal active work | No |
-| Restored | Owner has restored an archived Context and the authoritative restore is verified | Yes, after it is visible as Open again |
-| Closed/completed | No approved business event currently defines completion/closure semantics | Not included in the initial lifecycle until separately specified |
+The owner has rejected Archive/Restore as the user-facing lifecycle for this workflow:
+- **Remove Customer association (Gỡ):** remove the Customer relationship from the selected Customer Context/group. Preserve every Hamper configuration, Product Line and quantity. The preserved Hampers become anonymous entries in Picked Hamper List.
+- **Delete Customer (Xóa):** delete the Customer and all Hamper Contexts/configurations/Product Lines belonging to that Customer. This is a destructive cascade and requires explicit employee confirmation that names the full deletion scope.
+- **Delete one Hamper:** delete only the selected Hamper configuration and its Product Lines. Other Hampers and their Customer association remain.
+- **Delete one Product Line:** this is a micro-edit inside a Hamper and is staged in the local Edit Working State until the employee explicitly Saves.
 
-Do not create a persisted Draft Context merely to represent an uncommitted local composition. The initial business record begins at successful explicit Save.
+Deletion means the business record is no longer present in the Picked Hamper List and cannot be restored through an Archive/Restore workflow. The backend may require a short-lived, non-PII deletion marker or change-feed entry to prevent an offline device from resurrecting stale cached data; such a marker is synchronization metadata, not an archived business record, must not retain the deleted Customer/Hamper payload, and must have an explicit retention policy.
 
-The three-day Restore window remains an owner-confirmed policy measured from the authoritative archive timestamp. Archive target (whole Context versus individual Hamper configuration) remains an open owner decision; this document does not silently close it.
+A Customer-associated Picked entry represents the Customer Context/pick grouping presented to employees. If the same Customer has multiple Contexts, each request remains independently identifiable; deleting the Customer cascades across all of that Customer's committed Hamper data, while removing the Customer association applies only to the selected Context/group unless the employee explicitly selects another scope.
 
-### 5.2 Eligibility predicate
+### 5.2 Supplement eligibility
 
-A Context may be offered as a supplement target only when all conditions hold:
-1. It belongs to the currently selected Customer.
-2. Its authoritative lifecycle state is Open (or it has been restored and is again Open).
-3. The employee has current permission to contribute to the Context.
-4. The latest authoritative revision and lifecycle state have been read successfully.
-5. No unresolved archive/restore/purge operation or uncertain prior mutation makes its state ambiguous.
-6. Its aggregate shape is compatible with the current approved Context contract.
+A supplement is offered only when:
+1. the employee selected a Customer at Review;
+2. the target is an existing Context belonging to that same Customer;
+3. the Context is still present in the authoritative Picked Hamper data;
+4. the employee has current permission;
+5. the latest authoritative revision and existence have been verified;
+6. no concurrent deletion or unresolved mutation makes the target ambiguous.
 
-Archived, purged, unknown-status, inaccessible, stale/unverified or different-Customer Contexts are not eligible. A cache entry alone is not proof of eligibility.
-
-If the eligibility read fails, show an unavailable/stale state and preserve the composition. Do not treat a failed lookup as an empty list and do not assume the target is Open.
+There is no Archive-based eligibility rule. A deleted or missing Context is not eligible. A failed read is not an empty candidate list and must not be treated as permission to create or redirect automatically. Preserve the exact composition and ask the employee to retry or explicitly choose another destination.
 
 ### 5.3 Meaning of “supplement”
 
-Recommended default semantics: supplementing an existing Context appends the incoming composition as one or more **new Hamper configurations** inside that Context. It does not merge Product Lines into an existing configuration and does not overwrite existing configurations.
+Supplementing an existing Context appends one or more **new Hamper configurations** inside that Context. Existing configurations and Product Lines remain unchanged. Incoming Product Lines are never merged into an existing configuration and never overwrite it.
 
-Editing an existing committed configuration is a different operation and remains governed by the existing Option B local Edit Working State + explicit Save contract. Review must not conflate:
-- adding new configuration(s) to an existing Context; and
-- editing/revising a configuration already in that Context.
+Editing an existing committed configuration is a different operation: open it into a local Edit Working State, stage micro-edits, then explicitly Save the complete Context aggregate. Do not conflate supplement with edit.
 
-**Owner-confirmed rule (2026-12-25):** append-as-new-configuration is binding. Existing configurations and their Product Lines remain unchanged; incoming composition receives a new configuration identity and its own physical count/Product Lines. This is distinct from Option B editing of an existing committed configuration. Implementation remains gated by approval of the complete specification and plan.
+**Owner-confirmed:** append-as-new-configuration is binding. Each incoming configuration receives a stable identity, its own physical hamper count and Product Lines.
+## 6. Commit, revision, conflict handling and final-state synchronization
 
-## 6. Atomic Save, revision and conflict handling
+### 6.1 Two levels of employee operation
 
-A new Context Save and a supplement Save must both operate on the whole Context aggregate.
+**Micro-edits are staged locally and committed once.** Product-level and within-Hamper adjustments include adding/removing Product Lines, changing quantities and editing supported line/configuration details. These changes remain in a local Edit Working State. The employee can make multiple changes without generating remote writes or Realtime events. One explicit Save submits the final intended Context aggregate once.
 
-For supplement Save, the authoritative write boundary must atomically:
+**Top-level management actions execute immediately after confirmation.** Removing a Customer association, deleting a Customer with its dependent Hamper data, or deleting one standalone/selected Hamper are separate explicit operations. The UI must explain the exact scope before confirmation. These actions do not wait for a later micro-edit Save. A Customer delete must clearly state that every Hamper belonging to that Customer will also be deleted.
+
+The UI may use separate buttons, menus, sheets or confirmation dialogs. The presentation must make “Gỡ” and “Xóa” visibly distinct and must not overload one control with both meanings.
+
+### 6.2 Atomic Save and idempotency
+
+A new Context Save, supplement Save and committed edit Save operate on the complete Context aggregate. The authoritative write boundary must atomically:
 1. authenticate the employee and verify server-side permission;
-2. verify the target Context exists and is currently eligible;
-3. verify the Context's Customer association equals the selected Customer;
-4. compare the employee's expected Context revision with the authoritative revision;
-5. validate incoming configuration and Product Line invariants;
-6. append the incoming configuration(s) without mutating existing configurations;
-7. persist the complete aggregate and increment its revision;
-8. record the idempotency request identity/result;
-9. commit all parent/child changes together.
+2. verify the target Context exists and is still eligible for the requested operation;
+3. verify Customer association and destination invariants where applicable;
+4. compare expected Context revision with the authoritative revision;
+5. validate configuration, Product Line and quantity invariants;
+6. persist the intended final aggregate and increment its revision;
+7. record the idempotency request identity/result;
+8. commit parent/child changes together.
 
-The client must submit an immutable snapshot of the exact composition and destination decision. Retrying an uncertain request must reuse the same idempotency key and payload identity. A successful response must be verified by authoritative read-back before the UI reports Saved or updates the committed Picked List replica.
+The client submits an immutable snapshot of the final intended changes. A retry after an uncertain result reuses the same idempotency key and payload identity. The UI reports Saved and updates the committed Picked List replica only after authoritative success and verified read-back.
 
-### 6.1 Revision conflict
+### 6.3 Concurrent edit reconciliation
 
-If the Context revision changed after Review loaded it:
-- reject the stale mutation; do not overwrite or append against the newer revision automatically;
-- preserve the local composition and selected Customer;
-- fetch the latest authoritative Context and revision;
-- show the employee the changed target summary and explain that it changed;
-- require explicit reconfirmation of the destination before a new Save attempt.
+When another employee commits while a local Edit Working State is open:
+1. obtain the latest authoritative state and revision for the affected Context;
+2. compare the employee's original base state, local intended changes and latest authoritative state;
+3. retain all changes that do not conflict with the latest state;
+4. recalculate dependent quantities, Hamper totals and Context summaries from the latest state plus retained local changes;
+5. require the employee to resolve every conflicting change using the latest authoritative data as the basis;
+6. revalidate the complete result and expected revision before Save.
 
-If the Context is now Archived, purged or otherwise ineligible, keep the composition and require the employee to choose another destination or create a new Context. Never silently redirect.
+Do not reject every stale edit wholesale when non-conflicting changes can be retained. Do not silently choose a conflicting value, silently discard local work or overwrite a newer commit.
 
-### 6.2 Unknown outcome
+If the latest state shows that the exact Hamper or Customer being edited has been deleted, invalidate the stale edit target and block Commit. Never recreate deleted records by replaying an old local Working State. Preserve a recoverable copy of the employee's unsaved intent only where it can be safely detached from the deleted business identity, and explain that the original target no longer exists.
 
-A timeout or lost response is not proof of failure or success. Query the idempotency result/authoritative state using the same request identity. Do not issue a second logical append with a new key while the first outcome is unknown.
+If another commit arrives while the employee is resolving conflicts, repeat reconciliation against the newest revision before allowing Save. The final authoritative revision check is mandatory.
 
-### 6.3 Realtime and cross-device behavior
+### 6.4 Realtime is a notification, not a data channel
 
-Realtime is an invalidation/version signal emitted only after authoritative commit. It is not the Context payload or authority.
+- A successful authoritative Commit emits one lightweight event representing the **final committed state/revision and affected scope**. Intermediate UI edits never emit events.
+- Events are emitted only after the transaction commits. Failed, rolled-back or unverified writes emit no success event.
+- Event payloads are invalidation/version metadata, not the business record or Customer PII.
+- Receiving devices deduplicate notifications and reconcile their local committed projection against authoritative state. They do not apply event payloads as business truth.
+- If several events accumulated while a device was offline, coalesce them and fetch the latest authoritative state. Do not replay each intermediate employee action.
+- Update only the affected Customer Context, Hamper or Product Line subtree when the event/cursor and current revision prove the scope. If scope, ordering or completeness cannot be proven, refresh the smallest authoritative parent scope that restores correctness; fall back to the complete Picked Hamper projection only when necessary.
+- A local successful Commit updates the committing device's own cache through the same verified final-state contract.
 
-Receiving devices:
-- deduplicate events;
-- compare event revision/cursor with their local committed projection;
-- fetch authoritative state;
-- reconcile atomically;
-- repair missed events after reconnect/cursor gaps through an authoritative bootstrap/change-feed read.
+### 6.5 No continuous polling; reconnect and long absence
 
-A Realtime event must never mutate another employee's uncommitted Working State. If a user is editing a committed Context under Option B and another employee commits first, the edit must reconcile against the latest revision and surface a conflict without losing local changes.
+Do not continuously poll the backend to ask whether data changed. While the Picked List is active and the app is connected, receive post-commit invalidation events. A device that is inactive, closed or offline is not required to maintain a permanent Realtime connection.
 
-## 7. Customer association and local privacy boundary
+A one-time catch-up reconciliation is required when:
+- the employee opens the Picked Hamper List;
+- the app returns to the foreground after being inactive;
+- network connectivity returns;
+- the Realtime connection is re-established after a gap.
 
-The actual Customer dataset/source has not yet been supplied or verified in the DEV repository. Therefore:
-- do not invent a Customer table, matching rule, normalization, duplicate-resolution algorithm or required field set;
-- name and phone are the currently identified core profile fields; company name and MST are optional, subject to the actual source audit;
-- phone-primary matching must be validated against actual source data, including formatting and duplicate cases;
-- a partially entered Customer identity must not create a record or be silently matched;
-- do not persist Customer phone, MST or other PII in Working State, IndexedDB, logs, analytics or Realtime payloads without an explicit privacy/retention decision.
+When online, verify/catch up to the latest authoritative state **before presenting the Picked List**. Do not first paint a stale list and then replace it with a visibly different list. If offline, show the local cache as unverified/offline rather than claiming it is current. After several days away, fetch the latest final state; do not replay the full event history.
 
-To preserve a selected Customer during the current in-memory composition, the runtime may retain an opaque selection reference in memory. Persisting that association across reload/recovery is a separate decision because even an opaque Customer ID can link a device-local session to a person. Define retention, account-switch behavior, at-rest protection and cleanup before adding it to IndexedDB.
+Persist a durable synchronization cursor/revision watermark. If the server cannot prove that the cursor is still covered by retained change history, obtain a fresh authoritative snapshot for the affected Picked List scope and atomically replace/reconcile the local committed projection. Never infer freshness from a live Realtime subscription alone.
 
+### 6.6 Working State isolation
+
+Realtime reconciliation updates the committed Picked List projection, not an employee's uncommitted composition or Edit Working State. If the event affects the exact Context currently being edited, route it into §6.3 conflict reconciliation. Unrelated events update only their own affected projection and must not interrupt the current task.
+
+### 6.7 Unknown mutation outcome
+
+A timeout or lost response is not proof of failure or success. Resolve the result using the same idempotency identity and authoritative state. Do not issue a second logical append, delete or update with a new key while the first outcome is unknown.
+## 7. Customer creation, association and local privacy boundary
+
+Customer information is entered by employees when a real consultation/Pick need arises. Do not assume an external Customer master, CRM, workbook or imported Customer feed exists. A Customer record is created or matched as part of the Review decision and the first successful Context Save; it is not required to begin product discovery or composition.
+
+The currently agreed Customer fields are:
+- Customer name: core identity field.
+- Phone number: core identity field; phone-primary matching remains subject to normalization and duplicate-case verification.
+- Company name: optional.
+- Tax ID (MST): optional.
+
+Do not add address, email, contact person or quote-only fields from the sample quotation workbook to the Customer model without a separate business requirement. Requested hamper quantity belongs to request planning, not the Customer profile. The common reference budget belongs to the Context/request; an individual Hamper configuration may override it. Configurations without an override inherit the Context reference budget. This is guidance, not a hard price cap.
+
+Customer identity is selected at final Review, not before product composition. Review must support:
+- skip Customer entirely and save an anonymous Context;
+- enter a new Customer when needed;
+- select an existing Customer already known to the Hamper system;
+- change or clear the Customer/destination without losing the composition.
+
+A fully skipped Customer is valid. Partial or ambiguous identity is not an anonymous choice: preserve composition and require the employee to complete, resolve or explicitly clear the entered identity.
+
+Do not invent a third-party Customer source or import path. Verify phone normalization, duplicate resolution and privacy/access behavior against the actual in-app Customer records and current source code before implementation. Do not expose Customer PII in Realtime payloads, broad list summaries, logs or diagnostics.
+
+The Review selection must survive navigation within the active Review flow. Whether an opaque Customer reference may be persisted across device restart/session recovery requires a specific privacy and shared-device analysis. Do not persist phone/MST in local Working State. If an opaque reference is persisted, define account-switch cleanup, retention, access isolation and at-rest handling first.
 ## 8. DEV runtime audit — verified AS-IS
 
 The following source files were inspected on DEV `main`:
@@ -257,9 +289,9 @@ The following source files were inspected on DEV `main`:
 - Auth session lookup for a local scope is not proof of a trusted server write boundary.
 - CI browser/IndexedDB evidence is not physical iOS Safari or Android Chrome acceptance.
 
-## 9. Runtime upgrade plan — specification sequence only
+## 9. Runtime upgrade plan — after documentation merge and verified main audit
 
-Do not implement until HMP-SPEC-05, this specification, the actual Customer source audit and provider/security decisions are approved.
+After this specification set is cross-aligned, CI is green and the documentation PR is merged, re-audit the exact merged `main` before Runtime work. Runtime changes must be DEV-only and based on that verified `main`. Do not assume that historical audit findings still match the merged source; refresh every relevant source, migration and test finding first. Provider/security decisions remain hard gates for remote persistence.
 
 ### Stage A — Preserve and formalize the current foundation
 - Keep the existing Display runtime as the technical foundation.
@@ -286,11 +318,11 @@ Do not implement until HMP-SPEC-05, this specification, the actual Customer sour
 - Select the provider allocation only after the RetailOS-wide Cloudflare + Supabase Free-tier workload/quota assessment.
 - Choose one authoritative write owner for the Hamper Context domain.
 - Implement atomic aggregate Save, idempotency, expected-revision/CAS, server-side employee/Owner authorization and verified read-back.
-- Add archive/restore only after archive target is owner-confirmed.
+- Implement distinct detach and destructive delete operations; no user-facing Archive/Restore lifecycle. Define any non-PII synchronization tombstone/change-feed retention separately from business-record deletion.
 
 ### Stage E — Picked List and cross-device reconciliation
 - Build one committed Context projection, not separate Display and Customer lists.
-- Add post-commit invalidation, event deduplication, cursor-gap recovery, reconnect bootstrap and stale-revision handling.
+- Add one final-state invalidation after each successful Commit, event deduplication/coalescing, durable cursor, reconnect/foreground catch-up, authoritative bootstrap when the cursor is no longer covered, scoped incremental reconciliation and stale-revision conflict handling.
 - Keep Realtime optional for local composition; loss of Realtime must not block local work or compromise authoritative Save correctness.
 
 ### Stage F — Acceptance
@@ -299,9 +331,9 @@ Do not implement until HMP-SPEC-05, this specification, the actual Customer sour
 - new Context versus supplement existing Context;
 - multiple eligible Contexts for one Customer;
 - append semantics without overwriting existing configurations;
-- stale revision, concurrent Save, archive during Review, lost response and idempotent retry;
+- stale revision, concurrent Save, Customer detach, cascading Customer deletion, Hamper deletion, target deletion during edit, lost response and idempotent retry;
 - account switch, multiple tabs, storage eviction/quota and app update;
-- cross-device duplicate/missed events and authoritative reconciliation;
+- cross-device duplicate/missed events, multi-day offline recovery, final-state coalescing, no-polling behavior, and authoritative reconciliation;
 - responsive UI, physical iOS Safari/Android Chrome, keyboard/focus and assistive technology.
 
 ## 10. Decisions and gates still requiring owner confirmation
@@ -315,11 +347,16 @@ Do not implement until HMP-SPEC-05, this specification, the actual Customer sour
 5. **Customer source:** provide the actual Customer dataset/source so field mapping, phone normalization, duplicate handling and privacy rules can be evidence-based.
 6. **Budget across multiple configurations:** clarify whether the request's per-Hamper reference applies uniformly to every configuration in the Context or whether configuration-level references are required.
 
-## 11. Exit criteria for this specification phase
+## 11. Remaining technical gates and exit criteria
 
-- One Context aggregate and one Hamper workflow are reflected consistently in ED, PCR-01, Review contract, RD-04, SPEC-05 and roadmap.
-- Existing Context eligibility, supplement semantics and concurrency are explicit.
-- Runtime AS-IS findings are source-backed and separated from proposed target behavior.
-- Legacy IndexedDB compatibility and Customer PII constraints are explicit.
-- Provider authority remains undecided until the whole-RetailOS Free-tier comparison is complete.
-- No implementation or infrastructure changes are made before owner approval.
+Owner-confirmed business/experience rules now include the unified optional-Customer Context model, Review-time Customer/destination selection, anonymous Picked entries, Customer-grouped Picked entries, detach versus cascading delete, micro-edit batching, immediate confirmed top-level operations, append-as-new-configuration, conflict reconciliation against the latest state, and final-state event synchronization.
+
+Before remote Runtime implementation, the engineering audit must still close and document:
+- server-side employee/Owner authorization and trusted store scope;
+- actual DEV Customer persistence/source and phone normalization/duplicate behavior;
+- provider allocation across the whole RetailOS workload (Cloudflare and Supabase comparison, no paid-tier dependency, no dual-write);
+- atomic aggregate transaction, CAS/revision, idempotency, delete cascade and read-back semantics;
+- event/change-feed retention, cursor expiry, non-PII deletion marker policy and authoritative snapshot recovery;
+- IndexedDB compatibility, local session recovery, shared-device privacy and storage failure behavior.
+
+ED and PCR-01 must be updated together with Business Model, Review contract, RD-04, SPEC-05, Owner Decisions, Roadmap and Implementation Status. Runtime AS-IS findings must be refreshed from merged `main`, not copied forward without verification. Tests must cover domain, persistence, concurrency, event/recovery and device-level behavior; a visually correct screen alone is not acceptance.
