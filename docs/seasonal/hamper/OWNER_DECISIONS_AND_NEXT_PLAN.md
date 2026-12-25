@@ -20,7 +20,7 @@ The specification sequence is HMP-SPEC-01 Unified Business Workflow → HMP-SPEC
 
 # Hamper Kit — Owner Decision Reconciliation & Next Delivery Plan
 
-**Decision baseline:** owner clarification in the 2026-12-18 continuation. This document supersedes conflicting earlier statements in the Hamper documentation tree. It does not authorize runtime UI, database schema, RPC, RLS, Realtime channel, Worker, deployment or Production changes.
+**Historical decision baseline:** owner clarification in the 2026-12-18 continuation. Its earlier no-runtime wording is superseded by the current owner-approved sequence at the top of this document: merge the completed specification after exact-head CI, re-audit merged DEV `main`, then begin DEV Runtime. Database schema/RPC/RLS/Realtime/Worker and Production remain gated as stated in the current provider/security plan.
 **Target:** DEV documentation and design planning only.
 **VS-00 reference:** completed and owner-accepted landing/workspace experience; final DEV main baseline `efc4058eccb909e7d14da81422db65f526c292b7`, post-merge CI #4201 / run `50023878977` passed.
 
