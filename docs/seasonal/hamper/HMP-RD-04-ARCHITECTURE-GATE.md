@@ -21,7 +21,8 @@ HMP-RD-04 is not a blanket approval to implement every capability. It closes the
 | Customer fields and local PII recovery | **BLOCKED — owner/security confirmation** | Customer schema, persistence and commit UI cannot be finalized |
 | Site/branch authorization | **BLOCKED — trusted scope absent** | No Supabase Hamper schema/RLS/Realtime implementation |
 | Concurrent Working State and retention | **PARTIALLY CLOSED — Display lifecycle specified** | Display supports one active session with multiple explicitly retained local sessions; keep/discard/stay and explicit resume are defined. IndexedDB migration/schema and retention horizon remain implementation gates; Customer PII-specific recovery remains security-gated |
-| Committed edit/archive/restore | **DEFERRED — separate capability** | First release treats committed records as immutable; no management controls |
+| Committed edit | **OWNER-CONFIRMED — Option B, local Edit Working State** | New revision only on explicit Save; details in PCR-01 §12; implementation remains security/plan-gated |
+| Archive/restore | **SEPARATE LIFECYCLE** | Not implied by edit permission; follow current owner decision and dedicated retention/purge gate |
 | Ready-made-to-custom copy | **CLOSED: disabled** | No cross-capability copy action |
 | ED / implementation technology policy | **CLOSED as a decision framework** | Per-View composition and technology selected by evidence, not one mandated UI stack |
 
@@ -191,7 +192,7 @@ A commit is permitted only when:
 - all required business fields are valid;
 - required price contract is available for any price-dependent behavior;
 - source freshness policy is satisfied or employee explicitly resolves a stale-source warning where permitted;
-- expected revision is valid for any update (updates are deferred in first release).
+- expected revision is valid for any update; committed Hamper edits use atomic expected-revision enforcement (see §13).
 
 ### 6.2 Atomic and idempotent behavior
 
@@ -215,9 +216,9 @@ If the request times out or the connection drops after sending:
 5. if the server confirms no commit, allow retry with the same key;
 6. if outcome cannot be determined, keep the context frozen and explain why; never create a new key for a blind retry.
 
-### 6.4 First-release lifecycle
+### 6.4 Committed-record lifecycle
 
-Committed records are immutable in the initial Display/Customer slices. No edit, archive, restore or delete action is exposed. A correction/replacement policy must be separately approved before management operations. This avoids silently designing revision semantics or destructive behavior into the first commit path.
+Committed records are not edited in place by local cache mutation. Owner-confirmed Option B permits opening an existing Picked Hamper into a separate local Edit Working State and creating a new authoritative revision only after explicit Save. Archive/restore/delete are separate lifecycle operations and are not implied by this edit decision. See §13 for the binding supersession and PCR-01 §12 for reconciliation.
 
 ## 7. Supabase, Realtime and cross-device authority
 
@@ -306,7 +307,7 @@ The following are genuine business/privacy decisions:
 2. **Customer local recovery:** may name/phone be persisted locally for interrupted work, and for how long? If not, what is the acceptable recovery behavior?
 3. **Price precision/rounding and commit freeze:** the applied-price interpretation and line-total formula are owner-confirmed in Owner Decisions §2.2 and VS-01A §6. Engineering must document numeric representation/rounding and how the selected price is frozen/reconciled at the eventual authoritative commit boundary; do not reopen the approved price meaning or ask the UI to infer it.
 4. **Stock policy:** confirm the first-release informational-only rule; any hard block needs a specific threshold and consequence.
-5. **Correction policy:** after commit, should mistakes require a new replacement record or may a later revision/edit be authorized? Until decided, first release is immutable.
+5. **Committed correction/edit policy:** superseded by owner-confirmed Option B in §13. Archive/restore/delete retention and authorization remain separate lifecycle gates.
 6. **Site scope:** confirm the operational site(s) in scope. Technical implementation must still enforce this through a trusted server-side mapping, not a browser field.
 7. **Gift Set controls:** confirm whether users need rename, reorder, duplicate, delete and any discount/adjustment controls.
 8. **Ready-made cross-use:** confirm any future action to copy a supplied kit into a Customer or Display workflow. Default is disabled.
@@ -349,7 +350,7 @@ Record each answer in BUSINESS_MODEL.md and this gate before schema/UI behavior 
 | HMP-ADR-008 | Ready-made feed deferred to VS-03 | Closed as sequencing decision |
 | HMP-ADR-009 | Customer PII persistence blocked pending owner/privacy approval | Open |
 | HMP-ADR-010 | Trusted site/module authorization required server-side | Open dependency |
-| HMP-ADR-011 | First-release committed records immutable; management deferred | Closed for initial scope |
+| HMP-ADR-011 | Committed Hamper edit via local Working State and explicit new revision; archive/restore/delete remain separate | Edit owner-confirmed; management lifecycle separately gated |
 | HMP-ADR-012 | Ready-made cross-use disabled | Closed |
 | HMP-ADR-013 | Per-View technology chosen by ED/runtime evidence; no single-stack mandate | Closed |
 | HMP-ADR-014 | Display: one active Working Session with multiple explicitly retained local sessions; Customer: one active planning context whose parent contains multiple Gift Sets | Display lifecycle specified in VS-01B-02; Customer concurrency remains subject to VS-02 ED |
