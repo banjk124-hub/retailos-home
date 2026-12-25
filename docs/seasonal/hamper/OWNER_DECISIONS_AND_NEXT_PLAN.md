@@ -33,7 +33,7 @@ The new specification sequence is HMP-SPEC-01 Unified Business Workflow → HMP-
 | Snapshot refresh | When a new Seasonal snapshot is committed, refresh every Hamper-relevant source-derived product field, not only price. | Feature projections reconcile against the complete Seasonal input identity and update only changed rows/fields. |
 | Scale | Current source is approximately 7,000 rows; expected future scale may be approximately 30,000. | One incremental architecture for both scales; avoid full redundant copies, full recalculation and unnecessary writes. |
 | Display-price interpretation | Hamper owns the business interpretation of Seasonal `GIÁ BÁN HIỂN THỊ`. | Preserve raw text; parse only unambiguous simple numeric price lines; special conditions use regular price plus a staff-visible note. |
-| Archive | Archived Hamper can be restored for 3 days. After that it must be purged from the authoritative database. | Server-side retention/purge contract and client reconciliation must use the same lifecycle. |
+| Removal | Gỡ Customer preserves Hamper data; Xóa Customer cascades through all Hamper data; Xóa Hamper affects only the selected Hamper. | Explicit confirmation and server-side permission/atomicity; no user-facing Archive/Restore. |
 | Edit committed record | Allowed for Display and Customer. | Reopen through the owning capability; edit in local Working State; commit as a new revision. |
 | Picked List during edit | Keep the prior committed revision visible until the new revision commits successfully. | Working edits never mutate the committed Picked List projection. |
 | Cross-device | One shared authoritative committed-record store and one shared Realtime invalidation mechanism. | Events are hints; receivers reread/compare authoritative state and reconcile by record ID, capability and revision/state. |
@@ -114,31 +114,26 @@ On event:
 - validate the signal's scope/shape;
 - reread the authoritative record or authoritative change feed;
 - compare current authoritative existence, revision and lifecycle state with the local committed cache;
-- apply insert/update/archive/restore/purge reconciliation atomically;
+- apply insert/update/detach/delete reconciliation atomically;
 - ignore duplicate/stale signals;
 - recover missed events using startup/foreground/reconnect bootstrap and a durable cursor or authoritative snapshot;
 - never trust the event body as the final business record.
 
-Archive and purge must both invalidate other devices. Offline clients may temporarily retain last-known-good content but must reconcile and remove records that are no longer authoritative after reconnect.
+Detach and delete must invalidate other devices. Offline clients reconcile to latest final state and remove deleted records; stale cached data must never resurrect them.
 
-### 3.4 Archive / restore / purge lifecycle
+### 3.4 Detach/delete lifecycle and offline convergence
 
-`committed → archived (restore available for 3 days) → purged`
-
-- This 3-day archive/restore policy is superseded by the owner-confirmed detach/delete lifecycle dated 2026-12-25. No user-facing Restore window applies.
-- Restore during the window returns the record to its prior active lifecycle with a new authoritative revision/state transition and synchronized invalidation.
-- At expiry, a trusted server-side process purges the record and its child composition from the authoritative database according to the approved retention contract.
-- Purge is irreversible in the application lifecycle. Clients must remove the record on the next authoritative reconciliation.
-- Realtime is not a durable queue; missed purge events must be repaired by cursor/snapshot reconciliation.
-- Do not keep an indefinite client-side tombstone that contradicts the requirement to keep the authoritative database clean. A compact sync cursor/change watermark may be retained if required for offline correctness, subject to security and retention review.
-
-The former 3-day restore/purge policy is superseded. Any non-PII deletion marker retained for offline synchronization is technical metadata, not an archived business record; retention must be explicitly defined.
+- Gỡ removes the Customer association from the selected Context/group and preserves every Hamper configuration and Product Line.
+- Xóa Customer removes the Customer and all dependent Hamper business data; Xóa Hamper removes only the selected Hamper and its Product Lines.
+- These are business deletions/removal operations, not Archive/Restore. No user-facing Restore window applies.
+- A non-PII change-feed/tombstone marker may exist temporarily only to invalidate offline caches and prevent stale resurrection. It must not retain deleted business payload/PII and requires explicit expiry/retention.
+- Realtime is not a durable queue. Devices coalesce missed changes and fetch the latest authoritative final state; if the cursor is no longer covered, fetch an authoritative snapshot.
 
 ## 4. Security and Supabase gate
 
 One shared committed Hamper database boundary and one Realtime invalidation mechanism are intended. Before any schema/RPC/RLS/Realtime write implementation:
 - verify trusted site/branch scope from server-controlled claims or membership data;
-- define server-side employee permissions for Display/Customer create, read, edit, archive and restore;
+- define server-side employee permissions for Display/Customer create, read, edit, Customer detach, Customer cascade delete and Hamper delete;
 - define Customer PII field necessity, access and retention independently from technical deletion-marker retention;
 - validate capability kind, record ownership/scope, expected revision and payload server-side;
 - keep PII out of Realtime events, broad Picked List summaries, logs and diagnostics;
@@ -204,7 +199,7 @@ Design and implement one authoritative committed Hamper contract supporting both
 - idempotent requests and unknown-outcome recovery;
 - one shared Realtime invalidation;
 - authoritative reconciliation and bootstrap/cursor-gap recovery;
-- archive/restore within 3 days and trusted purge after expiry;
+- Customer detach/delete, Hamper delete and offline deletion reconciliation;
 - offline, multi-device, stale/duplicate event and concurrent revision tests.
 
 This stage may be decomposed and partly prepared earlier only when prerequisites are closed and it does not force premature UI decisions.
@@ -213,7 +208,7 @@ This stage may be decomposed and partly prepared earlier only when prerequisites
 - Full Display and Customer journey tests.
 - Source refresh while composing and while editing a committed record.
 - 7k and representative 30k dataset performance.
-- Revision conflict, archive/restore/purge, offline reconnect and missed-event repair.
+- Revision conflict, delete-during-edit, detach/delete cascade, offline reconnect and missed-event repair.
 - Account/employee isolation and PII review.
 - Desktop/Mobile/Tablet, physical-device, keyboard, screen-reader and Reduced Motion evidence.
 - Reconcile all docs, code, tests, migrations and CI.
@@ -454,7 +449,7 @@ This decision supersedes every conflicting 2026-12-25 statement that Customer is
 4. The generalized model must support the more expressive Customer case (one Customer Context with multiple Hampers) without making the common anonymous/display case cumbersome. A no-Customer Context normally contains one Hamper, but this is a UI/business default, not a schema cardinality restriction.
 5. Review must not ask the employee to choose “Display” versus “Customer”. It determines the case from the resolved Customer state. If all Customer-identifying fields are empty and no existing Customer is selected, treat it as no Customer. If Customer details are partially entered or ambiguous, do not silently create/match a Customer or misclassify the data; show a clear completion/resolve path and preserve the composition.
 6. Do not invent mandatory Customer fields. Existing Customer data and the already recorded phone-primary matching decision must be audited/reconciled before specifying required fields, normalization, duplicate resolution, privacy, visibility, retention or persistence. An empty Customer is not a Customer record.
-7. Both cases use the same explicit Context Save, revision, local Working State/Edit Working State, shared Picked Hamper List, concurrency, Archive/Restore and authoritative read-back contracts. Customer association and its authorized fields are included in the same atomic Context aggregate when present.
+7. Both cases use the same explicit Context Save, revision, local Working State/Edit Working State, shared Picked Hamper List, concurrency, detach/delete and authoritative read-back contracts. Customer association and its authorized fields are included in the same atomic Context aggregate when present.
 8. No Customer-specific second cache is required. Keep one Hamper feature cache boundary and the shared committed Picked List replica. Customer association and Customer presentation are projections/relationships within the unified model, not a separate writable cache or workflow.
 9. Ready-made Kit remains separate and deferred. Single internal store remains the current deployment scope. Existing stock acknowledgement, price interpretation and employee/Owner permissions remain unchanged.
 
