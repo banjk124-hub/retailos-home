@@ -214,7 +214,7 @@ Next gate: finish cross-document reconciliation, then begin VS-01 Display discov
 - Self-selected Hamper uses the same opening principle where appropriate but owns distinct art/background and internal composition.
 - A — Search-led and B — Workbench remain candidates; responsive combinations are to be designed and evaluated rather than assigned mechanically to Mobile/Desktop.
 - ED and PCR-01 are joint design determinants for each iteration.
-- Next artifact: VS-01B-02 inspectable prototype across both entry contexts and responsive ranges. No runtime UI, dependency, scanner-engine, cache/schema, database, Worker or Production change is authorized.
+- Next artifact: VS-01B-02 inspectable prototype across both entry contexts and responsive ranges. This was the scope of the historical design/prototype PR only. Current Runtime follows HMP-SPEC-05 after documentation merge, green exact-head CI and merged-main audit; Production remains excluded.
 
 
 
