@@ -467,3 +467,39 @@ This decision supersedes every conflicting 2026-12-25 statement that Customer is
 - Update ED, PCR-01, RD-04 and SPEC-05 consistently. Do not initialize runtime or change schemas until the complete corrected specification and plan are approved.
 
 This is a binding correction to the business model, not implementation authorization.
+
+## Owner clarification — Customer intake fields and Cloudflare-first infrastructure (2026-12-25)
+
+This is the binding owner input for the next specification pass. It does not authorize runtime or infrastructure deployment.
+
+### Customer and request data
+
+- When the employee identifies a Customer, collect **Customer name** and **phone number** as the core identity fields. Phone remains the previously selected primary matching key, but normalization, duplicate handling and exact match policy must be specified only after the Customer intake contract is reviewed.
+- **Business/company name** and **tax identification number (MST)** are optional Customer details. Do not block Customer identification when either is absent.
+- **Requested Hamper quantity** and **budget** belong to the current Context/request, not to the permanent Customer profile. A Customer may place multiple requests with different quantities and budgets.
+- The meaning of budget (per Hamper or total Context budget), currency precision and validation range remain open. Do not silently inherit the historical “budget per set” rule without owner confirmation.
+- The normal anonymous path remains valid: no Customer identity selected and no Customer-identifying input supplied means a nullable Customer association, not a synthetic Customer. If Customer identification is started but name/phone is incomplete or ambiguous, preserve composition and require resolution before Review can classify the Context as Customer-associated.
+- Do not add address, email, invoice address, delivery details or other PII merely because they appear in the sample quote workbook. They require a separate business decision and privacy review.
+
+### Quote template boundary
+
+The uploaded workbook “mini go! - Mẫu bảng báo giá khách hàng.xlsx” is a **visual/content reference only**. Its current sheet contains quote metadata, customer details, a goods/services table, VAT/fees/total, terms, payment information and customer confirmation. It is not a calculation specification and does not approve an export feature in the current Hamper scope. A later local quote-export feature may consume approved Customer and Context data, but its pricing, tax, discount, template mapping, numbering, validity, file-generation and local-storage rules must be specified separately. No quote calculations or export implementation are authorized now.
+
+### Cloudflare-first platform direction
+
+Cloudflare is the preferred primary application/backend platform, with Supabase retained only where an audited requirement justifies it. Target direction for architecture evaluation:
+
+- **Workers**: application API and trusted server-side business/authorization boundary.
+- **D1**: candidate authoritative relational store for Customer, Context, Hamper configurations, Product Lines and committed revisions, subject to transaction/concurrency proof.
+- **Durable Objects**: optional coordination/realtime channel only where per-Context serialization or live invalidation is demonstrably needed; not a second source of truth.
+- **R2**: optional object storage for later server-retained exports/assets; local quote generation does not require R2.
+- **KV**: configuration or disposable/non-authoritative cache only; never the transactional Customer/Context source.
+- **Queues / Workflows / Cron**: add only for a concrete asynchronous or scheduled workload; do not introduce them by default.
+- Preserve GitHub Pages for the existing PWA during this specification phase. Workers Static Assets may be evaluated as a later hosting choice, not an incidental migration.
+- Supabase may remain for a specific existing capability (for example, identity) only after source audit. Do not duplicate authoritative Customer/Context data or maintain competing write paths across D1 and Supabase.
+
+This is a preferred architecture direction, not a finalized schema or vendor lock-in approval. Before implementation, verify authentication source, employee identity/role enforcement, D1 transaction semantics, revision CAS, idempotency, event delivery/recovery, backup/export/restore, privacy and operational limits. Keep the one-store / approximately 60-employee workload and snapshot-first/offline-friendly client model as the sizing baseline.
+
+Cloudflare Free is not unlimited: Workers/D1/DO/Queues have explicit daily CPU, request, row and storage limits. The design must measure actual usage, index queries, batch writes and provide a controlled upgrade path. Current reference limits: [Workers](https://developers.cloudflare.com/workers/platform/limits/), [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/), [D1 limits](https://developers.cloudflare.com/d1/platform/limits/), [Durable Objects](https://developers.cloudflare.com/durable-objects/platform/limits/), [R2 pricing](https://developers.cloudflare.com/r2/pricing/). Supabase Free/Pro comparison: [Supabase pricing](https://supabase.com/pricing/).
+
+No runtime, schema, Worker, D1, Durable Object, Supabase, production or deployment changes are authorized by this decision.
