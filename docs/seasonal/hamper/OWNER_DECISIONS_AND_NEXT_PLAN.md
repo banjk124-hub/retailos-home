@@ -503,3 +503,34 @@ This is a preferred architecture direction, not a finalized schema or vendor loc
 Cloudflare Free is not unlimited: Workers/D1/DO/Queues have explicit daily CPU, request, row and storage limits. The design must measure actual usage, index queries, batch writes and provide a controlled upgrade path. Current reference limits: [Workers](https://developers.cloudflare.com/workers/platform/limits/), [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/), [D1 limits](https://developers.cloudflare.com/d1/platform/limits/), [Durable Objects](https://developers.cloudflare.com/durable-objects/platform/limits/), [R2 pricing](https://developers.cloudflare.com/r2/pricing/). Supabase Free/Pro comparison: [Supabase pricing](https://supabase.com/pricing/).
 
 No runtime, schema, Worker, D1, Durable Object, Supabase, production or deployment changes are authorized by this decision.
+
+## Owner correction — shared Free-tier portfolio and Context-driven orchestration (2026-12-25)
+
+This correction supersedes any interpretation that Cloudflare must host all backend capabilities or that Supabase is excluded from Hamper. The objective is to operate RetailOS and future modules within the combined useful capacity of Cloudflare Free and Supabase Free, with no planned paid-tier dependency.
+
+### Platform portfolio decision
+
+- Cloudflare and Supabase are both approved candidates in the RetailOS architecture. Select each capability by workload fit, free-tier quota, performance, reliability, developer/operational complexity and reuse across modules—not by vendor preference alone.
+- Cloudflare may provide edge/API execution, static delivery, storage, background coordination or other suitable capabilities. Supabase may provide database, Auth, Realtime, Storage or other suitable capabilities, including Hamper workloads where it is the better fit.
+- Hamper is not excluded from Supabase. Nor is Hamper automatically assigned wholly to Cloudflare. Its data, API, identity and realtime responsibilities may be distributed across the two providers where boundaries are explicit and operationally sound.
+- Build a **RetailOS-wide capacity budget**, not a Hamper-only estimate: account for all current and planned modules, shared authentication, events, snapshots, file storage, background jobs, API traffic, database reads/writes, connections and egress.
+- No paid upgrade is a planned operating assumption. Prefer architecture that stays within the combined Free tiers, uses local/offline work and bounded workloads, and degrades safely when a quota is exhausted. Do not assume Free quotas are unlimited or permanent; record quota headroom and define operator-visible degradation/recovery without automatic paid upgrade.
+- Each data domain must have one authoritative write owner. Work may be split across vendors, but do not dual-write the same authoritative record to D1 and Supabase. Cross-provider calls/events must be idempotent, recoverable and non-blocking where possible.
+- Do not select D1 as the authoritative Hamper database before comparing it with Supabase Postgres against aggregate transactions, revision/CAS, query patterns, backup/restore, realtime requirements and whole-RetailOS quota allocation.
+
+### Context-driven orchestration — binding Hamper behavior
+
+- Context carries the employee's current working intent, selected Customer (if any), and whether the employee is creating a new request or continuing an existing request. This is a business interaction state, not a new separate workflow type.
+- If the employee skips all Customer identification and no existing Customer is selected, the Context remains anonymous/display-style. Requested budget is normally a per-Hamper reference value; it is not mandatory Customer data and may be left blank or adjusted according to the approved Review contract.
+- If the employee selects an existing Customer, preserve that Customer as the active Context association while the employee continues composing. Do not repeatedly ask which Customer this work belongs to.
+- At Review, present the relevant actions together: **create a new request/Context for this Customer** or **add the current composition to an existing eligible request/Context for the same Customer**. Show the available existing target(s) and their relevant summary so the employee can choose deliberately.
+- Do not silently append to an old request merely because the Customer matches. Customer identity and request destination are separate decisions. Do not silently create a new request if the employee intended to supplement an existing one.
+- If the employee changes the selected Customer or explicitly changes the destination, recalculate the available actions and show the new context choices. Otherwise preserve the current selection and do not repeat the question.
+- The existing Customer may have several requests/Contexts. The Review choice must distinguish them; do not merge separate requests just because they share a Customer.
+- The same composition must be preserved while the employee chooses the destination. Customer/request selection must not clear or rebuild the product composition.
+
+### Budget semantics
+
+Budget is normally a **per-Hamper reference**, not a hard validation cap unless the employee or an approved business rule explicitly makes it one. It is contextual planning information. It can be blank for anonymous/display Hamper and must not be treated as a permanent Customer attribute. The employee may revise it in the current Context.
+
+This correction does not authorize runtime, schema, Worker, D1, Supabase, Realtime, production or deployment changes.
