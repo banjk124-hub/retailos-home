@@ -142,7 +142,7 @@ This inventory prevents the three Spotlight entry points from being mistaken for
 | Customer planning | Name, phone, planned set count, budget per set, validation/privacy, planned-versus-actual and budget-versus-actual | Historical owner-confirmed fields; revalidate before schema/UI |
 | Pricing and review | Applied price/promotion provenance, line/set/group/overall totals, Gift Set adjustment, rounding, price drift, unknown price, stock change, exact pre-commit review | Price source and adjustment policy are open; no invented totals |
 | Commit and shared lifecycle | New committed record, idempotent retry, unknown outcome, atomic parent/child graph, authoritative readback, local committed cache, Realtime invalidation, revision conflict | Required for Display and Customer |
-| Committed Hamper management | List/detail, reopen and owner-confirmed edit/revision; archive/tombstone/restore and audit/provenance remain separate lifecycle concerns | Edit/revision is Owner-confirmed Option B with local Edit Working State and explicit Save; archive/restore/delete remain separately gated |
+| Committed Hamper management | List/detail, reopen and owner-confirmed edit/revision; detach and destructive delete semantics, deletion synchronization metadata and audit/provenance remain separate lifecycle concerns | Edit/revision is Owner-confirmed Option B with local Edit Working State and explicit Save; archive/restore/delete remain separately gated |
 | Local continuity | Transient Working State, interrupted work, recovery/abandon, retention/expiry, account switch, browser crash, storage eviction/quota, app update, multi-tab | Required architecture; detailed policy remains HMP-RD-04 |
 | Cross-device | New-device bootstrap, committed cache, event replay/cursor gap, reconnect, concurrent update, stale revision rejection, employee isolation | Required for shared picked list |
 | Adjacent operations | Print/export/share, picking/handover checklist, customer approval, delivery/collection, discount authorization, reporting | Candidate only; not included without business confirmation |
@@ -171,7 +171,7 @@ Do not treat historical PR #369 fields as silently reapproved. Customer field ne
 
 ## 9. Owner decision reconciliation — 2026-12-18
 
-The latest binding lifecycle, pricing and scope decisions are recorded in [Owner Decisions & Next Plan](./OWNER_DECISIONS_AND_NEXT_PLAN.md). They supersede conflicting older statements: Ready-made is deferred; committed Display/Customer Hampers are editable through capability-owned local Working State and explicit revision commit; Picked List retains the previous revision until the new revision commits and reads back successfully; archive is restorable for 3 days from the authoritative archive timestamp and then purged by a trusted server process; Working State is saved on exit only after confirmation and resumed only by explicit employee choice; Seasonal Derived Cache remains the product source and Hamper owns interpretation of GIÁ BÁN HIỂN THỊ. No stock reservation/decrement or POS bundle behavior is introduced.
+The latest binding lifecycle, pricing and scope decisions are recorded in [Owner Decisions & Next Plan](./OWNER_DECISIONS_AND_NEXT_PLAN.md). They supersede conflicting older statements: Ready-made is deferred; committed Display/Customer Hampers are editable through capability-owned local Working State and explicit revision commit; Picked List retains the previous revision until the new revision commits and reads back successfully; Archive/Restore is not the user-facing lifecycle; explicit detach and destructive delete operations govern removal; Working State is saved on exit only after confirmation and resumed only by explicit employee choice; Seasonal Derived Cache remains the product source and Hamper owns interpretation of GIÁ BÁN HIỂN THỊ. No stock reservation/decrement or POS bundle behavior is introduced.
 
 ## 8. Display capability — detailed owner decisions (2026-12-18)
 
@@ -287,3 +287,35 @@ Binding invariants:
 6. Editing an existing committed configuration remains a separate Option B local Edit Working State + explicit Save flow. Any three-way merge used to reconcile concurrent edits is not supplement semantics and must not be reused to merge a new composition into an existing configuration.
 
 This decision resolves the supplement semantics gate in HMP-SPEC-06. It does not approve implementation, schema, provider, authorization, archive-target or deployment choices. Those remain governed by the full specification and owner approval gate.
+
+
+## Owner-confirmed Picked List, deletion and commit behavior — 2026-12-25
+
+This section supersedes earlier Archive/Restore proposals and any conflicting description of Customer selection timing, Picked List presentation or update batching.
+
+### Picked Hamper List presentation
+- A Hamper without a Customer association is displayed directly as an individual Hamper entry.
+- A Customer-associated Context is displayed as a compact Customer/pick group showing Customer name, phone number, Pick date and number of Hampers.
+- Opening that group reveals its Hampers. Opening one Hamper reveals its Product Lines and detailed controls.
+- The interaction hierarchy is overview → Customer/pick group → Hamper → Product Line. Technical aggregate complexity must remain behind a clear employee-facing experience.
+- If one Customer has multiple independent Contexts/requests, keep them distinguishable; do not merge them solely because Customer identity matches.
+
+### Customer removal versus deletion
+- **Gỡ Customer:** remove the Customer association from the selected Context/group and preserve every Hamper, Product Line and quantity. Those Hampers become anonymous direct entries.
+- **Xóa Customer:** delete the Customer and all Hamper data belonging to that Customer. Require an explicit confirmation that states the cascading scope. Do not reinterpret this as detachment.
+- **Delete Hamper:** delete only the selected Hamper and its Product Lines; unrelated Hampers and Customer data remain.
+- **Delete Product Line:** a micro-edit staged locally and included in the next explicit Save.
+- UI may expose separate buttons, menus and confirmation surfaces. Gỡ and Xóa must be distinct actions with distinct consequences.
+
+### Commit batching and synchronization
+- Product-level and within-Hamper edits are local until one explicit Save commits the final intended aggregate once.
+- Confirmed top-level operations (Customer detach, Customer cascade delete, Hamper delete) execute immediately after their own confirmation.
+- Emit one minimal final-state invalidation only after the authoritative operation succeeds. Do not emit per-interaction events.
+- Receiving devices reconcile against authoritative latest state, coalesce missed events into one final-state catch-up and update only the affected scope when that can be proven safe.
+- Do not continuously poll. Reconcile once before showing Picked List on open/foreground/reconnect; online data must be current before display. Offline cache is explicitly unverified.
+- A device editing the affected Context must reconcile its local changes against the latest state: preserve non-conflicting edits, recalculate dependent values and require employee resolution for conflicts. If the target was deleted, block stale Commit and never recreate it.
+
+### Customer and budget timing
+- Customer is selected or entered at final Review, not before product composition. Skipping Customer is valid.
+- Customer records are created/matched from employee-entered consultation information within the Hamper workflow; no external Customer master is assumed.
+- The common reference budget belongs to the Context/request. A Hamper configuration may override it; configurations without an override inherit the Context value. This remains a reference, not an automatic hard cap.
