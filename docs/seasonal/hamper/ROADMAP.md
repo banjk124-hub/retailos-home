@@ -1,3 +1,5 @@
+> **Binding scope correction — 2026-12-25:** Current delivery is one internal store and one custom Hamper workflow. Customer is deferred as a possible future extension, not an optional step in the current UI or data model. Remove Customer-data audits, Customer PII, matching, deletion, and branch/site authorization from current SPEC dependencies. Employee authentication and operation authorization remain. HMP-SPEC-05 is the current implementation plan and supersedes earlier roadmap sequencing that treats Customer as a current capability.
+
 # Hamper Kit — Rebuild Roadmap
 
 **Authority:** Hamper domain delivery sequence. Whole-app sequencing remains in [RetailOS Roadmap](../../ai-context/ROADMAP.md).  
