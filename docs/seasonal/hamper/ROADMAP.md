@@ -273,9 +273,7 @@ Exact-head CI #4501 passed on `6e5cd84ec59f0fa1c9ea4bf2e60adabdd15501d5`. This i
 
 ### HMP-SPEC-01 owner decision update — 2026-12-25
 
-Seven decisions are now Owner-confirmed: generated/editable Hamper name; display Context name from Hamper name; normally one but not model-locked for no-Customer Context; explicit choice of existing Customer Context or new Context; phone as primary matching key; employee confirmation of quantity during display-to-customer conversion; and Customer deletion covering the profile plus all related Contexts.
-
-Two decisions remain open pending evidence: (1) required Customer fields after auditing the existing Customer dataset; (2) numeric limits and monetary precision/rounding after auditing actual operational data. HMP-SPEC-01 remains in progress and is not yet an approved implementation baseline.
+Historical decision block from the earlier Display-to-Customer conversion model. It is superseded by the unified optional-Customer Context workflow: there is no Display-to-Customer conversion. Customer is selected at final Review, and Customer deletion follows the current cascade rule in HMP-SPEC-06. Do not implement the older conversion sequence or its separate Customer workflow.
 
 ## HMP-SPEC-01 decision update — committed Hamper editing (2026-12-25)
 
@@ -283,7 +281,7 @@ Owner confirmed direct editing (Option B) for a Hamper already in Picked Hamper 
 
 The target flow is: open latest committed revision → edit local working copy → receive change notification if another employee commits → fetch latest affected Context → reconcile local intent with latest committed data → employee resolves true conflicts → final expected-revision check → explicit Save. Realtime is notification/invalidation only. Non-conflicting changes may be reconciled automatically; overlapping or structurally incompatible changes require employee review. Totals are recalculated from the reconciled composition.
 
-HMP-SPEC-03/04 must define field/line merge scopes, revision enforcement, event replay and offline recovery, cache representation, authorization and uncertain-save handling. No runtime/backend implementation is authorized by this decision.
+HMP-SPEC-03/04 define field/line merge scopes, revision enforcement, final-state event coalescing, offline recovery, cache representation, authorization and uncertain-save handling. Runtime starts after documentation merge, exact-head CI green and merged-main re-audit; remote persistence remains gated by authorization/provider decisions.
 
 ## HMP-SPEC-03/04 continuation — committed edit safety contract (2026-12-25)
 
