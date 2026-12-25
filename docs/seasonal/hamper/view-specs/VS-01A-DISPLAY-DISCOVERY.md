@@ -1,7 +1,7 @@
 # HMP-VS-01A — Display Hamper Business & Experience Discovery
 
 **Status:** CLOSED — owner accepted after PR #382 merge. The business and experience requirements below remain canonical for VS-01 implementation.  
-**Capability:** Hamper trưng bày (Display).  
+**Capability:** Hamper tự chọn (current unified workflow; existing Display workspace is the runtime foundation).  
 **Authority:** This document records owner-confirmed VS-01A requirements and separates them from design decisions still open for exploration. For cross-capability and platform boundaries, [Owner Decisions & Next Plan](../OWNER_DECISIONS_AND_NEXT_PLAN.md) remains authoritative.  
 **Scope:** Business journey, employee tasks, product discovery, composition, price/stock interpretation, working continuity, commit intent and ED/PCR-01 implications.  
 **Non-scope:** Customer workflow/PII, Ready-made kits, runtime UI implementation, Supabase schema/RPC/RLS/Realtime implementation, stock reservation/decrement, POS bundle behavior.
@@ -237,13 +237,13 @@ Presentation rules:
 ### 14.3 Commit and shared lifecycle
 
 The cross-capability shared contract remains governed by Owner Decisions & Next Plan:
-- one authoritative committed Hamper store for Display and Customer;
+- one authoritative committed Hamper store for the single employee-led Hamper workflow;
 - one shared Realtime invalidation mechanism;
 - minimal event metadata, no record payload/PII;
 - authoritative reread/reconciliation by ID, capability, revision and lifecycle;
 - expected base revision, no auto-merge;
 - archive restore for 3 days, then trusted server-side purge;
-- trusted site/employee authorization and PII/security gate before Supabase writes.
+- trusted employee identity and server-enforced operation authorization before authoritative writes; no branch/site partition or Customer PII dependency in this release.
 
 This VS-01A record does not authorize schema/RPC/RLS/Realtime implementation.
 
@@ -342,6 +342,6 @@ Example: B is 2 units per Hamper; employee chooses 4 Hampers; B demand is 8. If 
 - Unknown, malformed or stale stock is an availability exception requiring explicit acknowledgement; it must never be treated as available. Ambiguous product identity and invalid composition remain blockers.
 - Keep the Review view, scroll/focus and Working State intact while values update; use localized motion/feedback rather than a full-page transition.
 - A stock pass is snapshot feasibility only. It does not reserve/decrement inventory or guarantee live stock.
-- Existing committed lines with confirmed collection are not re-collected merely due to a later zero-stock snapshot; edit-mode checks follow the unchanged-versus-new/changed line contract.
+- Existing committed lines with confirmed collection are not re-collected merely due to a later zero-stock snapshot; edit-mode checks follow the unchanged-versus-new/changed line contract. Collection confirmation is distinct from adding planned demand.
 
 The detailed calculation and cross-configuration aggregation contract is in PCR-01 §13 and the employee-facing Review contract in HAMPER_COMPOSITION_REVIEW_CONTRACT.md §13.
