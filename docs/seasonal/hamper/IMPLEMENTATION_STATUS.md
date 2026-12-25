@@ -859,3 +859,8 @@ This decision supersedes every conflicting 2026-12-25 statement that Customer is
 - Update ED, PCR-01, RD-04 and SPEC-05 consistently. Do not initialize runtime or change schemas until the complete corrected specification and plan are approved.
 
 This is a binding correction to the business model, not implementation authorization.
+
+
+## Current runtime audit — 2026-12-25
+
+The current DEV source audit is consolidated in [HMP-SPEC-06 §8–10](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md). Verified baseline: the existing Display-named workspace is a local product-discovery/composition runtime with IndexedDB Working State/Working Sessions and local Review validation. It has no verified Customer association, Context destination routing, multi-configuration aggregate, authoritative Hamper Save, remote Picked List or Hamper Realtime invalidation. The current CI run on PR #426 head was still in progress during this audit; do not treat it as completed acceptance. No code/schema/provider/deployment change was made.
