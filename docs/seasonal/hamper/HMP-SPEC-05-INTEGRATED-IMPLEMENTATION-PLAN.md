@@ -212,7 +212,7 @@ The sum is across all configurations in the current Context. Reject invalid coun
 ### 13.1 Shared list and permissions
 
 - Picked Hamper List is shared across the one internal store. It is not partitioned by creator, employee, device or department.
-- Every active authenticated employee may view the shared list, create a Hamper and edit a committed Hamper.
+- Every active authenticated employee may view the shared list, create/edit Hamper data, and perform Gỡ/Xóa operations. Destructive actions require explicit confirmation and server-side authorization.
 - Customer detach, Customer cascade delete and one-Hamper delete are separate operations. Their authorization must be enforced server-side; no Owner-only Archive/Restore rule applies.
 - Creator/editor identity and timestamps are audit information, not ownership restrictions.
 - Server-side authorization must enforce these rules. Hiding a button in the PWA is not sufficient.
