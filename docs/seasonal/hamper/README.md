@@ -58,41 +58,20 @@ HMP-VS-00 is closed for the landing/workspace scope after PR #377, #378 and #379
 
 **Next delivery:** proceed from verified main through dependency-ordered operational slices. R1 connects stock exceptions to Review. R2 replaces flat-only ownership with Context/Gift Set Working State and safe IndexedDB migration. ED and PCR-01 are updated alongside each slice; no prototype gate is required. Seasonal remains the source authority for identity, stock and raw price inputs; Hamper owns its tested display-price interpretation.
 
-## VS-01A Display discovery
+## Historical VS-01 discovery and exploration record
 
-Canonical detailed record: [HMP-VS-01A — Display Business & Experience Discovery](./view-specs/VS-01A-DISPLAY-DISCOVERY.md). It consolidates owner-confirmed Display business rules, employee journey, discovery/scan/detail/composition, price/stock/collection handling, motion and PCR-01 implications, plus the remaining design decisions. VS-01A is ready for owner review; VS-01B exploration starts only after acceptance.
+The VS-01A/01B files linked below preserve the original discovery and design exploration. They are useful as decision history and source evidence, but their earlier capability topology and approval gates are superseded by the current unified Context model and direct-slice execution authority.
 
-## VS-01B Design Exploration
+- VS-01A business and experience requirements were accepted and its discovery work is closed.
+- Search-led Catalog and Desktop Workbench are preserved as responsive design patterns; they are not separate business workflows or fixed Mobile/Desktop assignments.
+- The Hamper Kit host, Seasonal entry, Display product discovery, Product Detail, Basket, scanner-to-Detail path and local Working Session are implemented foundations in the current runtime.
+- Customer is an optional association within the same Context, not a second workflow, cache, Spotlight or commit path.
+- Current implementation authority resides in Business Model, Review Contract, PCR-01, Feature Experience, HMP-SPEC-05/06, Owner Decisions and HMP Runtime Plan.
+- Each vertical slice proceeds directly to implementation with ED, PCR-01, business rules and executable acceptance updated together. An interactive prototype is not a prerequisite.
 
-VS-01A is closed. The active exploration starts with [VS-01B-01 — Product Discovery & Selection](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md). Three different experience architectures are compared; the preliminary recommendation is Search-led Catalog, with a Desktop workbench variant tested and a Seasonal-specific scanner presentation converging into the same Product Detail. No direction is owner-approved yet.
-
-
-## VS-01B owner direction update
-
-Superseded exploration note: the current scope is one Hamper tự chọn workflow entered from the Hamper Kit within Seasonal Tết. Do not create separate Seasonal-origin and Self-selected business workflows, caches or commit paths. Preserve the established Seasonal entry continuity and follow the current unified ED contract. Search-led and Workbench patterns remain responsive design candidates, not fixed Mobile/Desktop assignments. ED and PCR-01 jointly shape the design and evaluation. See [VS-01B-01 §14](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md). This historical exploration artifact alone does not authorize runtime work; the current staged DEV Runtime authorization is recorded in [ROADMAP](./ROADMAP.md) and [HMP-SPEC-05](./HMP-SPEC-05-INTEGRATED-IMPLEMENTATION-PLAN.md).
-
-
-
-## VS-01B scope clarification
-
-The Hamper Kit UI and Seasonal → Hamper Kit opening transition already exist and are not redesign targets. The next work is opening an existing Self-selected Hamper from its representing card inside Hamper Kit, designing the card-to-workspace transition, the Self-selected Hamper's own art/background and interior layout, and return/context preservation. See [VS-01B-01 §15](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
-
-## VS-01 continuation correction
-
-The Seasonal → Hamper Kit opening transition and Hamper Kit UI already exist. The next slice is opening the existing Display Hamper from the existing card that represents/contains it inside Hamper Kit, then entering the Display workspace and returning to the same context. Do not create a separate Self-selected Hamper entity, new card, or replacement landing UI. Continue VS-01B product discovery exploration inside the Display interior. Canonical details: [VS-01B-01 §16](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
-
-
-## VS-01 implementation audit correction
-
-The existing Hamper Kit contains a `Hamper trưng bày` capability Spotlight, not a card for an already-created Hamper record. In current source it is a static article with focus/scroll behavior; no Display workflow is connected. The next step is to make this existing Spotlight the entry to the Display workspace and provide a return to the same Hamper Kit context. No new card/entity or redesign of Seasonal → Hamper Kit is needed. See [VS-01B-01 §17](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
-
-
-## VS-01A closure status correction
-
-The owner subsequently confirmed VS-01A closed after PR #382 merge. Earlier “ready for owner review” wording is historical and superseded. VS-01A business/experience requirements are accepted; detailed View design and prototype continue under VS-01B onward. No runtime implementation is implied.
-
-The current next step is VS-01B, beginning from the existing Display capability Spotlight in Hamper Kit. See [VS-01B-01 §17](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
-
+Original discovery records:
+- [VS-01A — Display Business & Experience Discovery](./view-specs/VS-01A-DISPLAY-DISCOVERY.md)
+- [VS-01B-01 — Product Discovery & Selection Exploration](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md)
 
 ## ED-RECON — Product Detail / Giỏ Hamper lifecycle
 
@@ -114,4 +93,4 @@ The current owner-confirmed behavior and engineering sequence are governed by:
 
 Older statements in this README or linked history that treat Customer as excluded, require Archive/Restore, describe event-by-event replay, or state that Runtime must remain permanently unauthorized are superseded by the current authority above.
 
-Execution gate: complete documentation alignment → CI green on exact PR head → merge DEV PR → re-audit merged main → Runtime implementation from verified main only. Production remains excluded. Each Runtime slice must align business, data/PCR-01 and ED together.
+Current execution gate: PR #429 R1 must pass all required CI checks on its exact head and complete source review before merge. After merge, re-audit DEV main and then start R2 from that verified main. Every slice aligns business, data/PCR-01, ED and executable acceptance. Production remains excluded.

@@ -133,7 +133,7 @@ Each slice must be independently reviewable. Do not combine unrelated refactors 
 - Confirm trusted employee identity and server-side Owner/employee operation checks from current DEV AUTH. Current business permission decision: all active employees may view/create/edit and perform Gỡ/Xóa operations. Destructive actions require explicit confirmation; server-side authorization, atomicity and recovery must be verified before implementation. No branch/site claim is needed.
 - Verify the Hamper-owned parser against the already approved rules in `OWNER_DECISIONS_AND_NEXT_PLAN.md` §2.2 using real source fixtures. Do not reopen or reinterpret the price policy. If a source example cannot be classified by that contract, record the exact example and raise only that uncovered case for Owner decision; do not invent a price. Keep implementation precision/rounding consistent with the already accepted contract and identify any genuinely unspecified technical representation separately.
 - Confirm current IndexedDB/runtime contracts and migration hazards.
-- Confirm exact Review and confirmation surfaces/prototype acceptance.
+- Confirm exact Review and confirmation View contracts, state transitions, accessibility and interaction acceptance. An interactive prototype is not an approval gate.
 - Close SPEC-04 atomic commit/security contract without Customer or branch dependencies. It must support shared Picked Hamper List, revision checks at the authoritative write boundary, preserving a second employee's unsaved work, overlap conflict resolution, recalculation after remote changes, Customer detach, cascading Customer delete and one-Hamper delete, each with explicit UI scope, server authorization, atomicity and offline reconciliation.
 
 ## 10. Approval gate

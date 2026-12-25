@@ -333,7 +333,7 @@ The canonical implementation contract is [HMP-VS-00](../../../seasonal/hamper/vi
 ### VS-00 motion implementation notes
 
 - Same-element WAAPI/FLIP preserves the Hamper Kit card as a continuous material background. The workspace does not swap to a second panel after a pause.
-- Header, title, ornaments, capability group, each peer card and Picked List have independent reveal recipes and timing. Their exit choreography also reverses independently while the shared card contracts. Each animated property has one writer.
+- Header, title, ornaments, two-entry capability group, each entry card and Picked List have independent reveal recipes and timing. Their exit choreography also reverses independently while the shared card contracts. Each animated property has one writer.
 - The capability carousel derives the centered card from viewport geometry. Its lift uses controlled scale/translation, layered shadow and a restrained elastic easing; touch/press feedback has a short depth response.
 - The existing Shell dock contracts/expands with an elastic but bounded width/radius transition. Expanded navigation moves focus into the dock; Escape restores focus to its compact handle; outside pointer collapse does not steal focus.
 - The entry placeholder reserves the source card's layout only while the card is fixed to the workspace; it must not add blank height in the closed state. Reverse FLIP returns to that exact geometry.
@@ -345,7 +345,7 @@ The canonical implementation contract is [HMP-VS-00](../../../seasonal/hamper/vi
 
 - Back keeps the reverse shared-card FLIP effect applied until the React commit removes the open workspace state. WAAPI handles are cancelled by the View layout-effect cleanup after that state commit; cancelling the fill effect before the state update can expose a one-frame full-screen entry card and is prohibited.
 - The middle Desktop card and centered Mobile Display card are the initial focus surfaces. Center identity follows measured carousel geometry; keyboard/pointer focus updates it.
-- Focus hierarchy is explicit: the centered card floats slightly larger with layered shadow and full visual weight; non-centered cards are smaller, flat and low-elevation. A tap/click or keyboard focus brings that card to center on Mobile; Desktop retains its three-column layout. Capability priority remains equal.
+- Focus hierarchy is explicit: the centered card floats slightly larger with layered shadow and full visual weight; non-centered cards are smaller, flat and low-elevation. A tap/click or keyboard focus brings that card to center on Mobile; Desktop retains the approved two-entry Landing layout; Picked List remains a separate output section. The two entry cards retain equal interaction priority.
 - Press temporarily sinks/compresses the card; release returns with bounded elastic settle. The card reveal animation must release its transform to CSS on completion so the focus treatment remains authoritative.
 - Keep native horizontal swipe momentum. Card touch behavior must not block horizontal gestures; Reduced Motion removes spatial/elastic transitions without changing state or navigation.
 
@@ -354,6 +354,7 @@ The canonical implementation contract is [HMP-VS-00](../../../seasonal/hamper/vi
 
 - Focus lift/scale stays within an explicit rail padding envelope so card edges, focus outline and external shadow remain fully visible at every Desktop and Mobile position.
 - Desktop Hamper workspace content is centered in the viewport; do not reserve an asymmetric left content margin for the dock.
+- The current Landing contains two peer entry cards (Ready-made deferred and Hamper tự chọn active); Picked List is a separate committed-output section, not a third Spotlight.
 - Desktop capability cards remain crisp: no 3D perspective/backface blur or blur-filter focus treatment. Use an opacity-only capability reveal and restrained CSS scale/lift.
 - Mobile initial carousel positioning is a single layout-based center placement. Avoid transformed-rectangle centering and competing reveal transforms that can trigger repeated scroll-snap/scale settling.
 
@@ -365,7 +366,7 @@ The owner accepted the final integrated landing/workspace experience after the f
 - Same-element entry-card expansion and reverse exit lifecycle; Back must not expose a one-frame full-screen source card.
 - Existing Shell LiquidDock contracts in place; no Hamper-local dock or new Journey destination.
 - Two peer Landing entry cards (Ready-made deferred and Hamper tự chọn current) plus a distinct Picked List output surface.
-- Desktop: three-column capability layout, centered workspace content, crisp card focus with compact scale/lift and no 3D/blur reveal treatment.
+- Desktop: two-entry Landing layout (Ready-made deferred, Hamper tự chọn active), separate Picked List output, centered workspace content, crisp card focus with compact scale/lift and no 3D/blur reveal treatment.
 - Mobile: center-focused horizontal snap carousel, adjacent previews, sufficient rail clearance for card outline/shadow, one-time layout-based initial centering and native swipe momentum.
 - Focus, press and Reduced Motion states remain separate and do not turn unavailable capability cards into fake business actions.
 
