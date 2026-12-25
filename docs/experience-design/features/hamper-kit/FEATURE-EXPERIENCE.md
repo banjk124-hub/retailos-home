@@ -2,7 +2,7 @@
 
 **Status:** Existing Hamper Kit landing/runtime remains the foundation. Current custom workflow is one Hamper tự chọn journey; Customer is an optional association resolved at Review, not a separate entry or workflow. Display workspace is the runtime foundation; its full ED audit, platform presentation reconciliation and owner/device acceptance remain open.  
 **Owner approval scope:** One custom Hamper workflow with optional Customer association, a separate deferred Ready-made entry, and one shared Picked List. This does not imply approval of every child View or runtime interaction.  
-**Last verified source commit:** `b589434efea7dbcbd5f7303347c3936d5187a82e` (PR #391 merge; restored pre-PR #392 baseline).  
+**Last verified source commit:** `385c0abb7311d5b71f1c0f819bfee444796463bf` (PR #428 merge; exact post-merge CI #4960 SUCCESS).  
 **Related domain contract:** [Hamper business model](../../../seasonal/hamper/BUSINESS_MODEL.md)  
 **Data contract:** [Hamper PCR-01 Data Architecture](../../../seasonal/hamper/PCR01_DATA_ARCHITECTURE.md)
 
@@ -12,10 +12,10 @@
 
 ### Employee jobs
 
-- Discover and inspect ready-made kits supplied to the store.
-- Independently compose a display Hamper from loose Seasonal products.
-- Optionally associate the current Hamper Context with a Customer at Review; one Customer Context may contain multiple Hampers.
-- Review committed Hampers from both custom-pick workflows in one shared list.
+- Compose one or more Hamper configurations from loose Seasonal products in one Hamper tự chọn workflow.
+- Optionally resolve a Customer and choose a new/supplement destination at Review; anonymous Contexts remain valid.
+- Inspect committed output in one Picked Hamper List; Customer association changes grouping, not data/workflow ownership.
+- Ready-made supplied kits remain a separate deferred read-only capability until its upstream feed is approved.
 
 ### Intended outcome
 
@@ -107,7 +107,7 @@ The employee follows the same Hamper tự chọn journey regardless of Customer 
 
 ### 4.4 Picked-list reading
 
-Landing Page → picked-list section → inspect a committed Display or Customer Hamper → return to the same list position/context.
+Landing Page → Picked Hamper List → inspect an anonymous Hamper or Customer Context group → open a Hamper and its Product Lines → return to the same list position/context.
 
 The list is read from the committed-record cache. It never reads a transient local Working State as if it were shared content. List detail/edit/archive semantics remain subject to the domain contract and owner decisions.
 
@@ -115,7 +115,7 @@ The list is read from the committed-record cache. It never reads a transient loc
 
 ### Landing Page
 1. Hamper Kit page identity and short operational description.
-2. Three equal peer Spotlights.
+2. Two entry cards: Ready-made (deferred) and Hamper tự chọn (current).
 3. Picked Hamper list, visually distinct from the creation entry cards.
 4. Truthful empty state when no committed records are available locally.
 5. No technical sync/progress status.
@@ -140,7 +140,7 @@ At minimum, the row must support stable Context/Hamper identity, a human-readabl
 
 - Start from the existing Seasonal Tết brand context and current Hamper Kit red/ivory entry treatment; this is a seed, not a final locked art direction.
 - Use DS semantic tokens for shared text, surfaces, focus and status roles. Feature-local surface composition, material, icon treatment and visual effects may be created when ED demonstrates a clear benefit.
-- Keep the three Spotlight cards in one coherent family: same structural anatomy, optical icon size, title hierarchy, content rhythm and action placement.
+- Keep the two Landing entry cards in one coherent family. Picked List is a separate output surface with its own information hierarchy.
 - Use distinct but semantically justified accent cues; do not use color alone to communicate function or state.
 - Use vector iconography with a consistent optical size/stroke grammar. Icons must be meaningful, not decorative emoji.
 - Typography must distinguish kicker, title, description, product identity, price, quantity and metadata. Numeric content must remain legible and aligned.
@@ -274,7 +274,7 @@ The binding architecture decisions and unresolved dependencies are recorded in [
 
 ### 13.1 What is fixed and what remains open
 
-**Fixed:** three peer capabilities; picked-list is committed Display/Customer output; Seasonal projection is the product source; each capability owns its feature cache and processing; Working State is local and not a Draft business entity; only authoritative commit creates shared records; customer privacy and price truth cannot be bypassed.
+**Fixed:** one custom Hamper workflow and one Context aggregate with optional Customer association; two Landing entries (Ready-made deferred, Hamper tự chọn current); one Picked List output; Seasonal projection as product source; one Hamper feature-cache boundary; Working State local and not a Draft business entity; only authoritative commit creates shared records; customer privacy and price truth cannot be bypassed.
 
 **Open to exploration:** page composition, navigation pattern inside the feature Page, full-screen versus nested workspace, sheets, side panels, inline expansion, dialogs, card anatomy, visual art direction, material treatment, typography, bespoke SVG, motion style, interaction gestures and the technology used to implement them. The same pattern need not be used by all three capabilities.
 
@@ -364,7 +364,7 @@ The owner accepted the final integrated landing/workspace experience after the f
 
 - Same-element entry-card expansion and reverse exit lifecycle; Back must not expose a one-frame full-screen source card.
 - Existing Shell LiquidDock contracts in place; no Hamper-local dock or new Journey destination.
-- Three equal-priority capability Spotlights and a truthful not-integrated Picked List surface.
+- Two peer Landing entry cards (Ready-made deferred and Hamper tự chọn current) plus a distinct Picked List output surface.
 - Desktop: three-column capability layout, centered workspace content, crisp card focus with compact scale/lift and no 3D/blur reveal treatment.
 - Mobile: center-focused horizontal snap carousel, adjacent previews, sufficient rail clearance for card outline/shadow, one-time layout-based initial centering and native swipe momentum.
 - Focus, press and Reduced Motion states remain separate and do not turn unavailable capability cards into fake business actions.
@@ -378,13 +378,13 @@ The next experience design task is to complete the unified Hamper tự chọn jo
 
 The latest binding plan is [Hamper Owner Decisions & Next Plan](../../../seasonal/hamper/OWNER_DECISIONS_AND_NEXT_PLAN.md). VS-00 is the reference for exploration quality, creative ambition, visual craft and iterative refinement—not a layout or motion template to copy. ED covers business journey, information architecture, Views, interaction grammar, visual/art direction, responsive composition, motion, focus/accessibility, interruption/recovery and all meaningful states. PCR-01 is designed alongside it: source truth, freshness, cache ownership, incremental processing, Working State, commit/revision, cross-device reconciliation, offline recovery and archive lifecycle.
 
-VS-01 Display proceeds one View/flow/state at a time with alternatives explored and an interactive prototype reviewed before runtime UI. VS-02 Customer is an independent workflow and must not inherit Display's layout or interaction model without evidence. Ready-made is deferred. Data/background prerequisites may proceed before UI only when justified and when they do not force premature View decisions. Prototype acceptance is a gate, not automatic authorization to implement every UI idea.
+The prior separate VS-01 Display / VS-02 Customer sequencing is superseded by the unified Context model. Runtime proceeds directly from the owner-confirmed specification in dependency-ordered vertical slices. Each slice updates ED, PCR-01, source and executable acceptance together; no prototype approval gate is inserted. Ready-made remains deferred.
 
 ## 18. HMP-VS-01A Display discovery source of truth — 2026-12-18
 
 The canonical Display business/experience discovery is [HMP-VS-01A — Display Business & Experience Discovery](../../../seasonal/hamper/view-specs/VS-01A-DISPLAY-DISCOVERY.md). It supersedes earlier VS-01 statements that limited Display discovery to non-monetary composition. It records owner-confirmed product search, direct scan-to-detail, Bottom Sheet, composition, price and promotion hierarchy, total calculation, stock-zero collection resolution, commit/edit behavior, feedback/motion principles, ED journey, opportunities, problem statements and open decisions.
 
-This record does not prescribe the final visual direction or exact View architecture. Those belong to VS-01B/01C and must be explored one journey slice at a time. Runtime implementation remains gated by interactive prototype and ED/PCR-01 acceptance.
+This record does not freeze every visual detail. Each Runtime slice refines its View/state, content hierarchy, interaction, motion, accessibility and platform composition in ED alongside PCR-01 and direct implementation. Prototype is not a prerequisite; exact source review, CI and physical-device evidence remain acceptance gates.
 
 ## 19. VS-01B-01 — Product Discovery exploration
 
@@ -648,3 +648,12 @@ The UI may use multiple components, buttons, menus and confirmation surfaces. Do
 - Resuming must return the employee to the same recoverable work checkpoint: selected composition, quantities, source context and relevant workflow step. Restore navigation/focus/scroll only where those details are deliberately persisted and verified.
 - Revalidate source-derived product information on resume without silently replacing selected products or discarding local work. Missing/changed/ambiguous source states must be visible and resolvable.
 - Keep Working Session recovery visually distinct from opening a committed Hamper in the Picked List. A local session is not a committed business record.
+
+
+## 2026-12-26 — R1 Review stock exception experience
+
+- The existing Review includes a snapshot-bound stock section using current Context demand and one exact ready Seasonal release/date from the Display projection.
+- Per product, show sufficient, shortage, unknown or not-attributable. Shortage and identified unknown expose a distinct employee acknowledgement; missing snapshot and non-attributable/duplicate identity expose a blocking reason without a checkbox.
+- Display release/date with the assessment. Do not present selection-time stock as current stock or imply reservation, decrement, collection, purchase order or fulfilment.
+- Acknowledgement is transient to the open Review and is reset when source/demand evidence or Review lifecycle changes. It is not shown as saved/committed evidence. Commit remains unavailable until authoritative Save stores revision-bound evidence.
+- Use the existing crimson/ivory Hamper visual grammar and DS typography/status roles. Keep the stock breakdown scannable, keyboard operable, internally scrollable on constrained surfaces and reduced-motion safe. Update affected values without replaying all Review entrance choreography after each source refresh.
