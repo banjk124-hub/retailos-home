@@ -539,3 +539,20 @@ This correction does not authorize runtime, schema, Worker, D1, Supabase, Realti
 ## Context-driven orchestration — lifecycle and runtime continuation
 
 The latest binding routing behavior is specified in [HMP-SPEC-06](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md). Preserve selected Customer while composing; Review offers new Context or explicit supplement to an eligible Context for that same Customer. Supplement does not silently merge product lines. The proposed initial eligibility rule, archive exclusion, revision conflict behavior and append-as-new-configuration semantics remain subject to the owner confirmations listed in SPEC-06 §10. Runtime source audit confirms these behaviors are not yet implemented.
+
+
+## Confirmed owner decision — supplement adds a new configuration (2026-12-25)
+
+## Owner-confirmed rule — supplement appends new Hamper configuration(s) (2026-12-25)
+
+**Decision status: CONFIRMED by the owner.** When an employee explicitly chooses to supplement an eligible existing Context, the incoming composition is appended as one or more new Hamper configurations within that Context.
+
+Binding invariants:
+1. Every existing committed Hamper configuration and its Product Lines remain unchanged by the supplement operation.
+2. The incoming composition becomes a distinct new configuration (or distinct configurations where the working composition explicitly contains more than one), with its own stable identity, physical Hamper count and Product Lines.
+3. Do not merge incoming Product Lines into an existing configuration, overwrite an existing configuration, or reinterpret a supplement as an edit.
+4. The operation is an explicit Save against the whole Context aggregate, with authoritative eligibility and Customer checks, expected-revision/CAS, atomic persistence, idempotency and verified read-back.
+5. A stale revision, changed lifecycle state, failed eligibility read or unknown Save outcome preserves the exact local composition and requires reconciliation; never redirect or retry as a second logical append.
+6. Editing an existing committed configuration remains a separate Option B local Edit Working State + explicit Save flow. Any three-way merge used to reconcile concurrent edits is not supplement semantics and must not be reused to merge a new composition into an existing configuration.
+
+This decision resolves the supplement semantics gate in HMP-SPEC-06. It does not approve implementation, schema, provider, authorization, archive-target or deployment choices. Those remain governed by the full specification and owner approval gate.
