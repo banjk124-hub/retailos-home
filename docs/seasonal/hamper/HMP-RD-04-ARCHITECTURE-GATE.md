@@ -478,7 +478,7 @@ Hệ thống phải phân biệt rõ các trường hợp:
 - Owner có thể Restore trong vòng **3 ngày** kể từ khi Archive. Restore tạo một thay đổi trạng thái mới và được thông báo đến các thiết bị.
 - Sau thời hạn 3 ngày, Hamper hết hạn khôi phục và đủ điều kiện dọn vĩnh viễn. Không cần tạo một dịch vụ chạy nền liên tục chỉ để đếm thời gian.
 - Để giữ Supabase gọn nhẹ, ưu tiên dọn theo đợt nhỏ khi có thao tác phù hợp (ví dụ Owner mở danh sách quản lý hoặc thực hiện Archive/Restore), thay vì tạo bảng lịch sử sự kiện lớn, tác vụ nền riêng hoặc quét dữ liệu liên tục. Phải có giới hạn số bản ghi mỗi đợt để tránh làm chậm thao tác chính.
-- Dọn phải xử lý đầy đủ dữ liệu con và dấu tham chiếu liên quan trong một quy trình an toàn; không để dữ liệu con mồ côi hoặc cho phép bản lưu cũ khôi phục dữ liệu đã hết hạn.
+- Dọn phải xử lý đầy đủ dữ liệu con và dấu tham chiếu liên quan trong một quy trình an toàn; không để dữ liệu con mồ côi hoặc cho phép bản lưu cũ khôi phục dữ liệu đã hết hạn. Lượt dọn phải có giới hạn rõ ràng, không quét toàn bộ bảng mỗi lần tải danh sách.
 - Giữ lại thông tin truy vết tối thiểu nếu cần cho vận hành; không lưu toàn bộ bản sao nội dung cũ nếu không có yêu cầu nghiệp vụ.
 - Xóa bản ghi không đồng nghĩa dung lượng vật lý được thu hồi tức thì. Không cam kết chi phí hoặc dung lượng giảm ngay sau mỗi lần xóa; cần kiểm tra giới hạn và mức sử dụng thực tế của gói Supabase trước khi chốt triển khai.
 
