@@ -1,5 +1,8 @@
 # HMP-RD-04 — Integrated Architecture Gate & Decision Record
 
+> **Binding owner scope — 2026-12-25 (HMP-SPEC-05):** This record's earlier three-peer-capability model, Customer implementation gates and trusted site/branch-scope gate are historical and are superseded for the current release. Current scope is one internal store, one custom Hamper workflow and one shared Hamper data model. Customer is a possible future extension only; no Customer schema, PII, matching, cache, UI, deletion or Customer-specific authorization dependency belongs in this release. No branch/site partitioning or cross-branch inventory is required. Employee authentication and server-enforced operation authorization remain required. Ready-made remains a separate deferred capability. HMP-SPEC-05 is the current integrated delivery plan and controls current scope where older sections conflict.
+
+
 **Status:** Architecture decisions closed where supported by owner direction and verified contracts; explicitly blocked business/security decisions remain isolated with measurable exit criteria.  
 **Source audit baseline:** DEV main `d5851db6043f1f8f7528fda0532413ecf3bbf945`; source paths below were verified against this baseline. PR head and CI are volatile and must be queried live before review/merge.  
 **Scope:** Business boundary, source truth, feature cache lifecycle, transient Working State, product identity, price/stock, commit/reconciliation, employee/customer access, UI/runtime architecture, implementation readiness.  
@@ -11,22 +14,22 @@ HMP-RD-04 is not a blanket approval to implement every capability. It closes the
 
 | Area | Gate result | Consequence |
 |---|---|---|
-| Three peer capabilities + picked-list boundary | **CLOSED** | Stable product structure for VS-00 |
+| One custom Hamper workflow + Picked List boundary | **CLOSED for current release** | Existing Display workspace is the runtime foundation; one shared Hamper model and committed Picked List projection |
 | Seasonal product source and consumer lifecycle | **CLOSED** | Consume existing Seasonal projection; no second parser |
-| Three feature cache boundaries + picked-list replica | **CLOSED** | Separate ownership and processing identities |
+| Custom Hamper cache/Working State + picked-list replica | **CLOSED as logical boundary** | One current custom workflow; transient local state remains separate from committed projection |
 | Product row identity and ambiguity | **CLOSED** | Exact row identity required; ambiguous rows cannot be committed |
 | Stock semantics | **CLOSED** | Informational snapshot only; no reservation/decrement |
 | Ready-made feed | **DEFERRED — external dependency** | VS-03 blocked; VS-00/VS-01/VS-02 architecture unaffected |
 | Applied price/promotion interpretation | **PARTIALLY CLOSED** | Owner-approved Display price interpretation and local total formula are defined in Owner Decisions §2.2 / VS-01A §6. Typed projection, unresolved-line behavior and price precision/rounding evidence remain implementation gates; authoritative commit remains security/commit-gated |
-| Customer fields and local PII recovery | **BLOCKED — owner/security confirmation** | Customer schema, persistence and commit UI cannot be finalized |
-| Site/branch authorization | **BLOCKED — trusted scope absent** | No Supabase Hamper schema/RLS/Realtime implementation |
+| Customer capability | **OUT OF CURRENT RELEASE** | Future extension only; no Customer dependency in SPEC-05 |
+| Branch/site partitioning | **NOT REQUIRED — single internal store** | No branch selector, branch partition or cross-branch inventory; employee identity and operation authorization still required |
 | Concurrent Working State and retention | **PARTIALLY CLOSED — Display lifecycle specified** | Display supports one active session with multiple explicitly retained local sessions; keep/discard/stay and explicit resume are defined. IndexedDB migration/schema and retention horizon remain implementation gates; Customer PII-specific recovery remains security-gated |
 | Committed edit | **OWNER-CONFIRMED — Option B, local Edit Working State** | New revision only on explicit Save; details in PCR-01 §12; implementation remains security/plan-gated |
 | Archive/restore | **SEPARATE LIFECYCLE** | Not implied by edit permission; follow current owner decision and dedicated retention/purge gate |
 | Ready-made-to-custom copy | **CLOSED: disabled** | No cross-capability copy action |
 | ED / implementation technology policy | **CLOSED as a decision framework** | Per-View composition and technology selected by evidence, not one mandated UI stack |
 
-**Release implication:** VS-00 can proceed after its own detailed ED specification and shell integration checks. Product browsing in VS-01 may proceed against the verified Seasonal projection. A Display/Customer commit path that requires totals or customer PII remains blocked until its specific contract is approved. VS-03 remains blocked on upstream feed. This is an honest partial gate, not permission to bypass unresolved contracts.
+**Release implication:** VS-00 can proceed after its own detailed ED specification and shell integration checks. Product browsing in VS-01 may proceed against the verified Seasonal projection. The custom Hamper commit path remains gated by the SPEC-04 atomic persistence, trusted employee authorization and price/stock contracts; Customer PII is not a current-release dependency. VS-03 remains blocked on upstream feed. This is an honest partial gate, not permission to bypass unresolved contracts.
 
 ## 1. Canonical business model decisions
 
