@@ -407,112 +407,113 @@ Still open/gated:
 
 This owner decision does not authorize runtime, IndexedDB, Supabase schema/RPC/RLS/Realtime, Worker, merge, deployment or Production changes.
 
-## 14. HMP-SPEC-04 — authoritative Save, revision and security contract
+## 14. HMP-SPEC-04 — Quy tắc lưu, phân quyền và phối hợp nhiều nhân viên
 
-This section defines the target server contract for initial creation, owner-confirmed edit/revision and destructive aggregate operations. It is a logical contract, not an approved SQL/RPC/RLS/event implementation.
+Phần này mô tả hệ thống phải hành xử thế nào khi nhân viên lưu mới, chỉnh sửa, lưu trữ hoặc khôi phục Hamper. Đây là yêu cầu nghiệp vụ và an toàn dữ liệu; chưa chọn cách triển khai cụ thể trong Supabase.
 
-### 14.1 Trust and authorization boundary
+### 14.1 Phạm vi và quyền thao tác
 
-Every mutation must derive actor identity from the authenticated server session and site/branch scope from a trusted server-side assignment/deployment boundary. A browser-supplied employee ID, role, department, site ID, capability flag or “can edit” boolean is not authorization.
+- Chỉ có **một cửa hàng nội bộ** trong phạm vi hiện tại. Không có phân chia dữ liệu theo chi nhánh, quầy, bộ phận hoặc địa điểm.
+- Picked Hamper List là danh sách chung. Mọi nhân viên đã đăng nhập và còn hiệu lực đều được xem danh sách và xem nội dung Hamper đã lưu.
+- Mọi nhân viên được tạo Hamper mới và chỉnh sửa Hamper đã lưu.
+- Chỉ **Owner** được Archive hoặc Restore Hamper.
+- Người tạo/người chỉnh sửa và thời điểm thao tác được lưu để truy vết; các thông tin này không tạo ra quyền sở hữu riêng hay giới hạn người khác xem/chỉnh sửa.
+- Hệ thống phải kiểm tra quyền tại nơi lưu dữ liệu, dựa trên phiên đăng nhập và quyền đã xác thực. Không được tin vào tên, mã nhân viên, vai trò hoặc nút chức năng do trình duyệt tự gửi lên.
+- Khi tài khoản không còn hiệu lực hoặc không đủ quyền, thao tác phải bị từ chối và không được thay đổi dữ liệu.
 
-Before any mutation, the server must validate:
-- authenticated account is active and session is valid;
-- actor is assigned to the target trusted site/branch;
-- actor has the specific Hamper capability and operation permission (create, edit/revise, delete Context, delete Customer aggregate);
-- target record belongs to the authorized site and is in a lifecycle state that permits the operation;
-- payload schema, business invariants, source identity and required fields are valid;
-- Customer PII fields are limited to the approved field dictionary and visible only to authorized actors.
+### 14.2 Khi nhân viên bấm Lưu
 
-**Open blocker:** the current AUTH contract does not prove a trusted Hamper site claim or a complete module permission matrix. Until those are established and audited, all Hamper writes remain blocked. Do not substitute local EmployeeSession, UI role, email suffix or client-supplied branch value.
+- Chỉ thao tác **Lưu/Xác nhận** rõ ràng của nhân viên mới gửi yêu cầu thay đổi dữ liệu chung. Việc nhập liệu, tự lưu vào máy, mở màn hình hoặc nhận thông báo không phải là lưu dữ liệu chung.
+- Mỗi lần xác nhận phải gắn với đúng Hamper, phiên bản mà nhân viên đang sửa và một mã yêu cầu duy nhất.
+- Hệ thống kiểm tra quyền, dữ liệu và phiên bản hiện tại trước khi ghi.
+- Một lần lưu phải ghi toàn bộ nội dung của Hamper và các dòng sản phẩm liên quan như một thao tác thống nhất. Không được để tình trạng chỉ lưu phần đầu mà thiếu các dòng con.
+- Nếu lưu thành công, hệ thống tăng phiên bản đúng một lần và trả về kết quả xác nhận.
+- Chỉ sau khi đọc lại và xác minh đúng phiên bản vừa lưu, thiết bị mới được báo **Đã lưu** và cập nhật Picked Hamper List.
+- Nếu mất kết nối hoặc không rõ yêu cầu đã thành công hay chưa, phải kiểm tra lại chính yêu cầu đó trước khi thử lại. Không gửi một yêu cầu mới mù quáng vì có thể tạo bản ghi hoặc phiên bản trùng.
 
-### 14.2 Mutation envelope and idempotency
+### 14.3 Hai nhân viên cùng chỉnh sửa một Hamper
 
-Every explicit Save/Delete request must be bound to:
-- stable request/idempotency key generated once per user-confirmed intent;
-- authenticated actor and trusted site scope (derived/validated server-side);
-- stable aggregate Context ID (or Customer ID for Customer aggregate deletion);
-- operation kind and expected base revision where the target already exists;
-- canonical immutable payload snapshot and server-verifiable payload fingerprint;
-- schema/contract version sufficient to reject incompatible payloads safely.
+Ví dụ A và B cùng mở Hamper ở phiên bản 5:
 
-The same key + same actor/scope/operation/fingerprint returns the original outcome and record/revision identity. The same key reused with a different payload, target or operation is rejected. A retry must reuse the original key and frozen payload. A new employee confirmation after a resolved conflict is a new intent and receives a new key.
+1. A chỉnh sửa và bấm Lưu.
+2. Hệ thống kiểm tra phiên bản 5, lưu toàn bộ thay đổi của A và tạo phiên bản 6.
+3. Sau khi phiên bản 6 được xác nhận, hệ thống phát thông báo thay đổi đến các thiết bị khác.
+4. Nếu B vẫn đang chỉnh sửa phiên bản 5, màn hình B phải giữ nguyên nội dung chưa lưu và hiện thông báo có bản mới.
+5. Hệ thống lấy phiên bản 6 và đối chiếu ba phần: bản B đã mở ban đầu, phần B đang sửa và bản mới do A lưu.
+6. Nếu A và B sửa các phần độc lập, hệ thống có thể ghép thay đổi không xung đột, nhưng phải giữ các chỉnh sửa của B ở trạng thái chưa lưu. B được thông báo những phần đã cập nhật và phải xác nhận lưu lại trên phiên bản mới.
+7. Nếu A và B cùng sửa một trường, cùng thay đổi một dòng hoặc có thay đổi phụ thuộc lẫn nhau, hệ thống không tự chọn bên thắng. Chỉ đánh dấu phần xung đột và yêu cầu B chọn cách xử lý.
+8. Sau khi ghép hoặc giải quyết xung đột, hệ thống tính lại các thông tin phụ thuộc như số lượng tổng, thành tiền, nhu cầu hàng và trạng thái xác nhận thiếu hàng. Kết quả đánh giá cũ không được giữ nếu dữ liệu đầu vào đã đổi.
+9. B phải chủ động bấm Lưu lần nữa. Nếu phiên bản đã đổi thêm trước khi B lưu, quy trình đối chiếu được lặp lại.
 
-### 14.3 Atomic create/update contract
+**Bảo vệ khi thông báo đến chậm:** ngay cả khi thiết bị B chưa nhận được Realtime, nơi lưu dữ liệu vẫn phải kiểm tra phiên bản hiện tại trong cùng thao tác ghi. Nếu B gửi bản dựa trên phiên bản 5 sau khi A đã lưu phiên bản 6, hệ thống từ chối ghi, giữ nguyên nội dung B và yêu cầu lấy bản mới để đối chiếu. Không được dùng kiểu “người lưu sau ghi đè người lưu trước”.
 
-For create or edit/revision:
-1. Validate actor, trusted site, permission and payload.
-2. Begin one authoritative transaction for the complete Context aggregate.
-3. For an update, compare the submitted expected Context revision with the current authoritative revision inside that transaction. If they differ, reject without writing any parent or child row and return a conflict outcome sufficient for the client to fetch the latest Context.
-4. Validate parent Customer association and every child Hamper/Product Line against the same aggregate and site scope.
-5. Persist the parent and complete child composition atomically; no partial parent-only or child-only commit is valid.
-6. Advance the Context revision monotonically exactly once for the accepted mutation.
-7. Record the idempotent request outcome and durable change notification/outbox entry in the same transaction, or an equivalent mechanism that cannot lose a committed change.
-8. Commit transaction and return authoritative identity, revision, timestamp and request receipt.
-9. Client performs scoped authoritative read-back and verifies aggregate identity/revision before changing its committed Picked List replica or reporting shared success.
+**Không làm gián đoạn công việc:** nhận thông báo không được tự đóng màn hình, xóa nội dung đang nhập, tự lưu thay nhân viên hoặc âm thầm thay thế toàn bộ bản B đang làm.
 
-The revision comparison and write must be atomic (compare-and-swap semantics). A client-side preflight check is not a substitute. First valid commit on the same base revision wins; a later stale request is rejected, never last-write-wins.
+### 14.4 Thông báo thay đổi và khôi phục khi bỏ lỡ
 
-### 14.4 Event publication and receiver contract
+- Thông báo chỉ được phát sau khi một thay đổi đã được lưu thành công.
+- Thông báo mang thông tin tối thiểu để thiết bị biết Hamper nào đã đổi, phiên bản mới là gì và loại thay đổi; không gửi toàn bộ nội dung Hamper trong thông báo.
+- Thiết bị nhận thông báo phải tự lấy bản chính thức mới nhất theo quyền của tài khoản đó.
+- Thông báo trùng hoặc đến sai thứ tự không được làm dữ liệu quay về phiên bản cũ.
+- Nếu thông báo bị lỡ, thiết bị phải kiểm tra lại khi mở/đưa màn hình về trước, kết nối mạng trở lại và trước khi lưu.
+- Không cần giữ một lịch sử sự kiện dài chỉ để phục vụ Realtime. Chỉ giữ thông tin phiên bản và dấu mốc tối thiểu cần thiết để phát hiện thay đổi và sửa trạng thái khi thiết bị bỏ lỡ thông báo.
+- Nếu không thể lấy bản mới do mất mạng, thiết bị giữ nội dung đang làm và đánh dấu chưa thể đối chiếu; không tuyên bố dữ liệu đã đồng bộ.
 
-- The event is created only as a consequence of an accepted authoritative transaction; no client emits a “committed” event directly.
-- A durable outbox/change-feed or equivalent recovery mechanism must ensure a committed mutation can be announced even if immediate Realtime publication fails.
-- Event contains only minimum invalidation metadata: event identity, aggregate ID, capability/operation kind, new revision and commit timestamp. No customer PII, product lines, prices, full payload or access token.
-- Receivers treat it as a signal to fetch the authoritative aggregate under their own authorization. Event receipt is not proof that the receiver has permission to read the record.
-- Duplicate/out-of-order events are harmless through event identity and monotonic revision. Missing events are repaired through durable cursor/snapshot reconciliation on startup, foreground and reconnect.
-- If a device cannot read back due to authorization, deletion or network failure, it must not promote the event payload or an unverified local value to committed truth.
+### 14.5 Kết quả lưu và cách xử lý lỗi
 
-### 14.5 Outcomes and retry semantics
+Hệ thống phải phân biệt rõ các trường hợp:
 
-The client must distinguish at least:
-- **Committed and verified:** server accepted, read-back matches; update local committed projection and clean the matching Working State.
-- **Conflict/stale revision:** no write occurred; retain local edits, fetch latest aggregate, reconcile and ask for explicit Save again.
-- **Validation/authorization rejection:** no write occurred; retain local edits and show the actionable reason without leaking protected record details.
-- **Definitive failure before commit:** retain local edits; retry only under the defined retry policy.
-- **Outcome unknown:** request may have committed; freeze the exact request key/payload, query the same request identity and reconcile. Do not report success/failure prematurely or mint a new key for blind retry.
-- **Committed but local read-back/cache update failed:** preserve the server receipt and prior LKG cache; retry read-back/cache reconciliation idempotently. Do not submit a second business mutation.
+- **Đã lưu và kiểm tra lại thành công:** cập nhật bản chung và Picked Hamper List; chỉ dọn Working State tương ứng sau khi xác minh.
+- **Bản đang sửa đã cũ:** không ghi dữ liệu; giữ nội dung nhân viên, lấy bản mới và đối chiếu.
+- **Dữ liệu không hợp lệ hoặc không đủ quyền:** từ chối; giữ nội dung để nhân viên sửa hoặc báo Owner.
+- **Mất kết nối trước khi biết kết quả:** giữ nguyên mã yêu cầu và nội dung đã gửi; kiểm tra kết quả của yêu cầu đó trước khi thử lại.
+- **Đã lưu trên máy chủ nhưng thiết bị chưa cập nhật được:** không gửi thêm lần lưu mới; giữ thông tin xác nhận, thử lấy lại bản chính thức và cập nhật cache sau.
+- **Không thể lấy dữ liệu mới:** giữ bản cũ như dữ liệu tham khảo, đánh dấu chưa cập nhật; không coi nó là phiên bản mới nhất.
 
-### 14.6 Customer deletion as an aggregate operation
+### 14.6 Archive, Restore và dọn dữ liệu hết hạn
 
-Owner-confirmed business scope is Customer profile plus all related Contexts. The technical operation must:
-- require explicit destructive confirmation and a separately authorized Customer-delete permission;
-- validate the Customer and all related Contexts under the same trusted site/security boundary;
-- execute as one all-or-nothing aggregate mutation; partial child deletion is not success;
-- reject or serialize against concurrent edits/commits to affected Contexts so no child can be recreated during deletion;
-- advance lifecycle/revision metadata and create durable invalidation/tombstone evidence for the Customer and affected Contexts;
-- invalidate active local editors and stale offline replicas; stale Save cannot resurrect any deleted aggregate;
-- retain only the audit/tombstone/PII data permitted by the approved legal/privacy retention policy, then purge according to a trusted scheduled policy.
+- Archive là thao tác đổi trạng thái, không phải xóa ngay. Chỉ Owner được thực hiện.
+- Archive làm tăng phiên bản/trạng thái của Hamper. Các thiết bị khác nhận thông báo và lấy lại trạng thái chính thức.
+- Nhân viên đang sửa một Hamper vừa bị Archive phải được báo. Lần Lưu tiếp theo dựa trên trạng thái cũ phải bị từ chối; không được tự khôi phục hoặc làm Hamper xuất hiện lại.
+- Owner có thể Restore trong vòng **3 ngày** kể từ khi Archive. Restore tạo một thay đổi trạng thái mới và được thông báo đến các thiết bị.
+- Sau thời hạn 3 ngày, Hamper hết hạn khôi phục và đủ điều kiện dọn vĩnh viễn. Không cần tạo một dịch vụ chạy nền liên tục chỉ để đếm thời gian.
+- Để giữ Supabase gọn nhẹ, ưu tiên dọn theo đợt nhỏ khi có thao tác phù hợp (ví dụ Owner mở danh sách quản lý hoặc thực hiện Archive/Restore), thay vì tạo bảng lịch sử sự kiện lớn, tác vụ nền riêng hoặc quét dữ liệu liên tục. Phải có giới hạn số bản ghi mỗi đợt để tránh làm chậm thao tác chính.
+- Dọn phải xử lý đầy đủ dữ liệu con và dấu tham chiếu liên quan trong một quy trình an toàn; không để dữ liệu con mồ côi hoặc cho phép bản lưu cũ khôi phục dữ liệu đã hết hạn.
+- Giữ lại thông tin truy vết tối thiểu nếu cần cho vận hành; không lưu toàn bộ bản sao nội dung cũ nếu không có yêu cầu nghiệp vụ.
+- Xóa bản ghi không đồng nghĩa dung lượng vật lý được thu hồi tức thì. Không cam kết chi phí hoặc dung lượng giảm ngay sau mỗi lần xóa; cần kiểm tra giới hạn và mức sử dụng thực tế của gói Supabase trước khi chốt triển khai.
 
-**Open blocker:** exact Customer required fields, PII visibility, retention, lawful purge and audit requirements remain unresolved. No Customer deletion UI/API/schema may be implemented until those gates are approved.
+### 14.7 Các kiểm tra bắt buộc
 
-### 14.7 Security and failure acceptance matrix
-
-| Test | Required result |
+| Tình huống | Kết quả bắt buộc |
 |---|---|
-| Missing/expired auth | Reject; no data mutation |
-| Wrong site/branch | Reject; no record or child leakage |
-| Unauthorized employee/operation | Reject; UI state is not trusted |
-| Stale expected revision | Atomic conflict; zero partial writes |
-| Same idempotency key + same payload | Return original outcome; no duplicate revision |
-| Same key + changed payload/target | Reject key reuse |
-| Timeout after transaction commit | Resolve same request; no duplicate mutation |
-| Event publish interruption | Durable notification later recoverable |
-| Duplicate/out-of-order event | No rollback or duplicate cache mutation |
-| Offline missed event | Cursor/snapshot repair; stale edit cannot save |
-| Customer deletion concurrent with child edit | Serialize/reject safely; no partial delete or resurrection |
-| Local cache write failure after commit | Keep receipt and LKG; retry read-back, do not re-submit mutation |
-| Cross-account/site read or write | Deny at authoritative boundary |
+| Tài khoản hết hiệu lực | Từ chối; không thay đổi dữ liệu |
+| Nhân viên xem danh sách chung | Được xem nếu tài khoản hợp lệ |
+| Nhân viên tạo/chỉnh sửa | Được phép nếu dữ liệu hợp lệ |
+| Nhân viên Archive/Restore | Từ chối |
+| Owner Archive/Restore | Cho phép và ghi nhận trạng thái mới |
+| Hai người sửa hai phần độc lập | Giữ cả hai phần; yêu cầu người lưu sau xác nhận lại |
+| Hai người sửa cùng một phần | Báo xung đột; không tự ghi đè |
+| B lưu sau khi A đã lưu nhưng chưa nhận thông báo | Kiểm tra phiên bản tại nơi lưu và từ chối bản cũ |
+| Thông báo trùng/sai thứ tự | Không lùi phiên bản hoặc nhân đôi thay đổi |
+| Mất thông báo | Kiểm tra lại và lấy phiên bản chính thức mới nhất |
+| Lỗi mạng sau khi gửi Lưu | Tra cứu cùng mã yêu cầu; không tạo lần lưu trùng |
+| Archive trong lúc nhân viên khác sửa | Báo trạng thái; từ chối lưu dựa trên trạng thái cũ |
+| Restore trong 3 ngày | Owner được khôi phục; tăng phiên bản |
+| Restore sau 3 ngày | Từ chối; bản ghi thuộc diện dọn |
+| Dọn dữ liệu | Không còn dữ liệu con mồ côi hoặc khả năng hồi sinh từ bản cũ |
 
-### 14.8 Approval boundary and remaining inputs
+### 14.8 Ranh giới phê duyệt
 
-The logical contract is documented. The following remain mandatory before HMP-SPEC-04 can be accepted:
-- trusted site/branch assignment source and exact permission matrix;
-- approved Customer field dictionary, visibility and retention/deletion policy;
-- reconciliation with the actual DEV AUTH/session and existing database contracts;
-- approved authoritative payload semantics and exact price/source freeze rules;
-- selected durable event/cursor mechanism supported by the deployed service.
+Đã chốt ở cấp nghiệp vụ: một cửa hàng, danh sách chung, nhân viên được xem/tạo/sửa, Owner quản lý Archive/Restore, lưu tường minh, đối chiếu khi nhiều người cùng sửa và thời gian khôi phục 3 ngày.
 
-No physical database objects, RPC names, policies, Realtime channels, Worker, local schema or runtime code are selected or authorized here. HMP-SPEC-05 must translate the accepted specifications into bounded implementation slices. The Owner must approve the complete specification and plan before any runtime/backend work.
+Phần kỹ thuật còn phải kiểm chứng trước khi triển khai:
+- Đối chiếu phiên đăng nhập và vai trò Owner/employee trong DEV AUTH với kiểm tra quyền thực tế tại máy chủ.
+- Xác minh nơi lưu dữ liệu có thể ghi toàn bộ Hamper và tăng phiên bản trong một thao tác nguyên tử.
+- Chọn cách phát thông báo và cách kiểm tra lại khi bỏ lỡ, ưu tiên cơ chế sẵn có và ít dữ liệu phụ.
+- Xác minh cách dọn dữ liệu hết hạn phù hợp giới hạn gói Supabase Free, không tạo tác vụ nền hoặc bảng phụ không cần thiết.
+- Kiểm thử hai nhân viên, mạng chập chờn, thông báo trễ, thao tác lưu đồng thời, Archive/Restore và khôi phục sau lỗi.
 
+Không có thay đổi runtime, IndexedDB, Supabase schema/RPC/RLS/Realtime, Worker hoặc Production nào được cấp phép bởi phần đặc tả này. Chỉ triển khai sau khi toàn bộ SPEC và kế hoạch được Owner duyệt rõ ràng.
 
 ## 15. Current release scope correction — one internal store, no Customer dependency (2026-12-25)
 
