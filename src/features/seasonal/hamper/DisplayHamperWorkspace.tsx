@@ -26,9 +26,9 @@ import { CAMERA_SCANNER_PLATFORM_AVAILABILITY, isScannerSupportedDevice } from '
 import { useRetailPlatform } from '../../../shared/platform/platformContext';
 import { DisplayHamperBasket } from './DisplayHamperBasket';
 import { DisplayHamperPresentationRoot } from './DisplayHamperPresentation';
-import { calculateDisplayComposition, reconcileWorkingLine } from './displayWorkingState';
+import { reconcileWorkingLine } from './displayWorkingState';
 import { adaptDisplayWorkingLines } from './compositionModel';
-import { buildReview } from './reviewModel';
+import { buildSingleGiftSetWorkingDraftReview } from './contextReviewModel';
 import { useBodyScrollLock } from '../../../shared/hooks/useBodyScrollLock';
 import { useMotionState } from '../../../shared/motion';
 import { notifyPwaUpdateSafetyChanged, registerPwaUpdateBlocker } from '../../../shared/pwa/updateSafety';
@@ -293,57 +293,69 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     }
     detailMotionRef.current = current;
   }, [detail, prefersReducedMotion]);
-  const { itemCount, total, unresolvedCount } = useMemo(() => calculateDisplayComposition(lines), [lines]);
-  const issueCount = useMemo(() => lines.filter((line) => line.appliedUnitPrice === null
-    || line.sourceMissing || line.collectionState === 'needs-resolution').length, [lines]);
   const reviewProjection = useMemo(
-    () => buildReview(adaptDisplayWorkingLines(lines, productById)),
+    () => buildSingleGiftSetWorkingDraftReview(adaptDisplayWorkingLines(lines, productById)),
     [lines, productById],
   );
+  const { itemCount, total, unresolvedCount } = reviewProjection.summary;
+  const issueCount = reviewProjection.blockingCount + reviewProjection.warningCount;
   const detailUnavailable = Boolean(detail && !productById.has(detail.rowId));
   const activeModal = exitPrompt ? 'exit'
     : sessionSwitcherOpen ? 'sessions'
       : reviewOpen ? 'review'
         : detail ? 'detail' : null;
-  activeModalRef.current = activeModal;
 
-  // Restore Detail focus in the layout phase: React has already committed the
-  // non-modal Search surface, but passive-effect cleanup has not yet run.
-  // Resolve the current action by product identity because Mobile result rows
-  // may be reconciled while the Detail sheet is mounted.
+  // Restore Detail focus only after React has committed the Search surface.
+  // Search results can be reconciled while Detail is open, so resolve by stable
+  // rowId and retry across frames while the closing sheet releases its modal state.
   useLayoutEffect(() => {
+    // Keep the ref aligned with committed modal state. Mutating it during render
+    // can leave an abandoned render's value visible to the delayed focus guard.
+    activeModalRef.current = activeModal;
     const previousModal = previousActiveModalRef.current;
     if (previousModal === 'detail' && activeModal === null) {
       const returnFocus = modalReturnFocusRef.current.get('detail');
       const rowId = modalReturnFocusRowIdRef.current.get('detail');
-      const currentResult = rowId
-        ? Array.from(document.querySelectorAll<HTMLElement>('[data-display-result-id]'))
-          .find((row) => row.dataset.displayResultId === rowId)
-        : null;
-      // The whole Search Card is now the Detail trigger (there is no nested
-      // ".display-search-result__detail" button). Restore focus to the current
-      // card by stable product identity, not to a stale child-control selector.
-      // Wait until the closing sheet has relinquished inert/aria-hidden state.
-      requestAnimationFrame(() => {
+      let attempts = 0;
+      const clearReturnFocus = () => {
+        modalFocusInitializedRef.current.delete('detail');
+        modalReturnFocusRef.current.delete('detail');
+        modalReturnFocusRowIdRef.current.delete('detail');
+      };
+      const restoreFocus = () => {
         requestAnimationFrame(() => {
-          if (activeModalRef.current !== null) return;
+          if (activeModalRef.current !== null) {
+            clearReturnFocus();
+            return;
+          }
           const latestResult = rowId
             ? Array.from(document.querySelectorAll<HTMLElement>('[data-display-result-id]'))
               .find((row) => row.dataset.displayResultId === rowId)
             : null;
           const target = latestResult ?? returnFocus;
           const canRestoreTarget = target?.isConnected
-            && !target.closest('[inert], [aria-hidden="true"]')
-            && (!(target instanceof HTMLButtonElement) || !target.disabled)
+            && !target.closest('[inert], [aria-hidden="true"], [hidden]')
+            && !(target instanceof HTMLButtonElement && target.disabled)
             && target.tabIndex >= 0;
-          // A source refresh can remove the product row while its Detail is open.
-          // Fall back to the persistent Search field instead of losing keyboard focus.
-          (canRestoreTarget ? target : searchInputRef.current)?.focus({ preventScroll: true });
+          if (canRestoreTarget) {
+            target.focus({ preventScroll: true });
+            if (document.activeElement === target) {
+              clearReturnFocus();
+              return;
+            }
+          }
+          // Mobile sheet transitions can retain focus ownership for an extra
+          // frame. Retry the same semantic target; never silently accept body focus.
+          if (attempts < 6) {
+            attempts += 1;
+            restoreFocus();
+            return;
+          }
+          searchInputRef.current?.focus({ preventScroll: true });
+          clearReturnFocus();
         });
-      });
-      modalFocusInitializedRef.current.delete('detail');
-      modalReturnFocusRef.current.delete('detail');
-      modalReturnFocusRowIdRef.current.delete('detail');
+      };
+      restoreFocus();
     }
     previousActiveModalRef.current = activeModal;
   }, [activeModal]);
@@ -800,12 +812,12 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       // cache. A full-catalog reconcile on the interaction path added avoidable
       // IndexedDB work and delayed both the basket and the new Working State.
       const product = await getLatestDisplayProduct(rowId);
-      if (!product || product.identityAmbiguous || (product.stock !== null && product.stock <= 0)) {
+      if (!product || product.identityAmbiguous) {
         pendingAddRowIdsRef.current.delete(rowId);
-        // A rejected stale Add must also converge the visible Search projection.
+        // A rejected stale/ambiguous Add must also converge the visible Search projection.
         // Keep this full reconciliation off the successful interaction path.
         void reconcileDisplayCatalog().catch((error) => {
-          setWorkingStateError(error instanceof Error ? error.message : 'Không thể cập nhật danh mục sau khi xác minh tồn kho.');
+          setWorkingStateError(error instanceof Error ? error.message : 'Không thể cập nhật danh mục sau khi xác minh nguồn sản phẩm.');
         });
         return false;
       }

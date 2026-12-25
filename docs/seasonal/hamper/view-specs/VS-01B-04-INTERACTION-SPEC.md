@@ -100,7 +100,7 @@ A card is a non-interactive `article` or group. It must not be a `button` contai
 - Pointer hover is only visual feedback and never changes layout geometry.
 - Keyboard focus moves through actual controls in DOM reading order.
 - No persistent selected state is shown unless a real business selection state exists. “In Basket” is represented by the quantity control and a restrained card state, not a focus border.
-- Returning from Detail restores the exact query, result scroll anchor and invoking Detail control focus, subject to the existing Detail lifecycle contract.
+- Returning from Detail restores the exact query and result scroll anchor, then restores focus to the current result card by stable rowId. If the source refresh removed that row, focus returns to the persistent Search field.
 
 ## 5. Quick Add state machine
 
@@ -108,12 +108,13 @@ A card is a non-interactive `article` or group. It must not be a `button` contai
 
 | State | Condition | Search card action |
 |---|---|---|
-| `eligible-empty` | Product not in Working Lines; identity unambiguous; current stock > 0 | Show “Thêm” |
+| `eligible-empty` | Exact Seasonal source row resolves; identity is unambiguous; product is not in Working Lines | Show “Thêm”, regardless of stock quantity |
 | `adding` | Shared Workspace command is in progress | Prevent duplicate activation; show local pending feedback without layout shift |
 | `in-basket` | Matching rowId exists in Working Lines | Show minus / quantity / plus |
-| `unavailable-new-add` | Product not in Basket and stock = 0 | Show “Hết hàng”; no Add action |
+| `out-of-stock-planned-demand` | Exact source row resolves; stock is zero or negative | Show “Hết hàng” and keep Add available |
+| `unknown-stock-planned-demand` | Exact source row resolves; stock is null/unusable | Show “Tồn chưa rõ” and keep Add available |
 | `ambiguous` | Identity is ambiguous | Detail may be opened for verification; no Quick Add |
-| `source-unknown` | Product source/eligibility cannot be verified | No Add; preserve truthful state |
+| `source-unknown` | Source row is missing or cannot be resolved | No Add; preserve truthful state |
 | `existing-line-needs-resolution` | Existing Working Line was affected by source stock/identity change | Show the existing Basket resolution state; do not silently remove or rewrite quantity |
 
 ### 5.2 Transitions
@@ -122,7 +123,7 @@ A card is a non-interactive `article` or group. It must not be a `button` contai
 1. Employee activates “Thêm”.
 2. Search calls the Workspace-owned add command with the current `rowId` and quantity `1`.
 3. Workspace resolves the latest `DisplayProduct` from `productById` at action time, not from a stale card closure.
-4. Workspace applies the existing guards: product exists, identity is not ambiguous, and current stock is not zero.
+4. Workspace applies the existing guards: the exact source row resolves and identity is not ambiguous. Stock is captured as provenance, not used as an Add gate.
 5. Workspace creates the local Working Session identity only if this is the first successful Add.
 6. Workspace inserts or increments the canonical `DisplayWorkingLine` and preserves the existing source-derived fields.
 7. Existing persistence/checkpoint path handles the changed Working State.
@@ -147,7 +148,7 @@ A card is a non-interactive `article` or group. It must not be a `button` contai
 - Prevent double-add from a single repeated pointer/keyboard activation while the same command is pending; do not block independent quantity changes after acceptance.
 - The card must not show “added” until the Workspace accepts the state transition.
 - Persistence failure must use the existing Working State error/recovery path; do not invent a second toast or card-owned error state that diverges from the canonical session.
-- If the command rejects because the source product changed or became unavailable, keep the card truthful and do not increment the line.
+- If the command rejects because the exact source row is missing/unresolvable or identity is ambiguous, keep the card truthful and do not increment the line. A stock change to zero, negative or unknown is not a rejection reason.
 - A visual animation must never delay or be the authority for the business state update.
 
 ## 6. Focus, hover, press and selected state
@@ -296,4 +297,15 @@ The implementation on PR #419 follows these decisions:
 
 ### 13.1 Runtime contract notes — 2026-12-23
 
-The Workspace implementation resolves the product again from the current `productById` map when Add is invoked. It rejects a missing product, `identityAmbiguous`, and known stock values at or below zero; `stock === null` is currently allowed. The implementation also rejects non-positive/non-integer quantities and duplicate pending Add for the same row. These are business guards, not merely presentation-disabled states. The test suite currently exercises successful Desktop/Mobile Quick Add, quantity persistence/read-back, keyboard focus, Reduced Motion and snapshot refresh, but does not yet contain explicit negative-case assertions for every guard. Add those tests before merge; do not change the guard semantics without a source/business decision.
+Historical note (superseded 2026-12-25): the earlier implementation rejected known zero/negative stock while allowing unknown stock. That stock gate is no longer the business contract. Current Add guards are exact source-row resolution, unambiguous identity, positive integer quantity and duplicate-pending protection. Stock quantity is recorded as provenance and remains a truthful availability signal; it does not determine Add eligibility.
+
+
+## Runtime binding correction — stock exceptions remain selectable (2026-12-25)
+
+**Supersedes §§4.2 and 5.1 stock-based Add eligibility, and the older runtime note in §13.1.** Those statements described the previous implementation and are no longer the business contract.
+
+- Add eligibility is exact source-row presence plus unambiguous product identity; stock quantity is not an eligibility condition.
+- Positive stock displays “Còn hàng”; zero or negative displays “Hết hàng”; null displays “Tồn chưa rõ”. All three availability states remain selectable as planned demand.
+- Search Quick Add and Detail Add must expose the same rule. The Workspace revalidates the selected source row at action time and records the latest stock/source fingerprint as provenance.
+- Only missing/unresolvable source or ambiguous identity blocks Add. Stock shortage/unknown is surfaced for explicit final-Review acknowledgement, not silently converted into a disabled Add action.
+- Add is not a collection confirmation, reservation, inventory decrement or POS operation.

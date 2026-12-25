@@ -179,3 +179,32 @@ Owner recordings identified two independent presentation defects. The active Bas
 Mobile Detail disclosure expansion also promoted its flex allocation immediately while the reverse motion was largely driven by the disclosure content collapsing. The Mobile Detail content, Sheet and scroll region now transition their `flex-grow` allocation over the same 300ms easing in both directions. Collapsed intrinsic sizing, expanded viewport allocation, independent scroll ownership and the fixed primary action remain unchanged.
 
 Playwright regression coverage verifies that the Basket opening animation has a non-zero target immediately after activation, and that both opening and closing Detail create matching `flex-grow` transitions. Exact-head CI and screenshot/trace review remain required before merge.
+
+
+## Detail-to-Search keyboard focus return
+
+When Product Detail closes through Escape, restore focus to the current Search Card using its stable product row identity after the Detail sheet has relinquished its modal/inert state. If the row has been removed or is no longer focusable, return focus to the persistent Search input.
+
+The modal-state guard must reflect the **committed** React state. Keep the existing post-close scheduling so the closing sheet has completed its inert/aria-hidden teardown; synchronize `activeModalRef` in the layout-commit phase rather than mutating it during render. The Mobile and Desktop browser acceptance remains strict: the invoking Search Card must regain focus on the supported path. This does not claim complete keyboard or assistive-technology acceptance for every nested surface.
+
+
+## Context Review — Gift Set and physical quantity hierarchy
+
+The Review surface is Context-oriented, not merely a flat Basket total.
+
+- Show the number of distinct Gift Set configurations and the total number of physical Hampers.
+- Keep each Gift Set visually separate. Show its per-Hamper product quantities, per-Hamper subtotal and extended total across its physical quantity.
+- Show Context-wide product units and total value as the sum of the Gift Set extended values.
+- If a requested Hamper quantity exists, show configured physical quantity and the variance. Variance is informational and must not silently block Review.
+- Product demand is the sum of per-Hamper Product Line quantity multiplied by each Gift Set's physical quantity. Do not merge Gift Set compositions to produce this aggregate.
+- Customer and destination selection remain at final Review, after composition; they are not fields in the local composition Working Session.
+- Current implementation adapter presents the existing single Basket as one draft Gift Set. Do not imply that the multi-Gift-Set editor or persistence is complete until its own ED/PCR acceptance passes.
+
+
+## Add eligibility — stock is evidence, not a selection gate (2026-12-25)
+
+- Search Quick Add and Detail Add remain enabled for known zero, negative and unknown stock when the exact source row exists and identity is unambiguous.
+- Availability remains visible: positive stock is “Còn hàng”; zero or negative is “Hết hàng”; null is “Tồn chưa rõ”. The action hint explains that these products may still be selected as planned demand and will require explicit Review acknowledgement.
+- Add is disabled only when the source row is missing/unavailable or identity is ambiguous (plus ordinary UI/session/pending-action constraints).
+- The Workspace re-resolves the selected row at action time. A stale Search result must not use its old stock value to decide eligibility; the accepted Working Line records the latest stockAtSelection and source fingerprint.
+- This does not mean the product has been collected, reserved, or physically available. Collection resolution and final stock-exception acknowledgement remain separate business states.

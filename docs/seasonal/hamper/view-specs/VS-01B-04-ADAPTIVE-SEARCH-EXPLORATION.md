@@ -310,7 +310,7 @@ Source: https://developer.apple.com/design/human-interface-guidelines/accessibil
 - **Implementation:** delivered on DEV PR [#419](https://github.com/banjk124-hub/retailos-home/pull/419), branch `feat/hamper-adaptive-search-exploration`; current implementation is not merged.
 - **Search presentation:** Desktop adaptive multi-column results and Mobile single-column results; product identity, effective price, program/discount context, special promotion conditions and stock are presented within content-driven result surfaces.
 - **Quick Add:** Search Add and quantity controls call the Workspace-owned command and shared Working State quantity path. No Search-local Basket or parallel business state is introduced.
-- **Eligibility at action time:** Workspace resolves the latest product by `rowId`, rejects missing or ambiguous identity and known zero/negative stock, and prevents duplicate pending Add for the same row. Unknown stock (`null`) is not rejected by this guard; this is an explicit runtime behavior to preserve and test, not evidence of confirmed stock availability.
+- **Eligibility at action time:** Workspace resolves the latest product by `rowId`, rejects missing/unresolvable source or ambiguous identity, and prevents duplicate pending Add for the same row. Positive, zero, negative and unknown stock remain selectable as planned demand; stock remains a truthful availability signal, not an Add gate.
 - **Focus recovery:** when source refresh removes the row that opened Detail, closing Detail falls back to the persistent Search input if the original trigger is no longer a valid focus target.
 - **Exact-head CI:** [run #4754](https://github.com/banjk124-hub/retailos-home/actions/runs/51313560213) completed SUCCESS on PR HEAD `25c0eabb232962fe8b0699172d19a5ac1ef4fe42`.
 - **Browser evidence:** CI artifact `hamper-phase2b-geometry-4754` was reviewed across Desktop 900×700, 1024×768, 1280×720 and 1440×900; Mobile 320×568, 360×800, 390×844 and 844×390. Captured Chromium geometry reports zero horizontal document overflow at reviewed viewports. This is automated Chromium evidence, not physical-device acceptance.
@@ -318,3 +318,8 @@ Source: https://developer.apple.com/design/human-interface-guidelines/accessibil
 - **Non-claims:** no authoritative Hamper commit, stock reservation/decrement, POS integration, cross-device Working State sync, backend write or Production deployment is included.
 
 The historical exploration and proposed-prototype sections above explain the original design rationale. They must not be read as the current implementation status; §12 is the current disposition.
+
+
+## Superseding eligibility rule — stock is not an Add gate (2026-12-25)
+
+The earlier statements in this exploration that zero stock blocks Add, or that known zero/negative stock is ineligible at action time, are superseded by the binding PCR-01 and Runtime contract. Positive, zero, negative and unknown stock remain selectable as planned demand when the exact source row exists and identity is unambiguous. Stock remains a truthful availability signal; shortage/unknown requires explicit final-Review acknowledgement. This does not mean the item is available, collected, reserved or decremented.

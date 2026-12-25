@@ -1,0 +1,265 @@
+# HMP Runtime Implementation Plan
+
+**Status:** Execution plan opened from the verified DEV `main`; initial source scan completed, full forensic audit and implementation remain in progress.  
+**Baseline:** `a79b601440e411267402ea21d31bb331239633e7` (merge of PR #426).  
+**Baseline CI:** RetailOS CI run `51735476889` — SUCCESS on the exact main commit.  
+**Execution branch:** `feat/hamper-context-runtime-foundation`.  
+**Environment boundary:** DEV only. No Production deployment, data, schema or configuration changes.
+
+## 1. Objective and governing decisions
+
+Move the unified Hamper workflow from local product discovery and Review-only behavior to a safe operational workflow. Preserve the existing Display workspace as the implementation foundation; do not restore retired legacy Hamper code, stores, RPCs or migrations.
+
+The current aggregate is:
+
+```
+Context
+  ├── optional Customer association (0..1)
+  ├── request-level planning data
+  └── Hamper configurations (1..n)
+        └── Product Lines
+```
+
+Binding behavior:
+- One custom Hamper workflow; Customer and destination are resolved at final Review after composition. Customer may be skipped. Do not persist Customer PII in local IndexedDB Working Sessions until the privacy/retention audit explicitly approves it; Review-time Customer selection remains transient in memory until authoritative Commit unless a later approved contract says otherwise.
+- One Context may contain multiple Hamper configurations (Gift Sets). Each configuration has its own physical set count and Product Lines; Product Line quantity is per physical Hamper. A supplement appends new configurations and never merges incoming Product Lines into an existing configuration.
+- Product-level micro-edits are staged and submitted by one explicit aggregate Save.
+- Confirmed top-level Customer detach, Customer cascade delete and Hamper delete are separate immediate atomic operations.
+- Concurrent edit reconciliation uses base/local/latest state. Preserve non-conflicting local intent, recalculate dependent values, require explicit resolution for conflicts and block stale writes to deleted targets.
+- A successful transaction emits one final-state invalidation. No event per UI edit, no continuous polling and no replay of missed operation history.
+- Online Picked List open/foreground/reconnect must catch up before presenting current data. Offline cache is explicitly unverified. Use scoped reconciliation only when completeness can be proven; otherwise refresh the smallest safe authoritative parent/snapshot.
+- Local Working Sessions remain employee/device-scoped unfinished work and never become committed Picked List records.
+- Ready-made remains deferred. No stock reservation/decrement or POS integration.
+
+## 2. Verified initial source baseline
+
+| Area | Verified source | Initial finding |
+|---|---|---|
+| Entry/workspace | `HamperKitWorkspace.tsx` | Existing Hamper Kit host mounts `DisplayHamperWorkspace`; preserve its navigation/return ownership. |
+| Controller | `DisplayHamperWorkspace.tsx` | Owns catalog, flat Product Lines, local Review, Working Session, scanner and exit lifecycle. |
+| Local data | `displayHamperData.ts` | IndexedDB database `retailos-hamper-display-cache`, version 2; stores catalog metadata/products, legacy working state, active checkpoint and retained sessions. |
+| Projection | `displayWorkingState.ts`, `compositionModel.ts` | Seasonal-derived projection and source reconciliation exist; current persisted line shape is flat and does not model Context/configuration hierarchy. |
+| Review | `reviewModel.ts`, `DisplayHamperPresentation.tsx` | Pure local validation and review presentation exist. Commit control is explicitly disabled; no authoritative Hamper Save is implemented in this path. |
+| Experience | `DisplayHamperPresentation.tsx` and child presentations | Separate Desktop/Mobile entry points exist, but both currently share `DisplayHamperExperienceView`; keep the controller shared and migrate platform view maps in bounded ED-aligned slices. |
+| Source sync | `src/features/data/featureDataRuntime.ts`, `displayHamperData.ts` | App-session source projection refresh is event/lifecycle-driven (`online`, `pageshow`, visibility and cache events); it is not the missing Hamper cross-device committed-state channel. |
+| Tests | `scripts/test-hamper-review-model.mjs`, `scripts/test-hamper-vs00-runtime-contract.mjs`, browser suites | Existing tests protect current behavior and source contracts; they must be extended/reconciled rather than bypassed. |
+
+The current `displayHamperData.ts` imports Supabase only to resolve the authenticated user scope for local Working Sessions in the inspected path. This is not evidence of an authoritative Hamper write path or Realtime subscription.
+
+Historical SQL migrations remain immutable evidence, not a schema to restore. The DEV clean-slate reset `20261217052549_hamper_clean_slate_reset` is recorded as applied. A read-only live DEV audit was completed on 2026-12-25; see §7. No schema, Worker, secret or Production mutation was made.
+
+## 3. Intervention classification
+
+| Classification | Initial disposition |
+|---|---|
+| KEEP | Seasonal Derived Cache as product/source authority; current price parser/provenance; existing Hamper Kit host; current Working Session isolation; existing camera lease and Shell/Journey ownership. |
+| UPGRADE | Domain model from flat lines to Context/configuration/line; Review and aggregate calculations; Working Session checkpoint; IndexedDB migration/read-back; Picked List; tests and ED/PCR-01 coverage. |
+| REPLACE | Only source paths proven to encode obsolete business semantics or duplicate ownership. Identify exact consumers and migrate them before removal. |
+| REMOVE | No removal authorized by this initial scan. Retire obsolete paths only with consumer search, replacement proof and regression coverage. |
+| ADD | Domain operations and tests missing for aggregate identity, revision, idempotency, authoritative commit, Picked List reconciliation and conflict resolution. Provider-specific implementation remains gated. |
+
+## 4. Delivery sequence and gates
+
+### Phase 0 — Complete forensic audit
+- Re-fetch the exact branch/main commit before each implementation wave.
+- Trace every Hamper source import, route/entry, IndexedDB store/version, migration, test, CSS contract, Auth boundary and data-provider object.
+- Inspect the full ED feature record, Business Model, Owner Decisions, SPEC-05/06, RD-04, PCR-01, roadmap and implementation status.
+- Verify actual DEV provider objects and migration ledger read-only; do not infer live state from repository history.
+- Produce a source dependency map and explicit KEEP/UPGRADE/REPLACE/REMOVE/ADD disposition before modifying runtime code.
+
+**Exit:** no unknown writer/reader or migration dependency in the proposed first vertical slice.
+
+### Phase 1 — Domain foundation
+- Introduce typed Context, Customer association, Hamper configuration and Product Line contracts.
+- Define stable identities, aggregate revision, configuration count, physical Hamper count, budget inheritance/override and derived totals.
+- Keep pure business calculations independent of React, IndexedDB and provider SDKs.
+- Add invariant/property tests for quantity, aggregation, append-as-new-configuration, identity and overflow.
+
+**Exit:** domain invariants are executable and independently tested; no persistence/provider mutation.
+
+### Phase 2 — Local Working State and IndexedDB
+- Evolve the existing checkpoint/session contract to preserve the complete working aggregate and source provenance.
+- Plan a versioned, forward-safe migration from the actual version-2 stores; preserve legacy records until verified copy/read-back succeeds.
+- Keep new-session entry separate from explicit resume.
+- Test interrupted writes, blocked upgrades, multiple tabs, account switching, storage quota/eviction and old-session recovery.
+
+**Exit:** old data remains readable or is migrated atomically; exact recoverable intent is verified.
+
+### Phase 3 — Review and ED vertical slice
+- Build Review from the domain aggregate, not directly from a flat UI array.
+- Validate price provenance, identity, stock acknowledgement, aggregate quantities, configuration counts and budget rules.
+- Resolve optional Customer identity and explicit new-Context versus eligible-existing-Context destination without losing composition.
+- Design Desktop and Mobile compositions, focus/keyboard, overlays, reduced motion and error/unknown states together with the ED record.
+
+**Exit:** complete local journey and truthful Review; still no remote commit until security/provider gates close.
+
+### Phase 4 — Authoritative persistence and security
+- Compare Cloudflare and Supabase against the whole RetailOS workload, trusted authentication/authorization, transaction guarantees, capacity/free-tier headroom, backup/recovery and operational failure modes.
+- Select exactly one authoritative write owner. No dual-write and no client-authoritative permission checks.
+- Implement aggregate atomicity, expected revision/CAS, idempotency, cascade rules, read-back and unknown-outcome recovery only after provider and security contracts are approved.
+
+**Exit:** server-side security and transaction invariants pass integration tests.
+
+### Phase 5 — Picked List and final-state synchronization
+- Build a committed-only local projection; never mix local Working Sessions into it.
+- Emit one post-commit invalidation with revision and minimal affected scope.
+- Coalesce missed events to latest authoritative state; do not replay operations.
+- Catch up on open/foreground/reconnect before online display; maintain a durable cursor and safe snapshot fallback.
+- Preserve active Edit Working State and reconcile base/local/latest; deleted targets cannot be resurrected.
+
+**Exit:** multi-device, multi-day offline, duplicate/out-of-order/missed event, cursor-expiry and deletion-race tests pass.
+
+### Phase 6 — Integrated acceptance and debt closure
+- Complete independent Desktop/Mobile surface composition where ED requires it.
+- Run domain, persistence, transaction, synchronization, browser, accessibility and physical-device acceptance.
+- Remove only proven superseded code and tests; update all canonical docs and handoff/status records.
+- Record remaining known limitations explicitly; do not claim device or assistive-technology acceptance from CI alone.
+
+## 5. Commit-level engineering protocol
+
+Every commit must be a bounded, reviewable vertical change. Before committing:
+1. State the business invariant changed and the exact source owners affected.
+2. Trace imports, callers, readers/writers, data schema and tests.
+3. Update Business Model/Owner Decisions only if the business rule changes; update PCR-01 for data/cache/transaction changes; update ED for journey/surface/state/motion changes; update SPEC-05/06, Roadmap and Implementation Status when delivery gates/status change.
+4. Add tests that fail on the prior defect and prove the intended behavior.
+5. Run targeted tests, preflight, TypeScript/build and affected browser/Data Platform suites.
+
+After every commit:
+1. Review the exact diff and commit SHA, including generated or incidental changes.
+2. Re-run CI on the exact head; do not reuse an earlier green result.
+3. Re-check every linked dependency and document for contradictory or stale rules.
+4. Update the dependency/status map and report KEEP/UPGRADE/REPLACE/REMOVE/ADD decisions.
+5. Do not merge a failing, unreviewed or partially verified commit.
+
+No direct commits to `main`; use isolated PRs. Do not change Production. Do not add provider schema, RPC, RLS, Realtime or deployment configuration before its explicit technical gate.
+
+## 6. Initial high-risk observations requiring full audit
+
+- The current line/checkpoint model is flat; the target aggregate is hierarchical. A naive conversion risks losing session data and identity.
+- Current Review is local-only and its Commit button is disabled. Enabling the button without an authoritative transaction would create false success.
+- IndexedDB is at version 2 with a legacy single-working-state store and multi-session stores. Migration must preserve verified records and avoid deleting source data before read-back.
+- Product source refresh, employee intent and active editing must remain separate; source changes cannot silently overwrite the employee's working state.
+- Current presentation platform roots do not yet prove fully independent Desktop/Mobile compositions.
+- Current Add path blocks zero/negative stock in `addProductToHamper`; Search/Detail `canAdd` blocks exactly zero but not negative, creating a UI/handler mismatch. The binding stock contract permits planned demand selection for zero/negative/unknown stock, with explicit Review acknowledgement; only unresolved identity/source remains a selection blocker.
+- `displayWorkingState.ts` still auto-converts a zero-stock snapshot change into legacy `collectionState='needs-resolution'`. `DisplayHamperBasket` exposes the old 'collected vs reference' resolution. This is not the current stock contract and must be replaced only after the new snapshot-bound acknowledgement path is wired.
+- Persisted `DisplayWorkingLine.sourceMissing` is a lossy legacy boolean. `compositionModel.ts` already protects Review by mapping an absent latest source plus legacy `sourceMissing=true` to `unverified`, and uses the latest product's `identityAmbiguous` when present. Preserve this compatibility behavior; do not infer a missing/ambiguous cause from the legacy boolean.
+- `reviewModel.ts` validates local composition/price/quantity but has no Context/Gift Set count, cross-configuration stock aggregation or acknowledgement bound to the exact evaluated source snapshot.
+- `stockAtSelection` is historical provenance only. Current Review must consume latest reconciled Seasonal stock and source identity, not treat the selection-time value as availability.
+- Historical Hamper migrations must not be replayed. The active DEV schema and migration ledger require a read-only verification before any new provider migration.
+
+
+## 7. Source audit findings and live DEV verification — 2026-12-25
+
+### 7.1 Domain invariants to implement
+
+- One Context has zero or one Customer association, request-level planning information, and one or more Hamper configurations (Gift Sets).
+- A Gift Set is one distinct composition. Identical physical Hampers share one Gift Set with a physical set count. Product Line quantity is quantity **per Hamper**, not the total across all physical sets.
+- Per-configuration demand for product p is `setCount × perHamperLineQuantity`. Context demand is the sum across all configurations with the same stable Seasonal source identity. Required stock is compared with the latest valid snapshot; shortage is `max(0, required − snapshotStock)`.
+- Requested Hamper quantity is planning information; actual configured quantity is the sum of physical set counts. Variance is an operational signal, not an automatic validation error.
+- Context budget is the common reference; a Gift Set may override it. Never multiply a Context total twice.
+- Zero, negative, null, malformed or stale stock is unresolved/shortage evidence, not a reason to prevent planned-demand selection. Require explicit acknowledgement at final Review for shortage/unknown stock. Ambiguous or unresolvable product identity blocks demand attribution.
+- No fixed stock freshness TTL may be invented. The actual Seasonal snapshot/publisher contract must determine freshness policy.
+- Customer and destination are selected at final Review, after composition. No Customer PII in local IndexedDB Working Sessions; Customer matching/normalization and retention require the privacy/source audit.
+
+### 7.2 Current source semantics requiring replacement or upgrade
+
+| Current implementation | Finding | Planned intervention |
+|---|---|---|
+| `DisplayHamperWorkspace.tsx` Add handler | Rejects `stock <= 0`; this conflicts with planned-demand selection. | UPGRADE: revalidate stable source identity at Add, not stock feasibility. |
+| Search/Detail `canAdd` | Blocks exactly zero but not negative, while handler blocks both. | UPGRADE: align all surfaces with identity-only selection eligibility. |
+| `displayWorkingState.ts` | Turns a zero-stock source refresh into legacy `needs-resolution` collection state. | REPLACE behavior with current-snapshot availability/acknowledgement; retain legacy field only for migration compatibility until consumers are removed. |
+| `DisplayHamperBasket.tsx` | Presents obsolete “physically collected or reference” prompt. | REMOVE after replacement status/Review path is wired and tested. |
+| `DisplayWorkingLine.sourceMissing` | Legacy boolean cannot recover why a source was marked missing. | UPGRADE persisted model to explicit source status; migrate ambiguous legacy cases to `unverified`, never guess. Keep the existing `compositionModel.ts` adapter until migration/read-back is proven. |
+| `reviewModel.ts` | No Gift Set count or cross-configuration stock aggregation/acknowledgement. | UPGRADE to pure Context/Gift Set Review calculations with safe integer checks and snapshot-bound acknowledgement. |
+| `DisplayHamperPresentation.tsx` | Platform roots are separate but share a compatibility renderer. | UPGRADE Desktop/Mobile surface composition per ED; do not duplicate business state or calculations. |
+| `displayHamperData.ts` | IndexedDB v2, flat persisted lines, legacy collection/source flags. | UPGRADE with versioned, verified migration; never delete legacy stores before successful copy/read-back. |
+
+Existing tests that assert the old stock/collection behavior must be replaced, not bypassed: `test-hamper-display-working-state.mjs`, `test-hamper-review-model.mjs`, `test-hamper-composition-model.mjs` and `hamper-display-phase2b.spec.ts`.
+
+### 7.3 Live Supabase DEV — read-only audit
+
+- DEV project is active/healthy on PostgreSQL 17.11 and the connected organization is on the Free plan.
+- The migration ledger contains 28 records; the last is `20261217052549_hamper_clean_slate_reset`.
+- No current Hamper tables, Hamper-named database functions, Hamper triggers, Hamper publication tables or Supabase Edge Functions were found.
+- Two legacy policies remain on `realtime.messages`: `tet_hampers_receive_private_broadcast` and `tet_hamper_collections_receive_private_broadcast`. No messages were found for the two old topics. Their policy dependency on the generic operational-access function must be inspected before any cleanup; do not drop the shared function.
+- The Supabase Auth session is currently used to scope local Working Sessions. It does not establish an authoritative Hamper persistence or Realtime implementation.
+
+### 7.4 Live Cloudflare DEV — read-only audit
+
+- Connected DEV account currently has zero D1 databases.
+- Existing Workers are `retailos-auth-dev` and `retailos-data-dev`.
+- `retailos-data-dev` is the snapshot/data-delivery plane (R2 + SnapshotHub Durable Object + Auth service binding); it is not an existing mutable Hamper business database and must not become a Hamper business-rule engine.
+- No dedicated Hamper API Worker or D1 binding exists. If Cloudflare remains the chosen provider, create a separate Hamper API boundary and keep Data Worker responsibilities intact.
+
+### 7.5 Provider comparison gate
+
+The owner-confirmed architecture preference is Cloudflare-first **where technically and economically advantageous**, not an unconditional provider lock-in.
+
+- Cloudflare D1 Free currently documents 5M rows read/day, 100k rows written/day, 5GB total storage and 10 databases; D1 Time Travel provides up to 7 days of point-in-time recovery on Workers Free. Durable Objects Free documents 100k requests/day, 13,000 GB-s/day and shared SQLite row/storage quotas; WebSocket Hibernation is required to avoid duration charges while idle.
+- Supabase Free currently documents 500MB database storage, 2M Realtime messages/month, 200 peak concurrent connections and 100 messages/second. Realtime replay retention is not a durable multi-day recovery mechanism. Free projects can pause after low database activity over a 7-day window, and automatic database backups are not included on Free.
+- These limits appear plausible for one store / approximately 60 employees, but actual whole-RetailOS usage, headroom, transaction/CAS/idempotency behavior, authorization, event delivery, backup/export/restore and graceful degradation must be proven before choosing the authoritative write owner. No dual-write.
+- Official references: [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/), [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/), [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/), [Supabase billing](https://supabase.com/docs/guides/platform/billing-on-supabase), [Supabase Realtime limits](https://supabase.com/docs/guides/realtime/limits), [Supabase Free project pausing](https://supabase.com/docs/guides/platform/free-project-pausing), [Supabase Free backups](https://supabase.com/kb/faqs/platform/free-plan-backups).
+
+### 7.6 CI stability finding
+
+- Baseline main CI #4938 on `a79b601` passed.
+- PR #427 CI #4939 and #4940 both failed the same Mobile keyboard-focus restoration assertion (30/31 Data Platform tests passed); rerunning the failed #4939 job passed 31/31. The failure is intermittent but reproducible.
+- Source review found `activeModalRef.current` was mutated during render while the delayed focus callback used it as a guard. Move that synchronization into `useLayoutEffect` so the guard reads committed modal state. Preserve the existing post-close scheduling and strict Playwright assertion; no arbitrary waits or weakened assertions.
+
+## 8. Execution authorization and current boundary
+
+The Owner explicitly authorized DEV Runtime source implementation on 2026-12-25 after PR #426 was merged and the exact merged main was re-audited. This supersedes historical “do not start Runtime” stop wording in older planning sections.
+
+Authorization does not waive engineering gates: provider allocation, trusted employee authorization, atomic aggregate writes, CAS/revision, idempotency, deletion semantics, read-back, event/cursor recovery and backup/restore must be proven before remote business persistence. No Production work, no direct commits to `main`, and no destructive schema cleanup are authorized.
+
+
+### 7.7 Working-session ownership and Review projection consistency
+
+- ACTIVE_WORKING_STORE is keyed only by userId; saveDisplayActiveWorkingState writes with put and read-back but no writer token/CAS. Two tabs under the same authenticated account can overwrite the single active checkpoint. This must be resolved before relying on multi-tab Working Sessions: enforce a single-writer lease or move to per-tab active checkpoints, then test two pages with the same identity.
+- DisplayHamperWorkspace previously derived Basket totals from persisted DisplayWorkingLine while Review adapted lines against the latest productById. A source price refresh could therefore produce a stale Basket summary while Review showed the current projection.
+- The old issueCount independently filtered raw DisplayWorkingLine fields and could diverge from Review source/price/quantity validation. Commit 571bc47 moves Basket totals and blocking/warning badge counts to the same latest-source Context Review projection.
+- The current single-Gift-Set adapter is intentionally temporary. Multi-Gift-Set persistence/editor must be introduced with a versioned IndexedDB migration and per-tab ownership protection, not by adding another parallel local state store.
+
+
+### 7.8 Context Review implementation checkpoint
+
+- Commit 571bc47 adds a pure Context/Gift Set Review projection, physical set multiplication, aggregate product demand by stable source rowId, per-Hamper and extended totals, and grouped Review rendering. PCR-01 and ED were updated in the same commit.
+- Exact-head CI #4942 stopped at the HMP-VS-00 static contract test because it still expected the legacy needs-resolution string inside the Workspace controller after issue derivation moved to ReviewModel. The assertion is being moved to the model contract; do not restore duplicate controller logic just to satisfy the stale assertion.
+- CI has not yet validated the Context Review slice. No database schema, D1, Worker, Supabase, secret or Production resource was changed.
+
+
+### 7.9 Exact-head preflight corrections
+
+- CI #4942 identified the stale legacy needs-resolution assertion; commit acec394 moved that assertion to the Review model contract and added Context projection checks.
+- CI #4943 then stopped on the newly added static assertions because their regular-expression metacharacters were double-escaped. This is a test-authoring defect, not a Runtime failure. Correct the regex literals and rerun exact-head CI; do not reintroduce duplicated issue logic in the controller.
+
+
+### 7.10 Context Review test-harness isolation
+
+- CI #4944 reached HMP-NEXT-02 and failed because the test harness transpiles the pure model modules into one temporary module; the Context Review helper named issue collided with the existing Review helper of the same top-level name.
+- Rename the Context-specific helper to contextIssue. This is a module/test-harness symbol collision; it does not change the Review contract or business rules. Rerun exact-head CI before proceeding.
+
+
+### 7.11 Context Review verified; stock-exception Add correction in source
+
+- Exact-head CI #4945 passed on commit 66f627ba479dd0055f0c7e767a051bda8722eb16: preflight, TypeScript/Production Build, Cloudflare Auth/Data contracts, Responsive/Runtime evidence, IndexedDB/recovery and Hamper browser evidence all succeeded.
+- Context/Gift Set Review projection is integrated in the active Workspace summary and Review surface. The current UI still adapts the existing flat Basket to one draft Gift Set; multi-Gift-Set persistence/editor is not complete.
+- This source slice removes the legacy stock gate from Workspace Add, Search Quick Add and Detail Add together. Zero/negative/unknown stock remains visibly classified, but does not block planned-demand selection. Missing source and ambiguous identity remain hard Add blockers.
+- Add-time source revalidation remains mandatory. If stock changes after Search render, the click uses the latest exact Seasonal source row and records its current stock as selection provenance; it does not reject solely because the latest stock is zero/negative/unknown. Exact-head CI for this correction is pending.
+- Do not replace legacy collectionState with the new stock-acknowledgement model in this slice. That replacement must occur only when snapshot-bound Review acknowledgement is implemented and all consumers/tests are migrated.
+
+
+### 7.12 CI #4947: stale Search DOM assertion, not runtime eligibility failure
+
+- CI #4947 reached and passed preflight, TypeScript/production build, Cloudflare Auth/Data contract tests and responsive/runtime evidence.
+- IndexedDB/recovery job failed in desktop and mobile copies of the same browser test after a successful stale-source Add. The test expected the old Search button to remain mounted and disabled; successful Workspace Add reconciles the catalog, so that DOM node is not guaranteed to survive.
+- The test already verifies the actual business contract after the click: latest source stock is zero, the Working Line exists, and `stockAtSelection=0`. Remove only the invalid stale-DOM retention assertion; retain the before-click enabled assertion and persisted state assertions.
+- Re-run exact-head CI. Do not weaken the business assertions or alter runtime behavior to satisfy an obsolete locator expectation.
+
+
+### 7.13 CI #4948: Mobile Detail focus restoration
+
+- Exact-head CI #4948 on `79904bf9097bf79d874d7540e2ffcfe475433aeb` completed with 30/31 browser tests passing. The only failure is the Mobile keyboard path: after Escape removes Product Detail, focus is not restored to the invoking Search result card. The equivalent Desktop test passes.
+- This is a runtime focus-lifecycle defect, not a stock/Add eligibility failure. The test reaches Detail, confirms initial dialog focus, closes it with Escape and confirms the result card remains mounted; only focus restoration fails.
+- Correct the Workspace restoration path to resolve the current card by stable `rowId`, retry after the closing sheet releases focus ownership, and fall back to persistent Search only if the card is no longer focusable. Keep the Desktop/Mobile assertions; do not remove or weaken the focus contract.
+- The next exact-head CI must verify this correction alongside the stock-exception Add tests. No backend, provider or Production resource changes are in scope.

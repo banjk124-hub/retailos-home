@@ -898,3 +898,61 @@ PR #426's earlier CI success applied to its then-current head only. The newly al
 
 ### Required engineering proof
 Do not mark Runtime accepted from UI appearance alone. Evidence must cover domain invariants, IndexedDB compatibility, atomic transaction and idempotency, authorization, revision/CAS, conflict resolution, delete cascades, event emission after commit, event coalescing, no-polling, cursor expiry, offline/multi-day recovery, stale-target protection and physical-device behavior. Every technical change must state whether existing code was retained, upgraded, replaced or removed and why.
+
+
+## 2026-12-25 — Runtime implementation execution opened
+
+- DEV baseline: `a79b601440e411267402ea21d31bb331239633e7`; exact-main CI #4938 SUCCESS.
+- Implementation branch: `feat/hamper-context-runtime-foundation`.
+- Draft PR #427: https://github.com/banjk124-hub/retailos-home/pull/427.
+- Plan commit: `25aaf752d2bf991f959664c6a44c8ec8e21a6fc5` (plan only; no Runtime source changed).
+- PR CI #4939 initially exposed one intermittent Mobile focus restoration failure; exact failed job rerun passed all 31 Data Platform tests. The focus lifecycle remains a stability item to fix, not to suppress.
+- Source audit confirms current Display Runtime is local-only: IndexedDB v2, flat Working Lines, local Review with Commit disabled, no authoritative Hamper write or cross-device Picked List synchronization.
+- Read-only DEV provider audit: Supabase has no current Hamper tables/functions/triggers/Edge Functions; two old Realtime policies remain for retired topics. Cloudflare DEV has Auth and Data Workers but zero D1 databases and no dedicated Hamper API Worker.
+- No Supabase schema, D1 database, Worker, secret, Production resource or business data was changed.
+- Current phase: Phase 0 forensic source/provider audit and exact dependency mapping. Next code slice will stabilize the existing Detail-to-Search focus return, then proceed to the first domain/stock vertical slice.
+
+
+## 2026-12-25 — Context Review CI correction
+
+- Context/Gift Set source commit: 571bc47c882dc36c580db02f507d6ce267386eff.
+- CI #4942 failed in preflight on an outdated static assertion that expected the legacy needs-resolution token in the Workspace controller. The implementation intentionally moved issue derivation to the Review projection; the assertion is being corrected to verify the rule in the model and the projection binding in the controller.
+- No TypeScript error or browser assertion was reported before this preflight stop; exact-head CI must be rerun after the test correction before proceeding.
+
+
+## 2026-12-25 — CI #4943 preflight result
+
+- CI #4943 on acec394 failed in HMP-VS-00 because three new static assertions used double-escaped regex metacharacters. The first failing assertion could not match the actual projection expression in DisplayHamperWorkspace.
+- The test contract is being corrected to match the real source expression and to check absence of Customer/destination fields as object properties rather than matching explanatory comments.
+- No production Runtime failure was reported before the preflight stop. A fresh exact-head CI run is required after this test-only correction.
+
+
+## 2026-12-25 — CI #4944 model test result
+
+- CI #4944 on 9999a5 failed in HMP-NEXT-02 because the concatenated pure-model test harness found duplicate top-level helper name issue in reviewModel and contextReviewModel.
+- Context helper renamed to contextIssue to keep module symbols distinct in the test harness. No business rule or persisted data contract changed.
+- Exact-head CI must be rerun after this correction; no Runtime deployment or remote data change occurred.
+
+
+## 2026-12-25 — Context Review verified; stock Add gate correction in progress
+
+- Context/Gift Set Review source commit 571bc47 and test-contract corrections through 66f627b are on Draft PR #427, based on DEV main a79b601 (PR #426 merged).
+- Exact-head CI #4945: SUCCESS. Preflight, TypeScript/Production Build, Cloudflare Auth/Data contracts, Responsive/Runtime evidence, IndexedDB/recovery and Hamper browser tests passed.
+- Context Review drives active Basket totals and issue counts from the same latest-source projection and renders Review grouped by Gift Set. Multi-Gift-Set persistence/editor remains pending.
+- Current source slice removes the legacy stock-based Add gate from Workspace, Search Quick Add and Detail Add. Zero/negative/unknown stock remains truthfully displayed and selectable as planned demand; exact source identity is revalidated at click time. PCR-01, ED and historical view-spec notes are synchronized in this slice.
+- Exact-head CI for the stock eligibility correction is pending. No Supabase schema, D1, Worker, secret, Production resource or remote Hamper record was changed.
+
+
+## 2026-12-25 — CI #4947 review and browser contract correction
+
+- Exact-head CI #4947 failed only in the IndexedDB/recovery runtime job's Hamper Search browser test on desktop and mobile. The failure was an obsolete post-success assertion expecting the stale Search button to remain present and disabled after Add. In the real flow, successful Add reconciles the catalog; the stale Search row may be removed/re-rendered. The meaningful contract is already asserted by reading the persisted Working Line and verifying `stockAtSelection=0` from the latest Seasonal source.
+- Correct the browser test to stop asserting stale DOM retention after a successful Add. Keep assertions for stale row enabled before click, successful Add, latest source stock captured, zero/negative/unknown planned-demand Add, and ambiguous identity blocked.
+- CI #4947 had preflight, TypeScript/build, Cloudflare contracts, responsive/runtime evidence passing; IndexedDB job failed only at the two desktop/mobile instances of this stale-DOM assertion. Re-run exact-head CI after correction.
+
+
+## 2026-12-25 — CI #4948: Mobile Detail focus restoration
+
+- Exact-head CI #4948 on `79904bf9097bf79d874d7540e2ffcfe475433aeb` completed with 30/31 browser tests passing. The sole failure is Mobile keyboard focus restoration after closing Product Detail with Escape; Desktop passes.
+- Trace and failure context confirm the Detail dialog is removed, the Search result card remains mounted and focusable, and the failure is specifically that the card never becomes `document.activeElement`. The stock/Add tests all pass in this run.
+- The runtime correction keeps the focus contract and makes restoration resilient to Mobile sheet teardown: resolve the latest card by `rowId`, retry focus across animation frames while the modal releases ownership, and use Search input only when the result no longer qualifies.
+- The keyboard test now explicitly verifies the result card is focused before Enter opens Detail, separating the trigger precondition from the return-focus assertion. Exact-head CI is required before further runtime work.

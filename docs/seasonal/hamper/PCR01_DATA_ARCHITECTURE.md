@@ -800,3 +800,28 @@ Upgrade the current session checkpoint so it restores the exact recoverable work
 The implementation audit must identify which current UI state (search/filter, selected product, detail/basket state, scroll/focus) is persisted today. Do not claim exact restoration for fields not stored and tested. On resume, reconcile source-derived data against the latest Seasonal projection, but never silently replace or discard employee intent. If source identity is missing, changed or ambiguous, restore the session and present a resolution state.
 
 A Working Session is still local unfinished work, not a committed Context, not a Customer record and not a shared Picked List entry. Session recovery must remain isolated from committed Picked List synchronization and from Realtime events.
+
+
+## Runtime binding — Context / Gift Set Review Projection (2026-12-25)
+
+The first executable Context Review slice is implemented in src/features/seasonal/hamper/contextReviewModel.ts and consumed by DisplayHamperWorkspace / DisplayHamperPresentation.
+
+- HamperWorkingContextDraft is a local Review projection, not an authoritative committed Context. It intentionally contains no Customer or destination fields.
+- A Gift Set represents one distinct composition. physicalQuantity is the number of identical physical Hampers represented by that Gift Set.
+- Product Line quantity is per physical Hamper. Required demand for product p is the sum of physicalQuantity × perHamperQuantity(p) across Gift Sets.
+- Gift Set compositions remain distinct. Only product demand aggregates by stable Seasonal rowId; conflicting Goldcode/Barcode identity is blocking.
+- Context budget is inherited by a Gift Set unless that Gift Set has a valid per-Hamper override. Budget overage policy is not inferred by this projection.
+- Requested Hamper quantity and configured physical quantity are separate. Variance is exposed as information, not treated as a blocking error.
+- Context total and product-unit total are extended by physical quantity. Per-Hamper totals remain visible alongside extended Gift Set totals.
+- The current UI adapter maps the existing flat Working Basket to one draft Gift Set with physical quantity 1. Multi-Gift-Set persistence/editor and stock assessment are subsequent slices; this commit does not claim those features complete.
+- Review remains local-only. Commit is disabled; no database schema, RPC, Worker or remote data write is introduced.
+
+
+## Runtime binding — stock is not Add eligibility (2026-12-25)
+
+- Search Quick Add and Product Detail Add accept a product when the exact Seasonal source row exists and its identity is unambiguous. The current stock value does not decide whether planned demand may be recorded.
+- Stock > 0 is displayed as available; stock <= 0 is displayed as out of stock; null/unusable stock is displayed as unknown. Zero, negative and unknown stock remain selectable planned demand.
+- Add re-resolves the exact source row at action time and stores the latest selection-time source facts. This does not assert that stock is available or physically collected.
+- Ambiguous identity or a missing/unresolvable source row remains a hard Add blocker.
+- Stock shortage/unknown acknowledgement is a separate final-Review requirement. It must be bound to the exact evaluated snapshot and committed revision; this Add correction does not implement or bypass that acknowledgement.
+- Runtime acceptance: known zero, negative and unknown stock can be added from Search; zero/unknown can be added from Detail; ambiguous identity remains disabled; a stale positive result whose source becomes zero before click is accepted with stockAtSelection=0 from the latest source row.
