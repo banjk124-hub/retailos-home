@@ -16,7 +16,7 @@ The current Landing has two entries, but only one custom Hamper workflow is in t
 | Hamper Kit có sẵn | Deferred | Future read-only supplied-kit catalog; blocked on an identified and approved upstream feed | No current inclusion |
 | Hamper tự chọn | Current release | One employee-led workflow for one internal store; uses the existing Display workspace as its runtime foundation and one shared Context → Hamper → Hamper Line model | Yes, after authoritative Save succeeds |
 
-There is no separate Display-vs-Customer workflow, no Customer association or Customer-specific cache/UI in this release. The Picked Hamper List is shared across the store and contains only verified committed Context aggregates. The ready-made catalog is a separate future capability and is not part of the current custom Hamper list.
+There is no separate Display-vs-Customer workflow or Customer-specific cache. Customer is an optional association in the unified Context model; Picked List presentation is Customer-aware without creating a second workflow. The Picked Hamper List is shared across the store and contains only verified committed Context aggregates. The ready-made catalog is a separate future capability and is not part of the current custom Hamper list.
 
 ## 2. Business lifecycle and vocabulary
 
@@ -128,7 +128,7 @@ The current Seasonal normalized cache exposes raw display price and raw source c
 - Archive/tombstone behavior must be defined before archive UI or destructive operations are implemented.
 - Transient Working State cleanup must not remove a committed record or unrelated work.
 
-The policy for editing an existing committed Hamper, archive/restore, concurrent edit ownership and uncertain-commit recovery remains a required architecture decision before those capabilities are implemented.
+The policy for editing, concurrent reconciliation, Customer detach/delete, Hamper deletion and uncertain-commit recovery is governed by the current owner-confirmed contracts in HMP-SPEC-06 and PCR-01.
 
 ## 7. Full capability inventory — discovery checklist
 
@@ -142,7 +142,7 @@ This inventory prevents the three Spotlight entry points from being mistaken for
 | Customer planning | Name, phone, planned set count, budget per set, validation/privacy, planned-versus-actual and budget-versus-actual | Historical owner-confirmed fields; revalidate before schema/UI |
 | Pricing and review | Applied price/promotion provenance, line/set/group/overall totals, Gift Set adjustment, rounding, price drift, unknown price, stock change, exact pre-commit review | Price source and adjustment policy are open; no invented totals |
 | Commit and shared lifecycle | New committed record, idempotent retry, unknown outcome, atomic parent/child graph, authoritative readback, local committed cache, Realtime invalidation, revision conflict | Required for Display and Customer |
-| Committed Hamper management | List/detail, reopen and owner-confirmed edit/revision; detach and destructive delete semantics, deletion synchronization metadata and audit/provenance remain separate lifecycle concerns | Edit/revision is Owner-confirmed Option B with local Edit Working State and explicit Save; archive/restore/delete remain separately gated |
+| Committed Hamper management | List/detail, reopen and owner-confirmed edit/revision; detach and destructive delete semantics, deletion synchronization metadata and audit/provenance remain separate lifecycle concerns | Edit/revision is Owner-confirmed Option B with local Edit Working State and explicit Save; Customer detach/delete behavior is owner-confirmed; server-side permissions and transaction enforcement remain technical gates |
 | Local continuity | Transient Working State, interrupted work, recovery/abandon, retention/expiry, account switch, browser crash, storage eviction/quota, app update, multi-tab | Required architecture; detailed policy remains HMP-RD-04 |
 | Cross-device | New-device bootstrap, committed cache, event replay/cursor gap, reconnect, concurrent update, stale revision rejection, employee isolation | Required for shared picked list |
 | Adjacent operations | Print/export/share, picking/handover checklist, customer approval, delivery/collection, discount authorization, reporting | Candidate only; not included without business confirmation |
@@ -156,7 +156,7 @@ Not approved by the current capability brief:
 - POS transaction, checkout bundle resolver or bundle-code generation;
 - delivery scheduling, deposit/payment tracking or customer address collection;
 - supplier API/dataset shape for ready-made kits;
-- committed Hamper editing/archive/restore policy;
+- committed Hamper editing and deletion permission/transaction policy;
 - printing/export/share, handover checklist, approvals, reporting or employee handoff.
 
 These are not silently included in implementation. Each candidate requires a real business actor, trigger, source of truth, privacy impact and acceptance criteria.
@@ -186,7 +186,7 @@ The current release is one employee-led Hamper workflow for one internal store. 
 
 - One shared Context → Hamper configuration → Product Line model. A Context may contain one or more Hamper configurations.
 - Customer is an optional association in this release's unified workflow. Review resolves a no-Customer anonymous/display-style Context when Customer information is empty, or a Customer-associated Context when a Customer is identified. Customer field/privacy requirements remain gated by data audit.
-- Picked Hamper List is shared across the store. All active employees may view, create and edit; only Owner may Archive/Restore.
+- Picked Hamper List is shared across the store. All active employees may view, create and edit. Delete-operation permissions must be enforced by the server-side authorization contract; the retired Owner-only Archive/Restore rule does not apply.
 - Context is the transaction and revision unit. One explicit Save writes the complete Context aggregate, including every Hamper configuration and Product Line, atomically.
 - The existing Display workspace is the runtime foundation for Hamper tự chọn, not a separate business capability.
 - Hamper quantity means the count of identical physical Hampers. Review aggregates product demand across configurations by stable product identity.
@@ -230,7 +230,7 @@ This decision supersedes every conflicting 2026-12-25 statement that Customer is
 4. The generalized model must support the more expressive Customer case (one Customer Context with multiple Hampers) without making the common anonymous/display case cumbersome. A no-Customer Context normally contains one Hamper, but this is a UI/business default, not a schema cardinality restriction.
 5. Review must not ask the employee to choose “Display” versus “Customer”. It determines the case from the resolved Customer state. If all Customer-identifying fields are empty and no existing Customer is selected, treat it as no Customer. If Customer details are partially entered or ambiguous, do not silently create/match a Customer or misclassify the data; show a clear completion/resolve path and preserve the composition.
 6. Do not invent mandatory Customer fields. Existing Customer data and the already recorded phone-primary matching decision must be audited/reconciled before specifying required fields, normalization, duplicate resolution, privacy, visibility, retention or persistence. An empty Customer is not a Customer record.
-7. Both cases use the same explicit Context Save, revision, local Working State/Edit Working State, shared Picked Hamper List, concurrency, Archive/Restore and authoritative read-back contracts. Customer association and its authorized fields are included in the same atomic Context aggregate when present.
+7. Both cases use the same explicit Context Save, revision, local Working State/Edit Working State, shared Picked Hamper List, concurrency, Customer detach/delete and authoritative read-back contracts. Customer association and its authorized fields are included in the same atomic Context aggregate when present.
 8. No Customer-specific second cache is required. Keep one Hamper feature cache boundary and the shared committed Picked List replica. Customer association and Customer presentation are projections/relationships within the unified model, not a separate writable cache or workflow.
 9. Ready-made Kit remains separate and deferred. Single internal store remains the current deployment scope. Existing stock acknowledgement, price interpretation and employee/Owner permissions remain unchanged.
 
