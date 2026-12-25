@@ -160,7 +160,7 @@ Editing an existing committed configuration is a different operation and remains
 - adding new configuration(s) to an existing Context; and
 - editing/revising a configuration already in that Context.
 
-The append-as-new-configuration rule is an engineering recommendation for preserving intent and auditability; owner confirmation is required before implementation.
+**Owner-confirmed rule (2026-12-25):** append-as-new-configuration is binding. Existing configurations and their Product Lines remain unchanged; incoming composition receives a new configuration identity and its own physical count/Product Lines. This is distinct from Option B editing of an existing committed configuration. Implementation remains gated by approval of the complete specification and plan.
 
 ## 6. Atomic Save, revision and conflict handling
 
@@ -306,8 +306,9 @@ Do not implement until HMP-SPEC-05, this specification, the actual Customer sour
 
 ## 10. Decisions and gates still requiring owner confirmation
 
-1. **Supplement semantics:** confirm that supplementing a Context appends new Hamper configuration(s), rather than merging lines into an existing configuration.
-2. **Initial lifecycle:** confirm Open is the only normal supplement-eligible state in the first release; Archived is ineligible until Owner Restore; defer Closed/Completed until a real business event is defined.
+**Resolved:** Supplementing an existing Context appends one or more new Hamper configurations. Existing configurations and Product Lines are immutable within this operation; no Product Line merge or overwrite is allowed. This is not the Option B edit flow.
+
+1. **Initial lifecycle:** confirm Open is the only normal supplement-eligible state in the first release; Archived is ineligible until Owner Restore; defer Closed/Completed until a real business event is defined.
 3. **Archive target:** whole Context or individual Hamper configuration remains unresolved. The existing architecture recommendation is whole Context because it is the transaction/revision aggregate.
 4. **Context candidate summary:** confirm whether requested quantity, per-Hamper budget, configuration count, composition line count and creator/last editor are sufficient to distinguish several requests without showing phone/MST.
 5. **Local Customer continuity:** approve whether an opaque Customer reference may be persisted in device-local Working State, and under what retention/account-switch rules. Until then, do not persist Customer PII or identifiers.
