@@ -262,3 +262,13 @@ The current unified workflow uses Customer as the generalized model with optiona
 The uploaded quote workbook is a later local quote-export reference only. It does not approve additional Customer fields, quote calculations, VAT/discount rules or export behavior in this release.
 
 Cloudflare is the preferred infrastructure direction (Workers API, D1 candidate authority, optional Durable Objects for coordination, R2 only for retained files, KV only for non-authoritative values). Supabase remains conditional on an audited need. Existing PWA hosting remains unchanged. See the corresponding Cloudflare-first gates in PCR-01, HMP-RD-04 and SPEC-05. This direction does not authorize implementation or schema changes.
+
+## Owner correction — request destination and shared provider allocation (2026-12-25)
+
+An identified Customer and a request destination are separate concepts. Selecting an existing Customer does not decide whether the current composition is a new request or an addition to a previous request.
+
+The active Context retains the selected Customer while the employee composes. At Review, show the employee the available choices: create a new request/Context for that Customer, or add this composition to an existing eligible request/Context for that Customer. Show the existing targets and their summaries. Do not ask again for the Customer unless the employee changes it. Do not auto-append or merge based only on matching Customer identity. Preserve the composition while changing destination. With no Customer selected and no identity fields entered, the Context remains anonymous/display-style.
+
+Budget is normally a per-Hamper reference and belongs to the request Context. It is not a permanent Customer profile attribute or a hard price cap by default.
+
+For infrastructure, Cloudflare and Supabase are coordinated providers for the entire RetailOS platform. Cloudflare is preferred where it is technically and economically advantageous, but Supabase remains eligible for Hamper and shared services. Allocate capabilities against whole-product Free-tier budgets, with no planned paid-tier dependency and one authoritative write owner per data domain. Earlier language that made Supabase only conditional or excluded it from Hamper is superseded.
