@@ -1,20 +1,21 @@
 # Seasonal Tết — Hamper Kit
 
-**Status:** HMP-VS-00 landing/workspace is CLOSED for its defined scope. Display, Customer and Ready-made capability workflows, feature caches and committed Hamper data remain unimplemented.  
-**Current source baseline:** DEV main `efc4058eccb909e7d14da81422db65f526c292b7` (2026-12-17; PR #379 merge). Post-merge CI #4201 / run `50023878977` passed.  
-**Scope:** Three peer Hamper capabilities, their local caches and the committed cross-device picked list.  
+**Current status:** HMP-VS-00 landing/workspace is closed for its defined scope. The current custom Hamper direction is one unified employee-led workflow with optional Customer association. The existing Display-named workspace is the local runtime foundation; Context routing, authoritative Save and shared committed Picked Hamper List are not implemented in the inspected baseline.
+**Current specification:** HMP-SPEC-05 plus [HMP-SPEC-06](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md), both drafts pending owner approval.
+**Scope:** One internal store; one Context aggregate; zero-or-one Customer association; one-or-more Hamper configurations; Ready-made Kit deferred.
 **Production boundary:** No Production database, data, deployment or rollout action is authorized.
 
 ## Start here
 
-1. [Owner Decisions & Next Plan](./OWNER_DECISIONS_AND_NEXT_PLAN.md) — latest binding owner decisions, supersession rules, data/price projection, revision, 3-day archive lifecycle and delivery plan.
-2. [HMP-RD-04 Architecture Gate](./HMP-RD-04-ARCHITECTURE-GATE.md) — integrated decisions, blockers, implementation boundaries and exit criteria.
-3. [HMP-VS-00 Workspace Specification](./view-specs/VS-00-HAMPER-KIT-WORKSPACE.md) — landing View, navigation, three peer Spotlights, Picked List, data truth, visual direction, motion and acceptance.
-4. [Business model](./BUSINESS_MODEL.md) — the three capabilities, business objects, confirmed rules and unresolved decisions.
-5. [Experience Design record](../../experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md) — the complete ED architecture, journeys, surfaces, layout, visual language, interaction and motion choreography.
-6. [PCR-01 Data Architecture](./PCR01_DATA_ARCHITECTURE.md) — Seasonal inputs, feature-owned caches, transient Working State, commit, Supabase and reconciliation.
-7. [Roadmap](./ROADMAP.md) — restructured phases, dependencies, vertical slices and acceptance gates.
-8. [Implementation Status](./IMPLEMENTATION_STATUS.md) — current verified source, data and delivery state.
+1. [HMP-SPEC-06 — Context Lifecycle & Runtime Alignment](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md) — current next specification and source-backed runtime audit.
+2. [Owner Decisions & Next Plan](./OWNER_DECISIONS_AND_NEXT_PLAN.md) — latest binding owner decisions and delivery plan.
+3. [HMP-RD-04 Architecture Gate](./HMP-RD-04-ARCHITECTURE-GATE.md) — integrated decisions, blockers and architecture gates.
+4. [HMP-VS-00 Workspace Specification](./view-specs/VS-00-HAMPER-KIT-WORKSPACE.md) — landing View and experience boundary.
+5. [Business model](./BUSINESS_MODEL.md) — unified Context model and confirmed rules.
+6. [Experience Design record](../../experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md) — journeys, surfaces, interaction and motion.
+7. [PCR-01 Data Architecture](./PCR01_DATA_ARCHITECTURE.md) — source, cache, Working State and persistence boundaries.
+8. [Roadmap](./ROADMAP.md) — delivery sequence and acceptance gates.
+9. [Implementation Status](./IMPLEMENTATION_STATUS.md) — verified runtime and implementation state.
 
 ## Owner-confirmed capability model
 
@@ -68,7 +69,7 @@ VS-01A is closed. The active exploration starts with [VS-01B-01 — Product Disc
 
 ## VS-01B owner direction update
 
-The active exploration includes Seasonal-origin Hamper and Self-selected Hamper as distinct entry contexts. Preserve Seasonal art/entry continuity for the former; give the latter its own art direction, background and interior layout while reusing shared business contracts where appropriate. Search-led and Workbench patterns remain responsive design candidates, not fixed Mobile/Desktop assignments. ED and PCR-01 jointly shape the design and evaluation. See [VS-01B-01 §14](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md). No runtime implementation is authorized by this exploration.
+Superseded exploration note: the current scope is one Hamper tự chọn workflow entered from the Hamper Kit within Seasonal Tết. Do not create separate Seasonal-origin and Self-selected business workflows, caches or commit paths. Preserve the established Seasonal entry continuity and follow the current unified ED contract. Search-led and Workbench patterns remain responsive design candidates, not fixed Mobile/Desktop assignments. ED and PCR-01 jointly shape the design and evaluation. See [VS-01B-01 §14](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md). This historical exploration artifact alone does not authorize runtime work; the current staged DEV Runtime authorization is recorded in [ROADMAP](./ROADMAP.md) and [HMP-SPEC-05](./HMP-SPEC-05-INTEGRATED-IMPLEMENTATION-PLAN.md).
 
 
 
@@ -98,3 +99,19 @@ The current next step is VS-01B, beginning from the existing Display capability 
 The pre-fix code reconnaissance remains preserved at [ED-RECON audit](../../ED/ED-RECON-HAMPER-LIFECYCLE-AUDIT.md). The implemented stable Basket host, single Detail close coordinator, semantic surface-first motion, source map, browser evidence and remaining device/accessibility gates are tracked in [ED-RECON-01 — Detail / Basket Lifecycle](./ED-RECON-01-DETAIL-BASKET-LIFECYCLE.md).
 
 This implementation slice changes presentation lifecycle only. Hamper business rules, Working State persistence, price/stock interpretation, Review and Commit semantics remain governed by the existing business model, PCR-01 and VS-01B-02 specifications.
+
+
+## Current authority — unified Hamper Runtime
+
+The current owner-confirmed behavior and engineering sequence are governed by:
+- [Business Model](./BUSINESS_MODEL.md) — one optional-Customer Context model and employee operations;
+- [Review Contract](./HAMPER_COMPOSITION_REVIEW_CONTRACT.md) — Review-time Customer/destination choice and composition preservation;
+- [PCR-01](./PCR01_DATA_ARCHITECTURE.md) — cache ownership, commit batching, final-state synchronization, conflict and offline recovery;
+- [ED Feature Experience](../../experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md) — Picked List hierarchy, employee interaction and feedback;
+- [HMP-SPEC-06](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md) — consolidated lifecycle, deletion, concurrency and synchronization contract;
+- [HMP-SPEC-05](./HMP-SPEC-05-INTEGRATED-IMPLEMENTATION-PLAN.md) — coordinated Runtime execution plan;
+- [Owner Decisions](./OWNER_DECISIONS_AND_NEXT_PLAN.md) — binding owner decisions.
+
+Older statements in this README or linked history that treat Customer as excluded, require Archive/Restore, describe event-by-event replay, or state that Runtime must remain permanently unauthorized are superseded by the current authority above.
+
+Execution gate: complete documentation alignment → CI green on exact PR head → merge DEV PR → re-audit merged main → Runtime implementation from verified main only. Production remains excluded. Each Runtime slice must align business, data/PCR-01 and ED together.

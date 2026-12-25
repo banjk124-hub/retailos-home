@@ -1,10 +1,10 @@
 # HMP-VS-01A — Display Hamper Business & Experience Discovery
 
 **Status:** CLOSED — owner accepted after PR #382 merge. The business and experience requirements below remain canonical for VS-01 implementation.  
-**Capability:** Hamper trưng bày (Display).  
+**Capability:** Hamper tự chọn (current unified workflow; existing Display workspace is the runtime foundation).  
 **Authority:** This document records owner-confirmed VS-01A requirements and separates them from design decisions still open for exploration. For cross-capability and platform boundaries, [Owner Decisions & Next Plan](../OWNER_DECISIONS_AND_NEXT_PLAN.md) remains authoritative.  
 **Scope:** Business journey, employee tasks, product discovery, composition, price/stock interpretation, working continuity, commit intent and ED/PCR-01 implications.  
-**Non-scope:** Customer workflow/PII, Ready-made kits, runtime UI implementation, Supabase schema/RPC/RLS/Realtime implementation, stock reservation/decrement, POS bundle behavior.
+**Non-scope:** separate Customer workflow, unapproved Customer PII fields/persistence, Ready-made kits, runtime UI implementation, Supabase schema/RPC/RLS/Realtime implementation, stock reservation/decrement, POS bundle behavior. Optional Customer identification within the unified Review journey is in scope.
 
 ## 1. Purpose and business outcome
 
@@ -115,18 +115,18 @@ A new Seasonal snapshot may change any Hamper-relevant source-derived product fi
 
 ### 7.1 Selection gate
 
-- Source stock (`TỒN`) equal to zero means out of stock and the product cannot be newly picked.
+- Source stock (`TỒN`) equal to zero means the snapshot reports out of stock. It does not prohibit adding the product to the planned Hamper composition. Selection records demand; it does not claim the item has been physically collected. Physical collection confirmation remains a separate employee decision.
 - No stock reservation or stock decrement is performed by Hamper.
 
 ### 7.2 Snapshot changes while composing
 
 A selected product may have been physically picked after selection. Therefore a later Seasonal snapshot reporting stock zero cannot automatically be interpreted as “remove it”.
 
-When a relevant new snapshot reports stock zero for a product already in an uncommitted Working Hamper:
+When a relevant new snapshot reports stock zero for a product already in an uncommitted Working Hamper, or an employee adds a product whose current snapshot stock is zero/unknown:
 1. Surface a clear request for the employee to resolve the physical collection condition (“gom hàng”).
 2. If the employee confirms it was only a reference pick and has not been collected, remove it from the basket and communicate the removal through localized animation/feedback.
-3. If the employee confirms it has physically been collected, preserve it in the composition despite source stock now being zero.
-4. Do not silently remove, silently retain as collected, reserve or decrement stock.
+3. If the employee confirms it has physically been collected, preserve that explicit collection decision in the composition despite source stock now being zero. This confirmation is employee-reported physical handling, not a stock reservation.
+4. If it has not been collected, retain it as planned demand/not-collected; show the stock exception for Review acknowledgement. Do not silently remove, silently mark it collected, reserve or decrement stock.
 
 The precise wording and state presentation for this decision must be explored in VS-01B/01C. The business distinction is confirmed; the final state labels and control design are not yet locked.
 
@@ -231,19 +231,19 @@ Presentation rules:
 - A source refresh must not silently rewrite employee-entered quantity, selected composition, collection confirmation or edit intent.
 - Reconcile source-derived fields into the feature projection, then identify affected selected lines and surface only business-relevant differences.
 - Price changes in Working State update effective price and total with explicit feedback.
-- Stock-zero changes invoke the collection-resolution rule in §7.
+- Stock-zero changes invoke the collection-resolution rule in §7 and refresh Review availability; they do not prohibit selecting the product as planned demand.
 - After commit, source refreshes do not mutate committed composition/prices/collection confirmations.
 
 ### 14.3 Commit and shared lifecycle
 
 The cross-capability shared contract remains governed by Owner Decisions & Next Plan:
-- one authoritative committed Hamper store for Display and Customer;
+- one authoritative committed Hamper store for the single employee-led Hamper workflow;
 - one shared Realtime invalidation mechanism;
 - minimal event metadata, no record payload/PII;
 - authoritative reread/reconciliation by ID, capability, revision and lifecycle;
 - expected base revision, no auto-merge;
-- archive restore for 3 days, then trusted server-side purge;
-- trusted site/employee authorization and PII/security gate before Supabase writes.
+- explicit Customer detach, Customer cascade delete and one-Hamper delete; no user-facing Customer detach/delete lifecycle;
+- trusted employee identity and server-enforced operation authorization before authoritative writes; no branch/site partition or Customer PII dependency in this release.
 
 This VS-01A record does not authorize schema/RPC/RLS/Realtime implementation.
 
@@ -320,3 +320,57 @@ The owner subsequently authorized the existing Display Spotlight → Display wor
 This does not reopen VS-01A or change its accepted business rules. VS-01A remains the requirements authority; VS-01B owns the experience exploration and entry/interior design decisions; implementation and technical validation are tracked as downstream VS-01 work. The original non-scope statement about runtime implementation describes the discovery phase and does not prohibit the later, explicitly authorized runtime slice.
 
 Commit, authoritative Hamper persistence, server-side permission/RLS, idempotency, revision handling and Production remain gated and are not authorized by PR #385.
+
+
+## 13. Owner correction — current one-store scope and quantity-aware confirmation (2026-12-25)
+
+The current Hamper workflow is for one internal store. Customer is an optional association resolved at Review, not a separate workflow. Empty Customer information yields the ordinary anonymous/display-style Hamper presentation; an identified Customer may have multiple Hampers in the same Context. Customer field requirements and PII persistence require the data/privacy audit. No branch/site selector or branch-scoped inventory is introduced.
+
+### 13.1 Product selection versus final Hamper-count validation
+
+The prior zero-stock Add gate is superseded: zero/negative/unknown snapshot stock does not prohibit adding a product as planned demand. Add/selection is not physical collection. Review requires explicit acknowledgement of stock exceptions before commit; collection confirmation remains a separate employee-reported state.
+
+At Review, after the employee chooses the number of identical Hampers, calculate the aggregate product demand across the Context. For each product, `required = per-Hamper line quantity × Hamper count`, summed across configurations sharing the same stable source product identity.
+
+Example: B is 2 units per Hamper; employee chooses 4 Hampers; B demand is 8. If snapshot stock is 3, show shortage 5 and require explicit employee acknowledgement; the employee may still confirm the count of 4 unchanged. The committed record must retain the shortage evidence for cross-device visibility.
+
+### 13.2 Employee resolution and state behavior
+
+- Recalculate on Hamper count, line quantity, composition and relevant stock snapshot changes.
+- Show per-Hamper quantity, Hamper count, total required, available snapshot quantity and shortage together.
+- Let the employee reduce Hamper count, adjust permitted line quantities, replace/remove the product or refresh the source; alternatively, explicitly acknowledge the shortage and continue with the selected demand for later replenishment handling. Never silently change the count/composition.
+- Unknown, malformed or stale stock is an availability exception requiring explicit acknowledgement; it must never be treated as available. Ambiguous product identity and invalid composition remain blockers.
+- Keep the Review view, scroll/focus and Working State intact while values update; use localized motion/feedback rather than a full-page transition.
+- A stock pass is snapshot feasibility only. It does not reserve/decrement inventory or guarantee live stock.
+- Existing committed lines with confirmed collection are not re-collected merely due to a later zero-stock snapshot; edit-mode checks follow the unchanged-versus-new/changed line contract. Collection confirmation is distinct from adding planned demand.
+
+The detailed calculation and cross-configuration aggregation contract is in PCR-01 §13 and the employee-facing Review contract in HAMPER_COMPOSITION_REVIEW_CONTRACT.md §13.
+
+
+## Owner correction — unified Customer-first Hamper Context with optional Customer identity (2026-12-25)
+
+This decision supersedes every conflicting 2026-12-25 statement that Customer is excluded, deferred, future-only, or not part of the current Hamper workflow. It also supersedes any interpretation that Display and Customer are two separate creation workflows.
+
+**Binding business interpretation**
+
+1. There is one Hamper workflow and one Context aggregate. Customer is the primary/generalized business model, but Customer identification is optional at Review; it is not a separate workflow selector or a prerequisite for composing a Hamper.
+2. The employee always composes Hamper(s) in the same workspace. At Review, the system derives the presentation and association from the Customer information actually supplied/selected:
+   - **No Customer identified:** Customer fields remain empty/null. The Context is a valid anonymous/display-style Hamper record. The normal case is one Hamper configuration; do not create a fake Customer or require Customer data.
+   - **Customer identified:** associate the Context with that Customer. The Customer Context can contain multiple Hamper configurations, because one Customer may pick multiple baskets. Present and manage the result in the Customer context.
+3. The two cases are one data model, not two capabilities, caches, workflows, commit paths or Picked List systems. Use one Context → zero-or-one Customer association → one-or-more Hamper configurations → Product Lines. Customer association is nullable; the Context and Hamper identity remain valid without it.
+4. The generalized model must support the more expressive Customer case (one Customer Context with multiple Hampers) without making the common anonymous/display case cumbersome. A no-Customer Context normally contains one Hamper, but this is a UI/business default, not a schema cardinality restriction.
+5. Review must not ask the employee to choose “Display” versus “Customer”. It determines the case from the resolved Customer state. If all Customer-identifying fields are empty and no existing Customer is selected, treat it as no Customer. If Customer details are partially entered or ambiguous, do not silently create/match a Customer or misclassify the data; show a clear completion/resolve path and preserve the composition.
+6. Do not invent mandatory Customer fields. If prior Customer-associated records exist in the committed Picked List, audit those records and the previously selected phone-primary matching rule before defining normalization/duplicate resolution. Do not assume an external Customer master/feed: new Customer details originate from employee-entered consultation information at final Review. Define privacy, visibility, retention and persistence only for fields actually collected. An empty Customer is not a Customer record.
+7. Both cases use the same explicit Context Save, revision, local Working State/Edit Working State, shared Picked Hamper List, concurrency, Customer detach/delete and authoritative read-back contracts. Customer association and its authorized fields are included in the same atomic Context aggregate when present.
+8. No Customer-specific second cache is required. Keep one Hamper feature cache boundary and the shared committed Picked List replica. Customer association and Customer presentation are projections/relationships within the unified model, not a separate writable cache or workflow.
+9. Ready-made Kit remains separate and deferred. Single internal store remains the current deployment scope. Existing stock acknowledgement, price interpretation and employee/Owner permissions remain unchanged.
+
+**Required specification reconciliation**
+
+- Reopen Customer as an in-scope optional association and Review branch, not a deferred feature.
+- Restore Customer data audit and privacy/security decisions as required specification gates only for the fields actually collected/persisted. Do not block anonymous Hamper composition on Customer fields.
+- Define how the Picked List presents anonymous single-Hamper Contexts versus Customer-associated multi-Hamper Contexts without splitting the underlying aggregate.
+- Reconcile Customer matching/selection, Context creation/continuation and the existing phone-primary decision against actual DEV data before finalizing field requirements.
+- Update ED, PCR-01, RD-04 and SPEC-05 consistently. Do not initialize runtime or change schemas until the complete corrected specification and plan are approved.
+
+This is a binding correction to the business model, not implementation authorization.

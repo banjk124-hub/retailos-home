@@ -1,3 +1,7 @@
+> **Binding scope correction — 2026-12-25 (superseded by the unified Customer-first correction in §14):** Current delivery is one internal store and one custom Hamper workflow with optional Customer association resolved at Review. Customer is not a separate workflow/cache. Customer field, matching and privacy requirements remain specification gates; anonymous composition must remain valid. Employee authentication and operation authorization remain. HMP-SPEC-05 is the current integrated implementation plan.
+
+> **Current roadmap authority — 2026-12-25:** Earlier roadmap tables and stage descriptions are historical where they retain Display/Customer as peer workflows, Customer audits/PII, branch/site authorization, or old price/stock blockers. The current scope and delivery status are in §13 and HMP-SPEC-05.
+
 # Hamper Kit — Rebuild Roadmap
 
 **Authority:** Hamper domain delivery sequence. Whole-app sequencing remains in [RetailOS Roadmap](../../ai-context/ROADMAP.md).  
@@ -9,11 +13,11 @@
 | Phase | Status | Evidence / interpretation |
 |---|---|---|
 | HMP-RD-00 — Clean-slate reset and entry shell | Complete for stated scope | PR #371 retired legacy source/schema in DEV; PR #372 reconciled handoff; PR #375 restored only the static Hamper Kit entry Spotlight and merged. No inner workflow exists. |
-| HMP-RD-01 — Business model reframe | Capability model closed; selected inherited details remain open | Three peer capabilities and picked-list output are owner-confirmed. Customer fields, Gift Set controls and other inherited details remain explicitly subject to owner validation in RD-04. |
-| HMP-RD-02 — ED Experience Architecture | Documented proposal | [Feature Experience Record](../../experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md). Business structure is confirmed; visual direction, exact composition and runtime choreography require prototype/acceptance. |
-| HMP-RD-03 — PCR-01 Data Architecture | Documented proposal | [Data Architecture](./PCR01_DATA_ARCHITECTURE.md). No Hamper cache, schema, RPC or sync implementation is claimed. |
-| HMP-RD-04 — Integrated architecture gate | Architecture closed with explicit slice-specific blockers | See [gate decision record](./HMP-RD-04-ARCHITECTURE-GATE.md). VS-00 and safe non-monetary Display discovery may proceed; price-dependent commit, Customer PII persistence and Supabase writes remain blocked. |
-| HMP-RD-05 — Foundation and vertical-slice delivery | Active — VS-00 closed; VS-01A next | VS-00 landing/workspace closed after PR #377/#379 merge, owner visual acceptance and post-merge CI #4201. Capability workflows remain unimplemented. Next: VS-01A Display non-monetary discovery/composition foundation, subject to RD-04 and PCR-01 source audit. Price-dependent commit, Customer PII persistence and Supabase writes remain blocked. |
+| HMP-RD-01 — Business model reframe | Unified single-workflow model confirmed | One optional-Customer Context model, multi-configuration aggregate, Review-time routing, Picked List hierarchy, detach/delete and budget inheritance/override are owner-confirmed. |
+| HMP-RD-02 — ED Experience Architecture | ED contract aligned; detailed Runtime slices remain to implement | [Feature Experience Record](../../experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md) defines progressive Picked List hierarchy, separate Gỡ/Xóa actions, save batching, conflict and session-resume behavior. |
+| HMP-RD-03 — PCR-01 Data Architecture | Logical contract aligned; physical implementation gates remain | [Data Architecture](./PCR01_DATA_ARCHITECTURE.md) defines local/committed state separation, final-state event sync, no-polling recovery, revision conflict and delete safety. |
+| HMP-RD-04 — Integrated architecture gate | Business/experience decisions closed; technical gates remain | See [gate decision record](./HMP-RD-04-ARCHITECTURE-GATE.md). Remaining gates are server authorization, actual DEV data/source audit, provider/capacity choice, atomic writes, cursor retention and recovery tests. |
+| HMP-RD-05 — Foundation and vertical-slice delivery | Ready to begin after documentation merge and main audit | Preserve existing Hamper workspace foundations. Reconcile source, domain, Working Session, Review, authoritative write and Picked List Runtime in coordinated ED/PCR-01 slices. |
 | HMP-RD-06 — Whole-product ED and integrated acceptance | Not started | Final audit after all required journeys are end-to-end; includes physical-device, offline/recovery and cross-device evidence. |
 
 The old RD-05 VS-01/VS-02 sequence, Draft Library scope and implementation phase numbers are superseded by the clean-slate reset. Historical PRs remain evidence, not current implementation instructions. Do not continue old branches or restore old code/stores/RPCs.
@@ -28,7 +32,7 @@ The list below records the initial discovery questions that shaped RD-04. Their 
 4. Trace the applied price and promotion source; define currency, precision, rounding and price-drift rules.
 5. Confirm the upstream owner/feed/schema/version for ready-made kits. This may remain a blocked future slice while Display/Customer work proceeds if the feed is not available.
 6. Decide ambiguous product identity and unknown/insufficient stock behavior.
-7. Confirm committed Hamper edit/revision/archive policy; defer those actions if not needed for first release.
+7. Confirm committed Hamper edit/revision plus Customer detach/delete semantics; Option B edit and Gỡ/Xóa behavior are owner-confirmed.
 8. Reconcile branch/site scope, employee authorization and customer PII visibility with the current AUTH contract.
 9. Confirm whether ready-made kits can be copied into a Customer or Display Hamper; default is no cross-flow action.
 10. Review ED prototype direction, per-element choreography, platform composition and accessibility.
@@ -61,7 +65,7 @@ RD-04 may close with a clearly isolated ready-made feed dependency deferred, pro
 
 - Customer planning context with only approved fields.
 - Product/Gift Set composition and planned-versus-actual/budget-versus-actual semantics.
-- Separate Customer feature cache and transient Working State.
+- One shared Hamper feature cache and one committed Picked List projection; Customer is an optional relationship within Context.
 - Explicit commit and authoritative committed record.
 - Picked-list integration and cross-device reconciliation.
 - Acceptance includes customer privacy, employee/account isolation, offline recovery, price validity and revision safety.
@@ -74,11 +78,11 @@ RD-04 may close with a clearly isolated ready-made feed dependency deferred, pro
 - Present supplied kit list/detail truthfully.
 - Do not include catalog entries in the picked list or enable copy-to-customer/display until that business action is confirmed.
 
-### HMP-VS-04 — Committed Hamper management (conditional)
+### HMP-VS-04 — Committed Hamper management (re-scoped)
 
-- Detail, edit/revision, archive/restore, print/export or other adjacent operations only when confirmed by business discovery.
-- Each action receives its own ED/PCR-01, authorization, revision, lifecycle and acceptance contract.
-- Do not create a generic management surface that assumes every candidate capability is required.
+- Direct edit/revision of an existing Picked Hamper is Owner-confirmed Option B and its logical data contract is specified in PCR-01 §12.
+- The employee edits a separate local Edit Working State; Picked List remains the read-only committed projection; only explicit Save creates a new authoritative revision.
+- Runtime begins after documentation merge, green exact-head CI and merged-main re-audit. Customer detach/delete is owner-confirmed; server-side permission, atomicity and recovery remain technical gates. Print/export and other adjacent operations remain separately gated.
 
 ## 4. Cross-cutting implementation requirements
 
@@ -115,14 +119,7 @@ A merged PR or green CI alone never means the feature is complete.
 
 ## 7. HMP-RD-04 — current gate disposition (2026-12-17)
 
-The detailed decision authority is [HMP-RD-04 Architecture Gate](./HMP-RD-04-ARCHITECTURE-GATE.md). It supersedes the earlier generic checklist in §2 where a decision is now explicitly closed, deferred or blocked.
-
-**Gate outcome: architecture shape closed; implementation authorization is slice-specific.**
-
-- **Closed:** peer capability boundaries, picked-list inclusion, Seasonal source contract, four cache boundaries, row identity/ambiguity, informational-only stock, transient Working State as a non-business entity, idempotent atomic commit contract, first-release immutable committed records, no ready-made cross-use, and per-View technology selection.
-- **Deferred:** ready-made upstream feed to VS-03; edit/archive/restore and correction lifecycle to a separately approved management scope.
-- **Blocked:** price-dependent totals/commit pending a validated applied-price/promotion/rounding contract; Customer PII persistence and Customer schema pending field/privacy/retention approval; all Supabase writes pending trusted site scope and server-side feature authorization.
-- **Can proceed:** VS-00 landing/navigation and truthful picked-list shell; Display catalog discovery and non-monetary composition exploration using exact Seasonal row identity. This does not authorize a priced or committed Hamper.
+Historical gate snapshot from 2026-12-17; superseded by the current owner decisions in §13–14 and HMP-SPEC-05. Do not use its old Display/Customer split, archive/delete deferral, zero-stock Add gate, Customer-out-of-scope rule or branch/site prerequisite as current implementation requirements. Current Runtime work proceeds after this documentation PR merges, exact-head CI is green and merged `main` is re-audited. Remote persistence remains gated by verified server authorization, atomicity, idempotency, recovery and whole-RetailOS provider/capacity decisions.
 
 PR #376 merged into DEV main at `ab843fd9c7a22b5ec5df8394ddda494179669ca6`. Post-merge CI run `49998458861` completed SUCCESS on merge commit `ab843fd9c7a22b5ec5df8394ddda494179669ca6`. A green CI verifies only the checks actually run and does not close owner/security dependencies or imply runtime implementation.
 
@@ -152,7 +149,7 @@ HMP-VS-00 is **closed for its defined landing/workspace scope**. See the closure
 - Owner visual acceptance: confirmed. No new Journey/Shell owner, business workflow, Hamper cache, DB schema/RPC/RLS, Realtime or Production work was part of this slice.
 - Physical iOS/Android, Tablet, screen-reader and full WCAG checks remain explicitly unclaimed and carry into RD-06/platform acceptance.
 
-### Next: HMP-VS-01A — Display non-monetary discovery/composition foundation
+### Next: unified Hamper Runtime on verified merged main
 
 1. Audit the current Seasonal normalized product projection, exact row identity, provenance, freshness/LKG and existing Shared Cache consumer lifecycle. Do not add a second product-data source.
 2. Reconcile the audit against [RD-04](./HMP-RD-04-ARCHITECTURE-GATE.md) and [PCR-01 Data Architecture](./PCR01_DATA_ARCHITECTURE.md); record any changed source contract as a gate change, not an assumption.
@@ -160,7 +157,7 @@ HMP-VS-00 is **closed for its defined landing/workspace scope**. See the closure
 4. Keep this first slice non-monetary: no price totals, price-dependent validation, commit, stock reservation or POS integration until the applied-price/promotion/rounding contract is verified.
 5. Run exact-head CI and DEV runtime acceptance before advancing to a commit-capable Display slice.
 
-Customer PII persistence/commit remains blocked pending privacy/retention and trusted site authorization decisions. Ready-made remains deferred to VS-03 until its upstream feed is available.
+Customer association is part of the current unified workflow and is entered at Review. Customer persistence/matching and remote writes require source/privacy/authorization/provider audit. Ready-made remains deferred to VS-03 until its upstream feed is available.
 
 
 ## 9. Owner-directed roadmap correction — 2026-12-18
@@ -170,8 +167,8 @@ This section supersedes conflicting older sequencing and blockers above. See [Ow
 1. Documentation reconciliation across business, data, ED and roadmap contracts.
 2. VS-01 Display: discover workflow, then design/prototype each View, flow and state independently through ED + PCR-01. No runtime UI until prototype and specifications are accepted.
 3. VS-01 technical prerequisites: implement only justified source-derived projection/background capabilities and price-parser fixtures ahead of UI. Seasonal remains the source; Hamper owns interpretation of GIÁ BÁN HIỂN THỊ. Reconcile every relevant field on snapshot updates, incrementally for 7k→30k rows.
-4. VS-02 Customer: begin after Display foundations are stable; conduct independent discovery, privacy/PII review, ED/PCR-01 specification and interactive prototype before runtime UI.
-5. Shared committed lifecycle: one authoritative database contract and one Realtime invalidation mechanism for both capabilities; revision edits, archive/restore (3 days), trusted purge, cursor/snapshot recovery and offline reconciliation.
+4. Customer association is resolved at final Review inside the same Hamper workflow; no separate Customer workflow, cache or commit path.
+5. Shared committed lifecycle: one authoritative database contract and one Realtime invalidation mechanism for both capabilities; revision edits, Customer detach/delete, final-state event coalescing, cursor/snapshot recovery and offline reconciliation.
 6. Ready-made remains deferred and is not a VS-01/VS-02 dependency.
 
 Old immutable-record, non-monetary-only VS-01, ETL price-audit and unknown-retention statements are no longer current decisions.
@@ -189,9 +186,9 @@ The former shorthand “non-monetary discovery/composition” is superseded. Dis
 | ED journey, opportunities and problem statements | Documented in VS-01A | Owner acceptance |
 | Exact View architecture, motion choreography and interactive prototype | Not started | VS-01B → VS-01D |
 | Detailed data/state/test contracts | Partially specified | VS-01E |
-| Runtime implementation | Not authorized | After prototype + ED + PCR-01 acceptance |
+| Runtime implementation | Ready after docs merge and main audit | Begin from verified merged main; every slice must satisfy ED + PCR-01 and technical gates |
 
-VS-01A is ready for owner review, not formally closed until accepted. After acceptance, VS-01B begins with product discovery and selection as the first journey slice. No runtime UI or Supabase write implementation is authorized by this discovery document.
+Historical status; VS-01A was subsequently accepted. Current delivery follows the unified Hamper Runtime sequence in HMP-SPEC-05/06 after exact-head CI, documentation merge and merged-main re-audit.
 
 ## VS-01B progress — Product Discovery exploration
 
@@ -200,12 +197,12 @@ VS-01A is ready for owner review, not formally closed until accepted. After acce
 - The exploration compares three materially different discovery models and audits the existing scanner engine versus Home-specific presentation.
 - Preliminary recommendation: prototype Search-led Catalog first, compare against a Persistent Workbench Desktop variant, and design scanner as a Seasonal-owned presentation over the existing scanner engine.
 - Owner direction is pending. The next artifact is a focused interaction prototype for Search Results → Bottom Sheet → Add, followed by scan convergence.
-- No runtime UI, dependency, scanner engine or data architecture change is authorized.
+- This was the scope of the historical exploration PR, not the current Runtime authorization. Current Runtime starts only after the documentation merge and merged-main audit.
 
 
 ## VS-01B direction update — Hybrid Experience
 
-VS-01B includes both Seasonal-origin Hamper and Self-selected Hamper as first-class entry contexts. Seasonal-origin preserves HamperKit-style entry continuity and Seasonal art/background; Self-selected uses the same opening principle where appropriate but owns a distinct art direction, background and interior layout. Search-led and Workbench patterns remain candidates to combine responsively; do not preassign one to Mobile and the other to Desktop. The owner delegated detailed design and evaluation. ED and PCR-01 jointly shape each prototype. Next: VS-01B-02 inspectable prototype across both entry contexts and realistic responsive ranges. No runtime change is authorized.
+Superseded historical exploration direction: the current business model is one Hamper tự chọn workflow inside the Hamper Kit. Do not create Seasonal-origin and Self-selected as separate business entry contexts, workspaces, caches or commit paths. Preserve the existing Seasonal entry continuity and evolve the current workspace using the unified ED/PCR-01 contract. Search-led and Workbench remain responsive design patterns, not separate workflows or fixed Mobile/Desktop assignments.
 
 
 
@@ -244,3 +241,204 @@ PR #396 implements the next Detail presentation slice:
 - obsolete warning-panel styling and stale selector cleanup.
 
 Exact-head CI #4501 passed on `6e5cd84ec59f0fa1c9ea4bf2e60adabdd15501d5`. This is automated Chromium evidence only. Physical iOS Safari/Android Chrome, assistive technology, complete keyboard/focus and owner visual acceptance remain open. Merge to DEV does not mean VS-01B-02 is complete or authorize Production.
+
+
+## 11. Unified Hamper workflow roadmap — owner decision 2026-12-24
+
+**Binding correction:** The former HMP-VS-01 Display and HMP-VS-02 Customer end-to-end tracks are superseded as separate workflows. They must not be implemented as two capability branches. The merged PR #425 foundation is the current technical baseline; the next work is specification, not runtime implementation.
+
+| Stage | Goal | Status at 2026-12-24 | Exit gate |
+|---|---|---|---|
+| HMP-SPEC-01 — Unified business workflow | One workflow, optional customer identity, one/many Hampers, calculations, resume and display-to-customer conversion | **In progress — 7 owner decisions confirmed; 2 remain open pending data audits** | Audit existing Customer data and actual operational quantities/amounts; cross-check inherited rules and obtain owner acceptance of §12 contract |
+| HMP-SPEC-02 — ED / View architecture | Define Review, optional customer information, Hamper configuration, context summary, confirmation and Picked List presentation | **Not started** | Per-View ED contracts and accepted interactive prototype |
+| HMP-SPEC-03 — PCR-01 data/cache architecture | Define Working Context, Customer reference, Hamper/Line, committed cache, revisions, events and offline recovery | **Not started** | Approved logical model, cache/reconciliation/event/conflict contracts |
+| HMP-SPEC-04 — Commit/security contract | One atomic, idempotent Save/Commit with authorization, PII and concurrency policy | **Not started — gated** | Approved payload, trusted scope, permissions, RLS/RPC/API, retry and conflict contract |
+| HMP-SPEC-05 — Integrated implementation plan | Dependency-ordered slices, tests, CI/device acceptance and rollback | **Not started** | Owner-approved implementation plan |
+| Runtime implementation | Implement accepted slices only | **Blocked pending HMP-SPEC-01…05 approval** | Separate explicit implementation authorization |
+
+### Superseded roadmap interpretation
+
+- Do not create a separate Customer workflow/projection/Working State merely because older roadmap sections name HMP-VS-02.
+- Do not create a separate Display workflow/model merely because the runtime retains `Display*` internal identifiers.
+- Keep Hamper Kit có sẵn deferred until its upstream feed contract is available; it is not part of this unified custom-pick workflow.
+- Existing PR #425 implementation remains the local-first foundation; it does not implement business Commit, Picked List persistence or Realtime.
+
+
+### HMP-SPEC-01 owner decision update — 2026-12-25
+
+Historical decision block from the earlier Display-to-Customer conversion model. It is superseded by the unified optional-Customer Context workflow: there is no Display-to-Customer conversion. Customer is selected at final Review, and Customer deletion follows the current cascade rule in HMP-SPEC-06. Do not implement the older conversion sequence or its separate Customer workflow.
+
+## HMP-SPEC-01 decision update — committed Hamper editing (2026-12-25)
+
+Owner confirmed direct editing (Option B) for a Hamper already in Picked Hamper List, with a strict local-cache boundary: edit locally; update the authoritative committed record only on explicit Save.
+
+The target flow is: open latest committed revision → edit local working copy → receive change notification if another employee commits → fetch latest affected Context → reconcile local intent with latest committed data → employee resolves true conflicts → final expected-revision check → explicit Save. Realtime is notification/invalidation only. Non-conflicting changes may be reconciled automatically; overlapping or structurally incompatible changes require employee review. Totals are recalculated from the reconciled composition.
+
+HMP-SPEC-03/04 define field/line merge scopes, revision enforcement, final-state event coalescing, offline recovery, cache representation, authorization and uncertain-save handling. Runtime starts after documentation merge, exact-head CI green and merged-main re-audit; remote persistence remains gated by authorization/provider decisions.
+
+## HMP-SPEC-03/04 continuation — committed edit safety contract (2026-12-25)
+
+The owner-confirmed Option B edit path changes the earlier immutable-first-release assumption. The next specification work is split by authority:
+
+### HMP-SPEC-03 — PCR-01 data/cache and reconciliation
+- Separate authoritative committed Context, read-only Picked List replica and local Edit Working State.
+- Define base/local/remote three-way reconciliation, stable IDs, scalar/line/structural conflict rules and derived-total recomputation.
+- Define monotonic Context revision, scoped cache update, durable change position, duplicate/out-of-order handling, cursor-gap repair, startup/foreground/reconnect recovery and tombstone safety.
+- Define local offline editing versus online-only authoritative Save, multi-tab stale-editor behavior and account-switch isolation.
+
+### HMP-SPEC-04 — Commit/security
+- Define atomic expected-revision enforcement, idempotency bound to frozen payload, parent/child all-or-nothing commit and authoritative read-back.
+- Define minimal post-commit event publication after transaction success with durable recovery (outbox or equivalent), trusted site/employee scope and PII authorization.
+- Define Customer aggregate deletion, audit/retention/tombstone, stale-editor rejection and uncertain Save outcome recovery.
+- Do not pick physical SQL/IndexedDB/RPC/event object names until the existing AUTH and deployed DEV data contracts have been audited.
+
+### HMP-SPEC-05 — integrated plan
+After HMP-SPEC-03/04 and owner/business/privacy blockers are closed, produce dependency-ordered implementation slices with files/systems affected, test fixtures, concurrency/failure tests, CI/device gates, rollback and explicit exclusions. Runtime/backend work remains unauthorized until owner approval of the complete specification and plan.
+
+
+## 12. HMP-SPEC-05 — integrated implementation plan (owner correction 2026-12-25)
+
+**Current scope:** one internal store, one employee Hamper workflow, no Customer capability in this release. Customer is deferred as a possible later extension. No branch/site partitioning is required. This section supersedes earlier SPEC table entries and VS-01/VS-02 sequencing wherever they imply Customer is current scope.
+
+### 12.1 SPEC status and dependency correction
+
+| Specification | Current target | Exit condition |
+|---|---|---|
+| SPEC-01 Business | One-store Hamper Context; multiple configurations; per-Hamper count; aggregate stock feasibility; price/quantity math | Business contract and source/edge-case audit accepted |
+| SPEC-02 ED/UI | Discovery → composition → Review → quantity validation → explicit confirmation → Picked List; Desktop/Mobile behavior | Each View/state contract and interactive prototype accepted |
+| SPEC-03 PCR-01 | Source identity, cache, Working State, committed replica, edit reconciliation, stock snapshot provenance and demand calculation | Logical data/cache contract and failure/recovery matrix accepted |
+| SPEC-04 Commit/security | Authenticated employee, single-store authorization, atomic revision/idempotency/save, no branch scope | Trusted employee/role contract and commit security/failure contract accepted |
+| SPEC-05 Integrated plan | Dependency-ordered implementation slices, tests, CI/device acceptance, rollback and evidence | Owner approval of complete plan |
+| Runtime | Implement approved slices only | Separate explicit implementation authorization |
+
+Customer-data audit, Customer PII, Customer deletion and Customer-specific UI/cache are removed from current dependencies. Branch/site authorization and branch selectors are removed from current scope. Employee authentication/operation authorization remain.
+
+### 12.2 Implementation sequence
+
+1. **S0 — Contract and source audit:** verify current DEV Seasonal product projection, stock field semantics, snapshot freshness/LKG, stable product identity, current employee auth/role source and existing UI entry points. Do not invent stock freshness thresholds or trusted role claims.
+2. **S1 — Pure calculation/domain layer:** implement and unit-test per-Hamper totals, extended totals, Context totals, aggregate demand by stable product identity, shortage calculation, unknown/stale stock handling and no-double-multiplication invariants. No UI or persistence change in this slice.
+3. **S2 — Review UX:** add per-configuration Hamper count, total demand, availability status and line-level shortage explanation. Desktop/Mobile may differ in layout, not business result. Keep local state/cache behavior; no backend write.
+4. **S3 — Confirmation gate:** re-evaluate against the latest available valid snapshot immediately before explicit confirmation. Require explicit acknowledgement for insufficient/unknown stock; block only invalid identity/composition and other hard data-integrity failures. Preserve employee composition. No reserve/decrement.
+5. **S4 — Local persistence and recovery:** align Working State and source snapshot provenance; verify refresh, interrupted work, cache failure and stale source handling. Avoid schema changes until current IndexedDB is audited and the design is approved.
+6. **S5 — Authoritative committed lifecycle:** only after SPEC-03/04 approval, implement atomic idempotent create/update, expected revision, authoritative read-back, Picked List projection and minimal invalidation event.
+7. **S6 — Edit/concurrency:** implement local Edit Working State, three-way reconciliation, stale revision rejection, uncertain Save recovery and multi-employee acceptance.
+8. **S7 — Integrated acceptance:** run exact-head CI, Playwright/domain/integration tests, Desktop/Mobile visual review, physical iOS Safari/Android Chrome, offline/reconnect, two-employee concurrency and owner acceptance. Production is a separate authorization gate.
+
+### 12.3 Minimum domain test matrix
+
+- One Hamper A×1/B×2/C×3; count=1 and count=4.
+- B stock=3 with B×2 per Hamper and count=4 → required 8, shortage 5; explicit acknowledgement required, confirmation remains possible.
+- Exact stock boundary (required equals available) passes; one unit below fails.
+- Multiple configurations use same product identity: aggregate before comparing stock.
+- Same display name but different stable source identities do not merge.
+- Duplicate lines with same stable product identity aggregate once for demand; monetary line semantics remain deterministic.
+- Count decrement/increment, line quantity change, remove/replace and stock snapshot refresh recalculate without stale values.
+- Null, negative, malformed, stale or missing stock never silently passes as available.
+- Source refresh between Review and final confirmation invalidates the previous result.
+- Existing committed collected lines are not re-collected on edit; newly added/changed lines follow the collection and stock gate.
+- Unresolved price prevents a valid complete monetary total under the existing approved price contract. Stock shortage/unknown/stale requires explicit acknowledgement but does not block confirmation after acknowledgement; invalid identity/composition remains a blocker.
+- No stock reservation/decrement/POS side effect occurs.
+- Concurrent local edits and stale expected revision preserve local work and reject stale commit.
+
+### 12.4 UI/UX acceptance
+
+- Employee can identify per-Hamper composition, Hamper count, aggregate demand and shortage without mental multiplication.
+- Insufficient/unknown stock is persistent, actionable and requires explicit acknowledgement; after acknowledgement the Hamper may be confirmed, with no claim of reservation or replenishment.
+- Adjusting count updates demand, extended monetary total and availability in place.
+- Mobile shows required/available/shortage together without clipping; primary action remains reachable.
+- Desktop presents dense operational detail without duplicating totals or mixing monetary and inventory quantities.
+- Keyboard, screen reader, Reduced Motion, focus restoration and touch targets are included in acceptance.
+- No test is considered device acceptance unless exercised on the physical target device.
+
+### 12.5 Rollback and release controls
+
+- Each implementation slice is isolated behind its approved feature boundary; no speculative migration or destructive cleanup.
+- Pure calculation changes can be reverted independently from UI changes.
+- Local schema migration, if later approved, must be versioned, idempotent, preserve recoverable Working State and have a tested rollback/recovery path.
+- Remote commit changes require backward-compatible payload/version handling, idempotency and server-side revision enforcement; do not roll back by deleting committed business data.
+- Do not deploy or modify Production. Do not merge the specification PR or start runtime work until the complete plan and specification receive explicit owner approval.
+
+
+> **Owner correction — stock exception policy:** Stock shortage is not a hard confirmation gate. SPEC-05 must persist the acknowledged shortage against the committed revision and expose it in Picked Hamper List across devices. Unknown stock requires an explicit acknowledgement and must never be represented as available. Ambiguous product identity/invalid composition remains a hard blocker. Acknowledgement is not a purchase order or stock reservation.
+
+## 13. Current specification and delivery status — 2026-12-25
+
+**Current scope:** one internal store, one custom Hamper workflow, no Customer capability and no branch/site partition. The existing Display workspace is the runtime foundation. Ready-made remains deferred pending its upstream feed.
+
+| Workstream | Status | Next gate |
+|---|---|---|
+| SPEC-01 business | Core current-release scope, Context/Hamper quantity and stock acknowledgement rules owner-confirmed | Resolve remaining business details only where genuinely unspecified, including Archive aggregate target |
+| SPEC-02 ED/View | Existing workspace and View specifications provide the presentation foundation | Complete integrated Review/confirmation/Picked List states and acceptance |
+| SPEC-03 PCR-01 | Single custom Hamper cache, employee Working State, committed Context replica and reconciliation contract documented | Finish source/cache compatibility and implementation-level failure matrix |
+| SPEC-04 security/commit | Context-level Save, permissions, idempotency, revision and multi-employee behavior documented | Verify DEV AUTH, server-side permission enforcement, atomic write/read-back and event recovery |
+| SPEC-05 plan | Drafted on PR #426 | Owner review/approval after all specification and source audits |
+| Runtime/backend | Not started; next step owner-approved after this documentation PR merges and merged-main audit passes | Remote persistence/schema/provider and Production remain separately gated |
+
+**Known current behavior gap:** runtime Add still blocks zero/negative stock, while the approved target allows planned-demand selection and moves acknowledgement to Review. Verify on merged `main`; implement as part of the approved DEV Runtime sequence after the source/migration/test audit.
+
+**Current authorization:** after exact-head CI passes and this documentation PR merges, re-audit merged DEV `main`, source, active migrations and tests, then begin DEV Runtime on that verified `main`. Remote persistence/schema/provider/Worker changes remain gated by source-backed security, atomicity, recovery and whole-RetailOS capacity decisions. Production remains excluded.
+
+
+## Owner correction — unified Customer-first Hamper Context with optional Customer identity (2026-12-25)
+
+This decision supersedes every conflicting 2026-12-25 statement that Customer is excluded, deferred, future-only, or not part of the current Hamper workflow. It also supersedes any interpretation that Display and Customer are two separate creation workflows.
+
+**Binding business interpretation**
+
+1. There is one Hamper workflow and one Context aggregate. Customer is the primary/generalized business model, but Customer identification is optional at Review; it is not a separate workflow selector or a prerequisite for composing a Hamper.
+2. The employee always composes Hamper(s) in the same workspace. At Review, the system derives the presentation and association from the Customer information actually supplied/selected:
+   - **No Customer identified:** Customer fields remain empty/null. The Context is a valid anonymous/display-style Hamper record. The normal case is one Hamper configuration; do not create a fake Customer or require Customer data.
+   - **Customer identified:** associate the Context with that Customer. The Customer Context can contain multiple Hamper configurations, because one Customer may pick multiple baskets. Present and manage the result in the Customer context.
+3. The two cases are one data model, not two capabilities, caches, workflows, commit paths or Picked List systems. Use one Context → zero-or-one Customer association → one-or-more Hamper configurations → Product Lines. Customer association is nullable; the Context and Hamper identity remain valid without it.
+4. The generalized model must support the more expressive Customer case (one Customer Context with multiple Hampers) without making the common anonymous/display case cumbersome. A no-Customer Context normally contains one Hamper, but this is a UI/business default, not a schema cardinality restriction.
+5. Review must not ask the employee to choose “Display” versus “Customer”. It determines the case from the resolved Customer state. If all Customer-identifying fields are empty and no existing Customer is selected, treat it as no Customer. If Customer details are partially entered or ambiguous, do not silently create/match a Customer or misclassify the data; show a clear completion/resolve path and preserve the composition.
+6. Do not invent mandatory Customer fields. If prior Customer-associated records exist in the committed Picked List, audit those records and the previously selected phone-primary matching rule before defining normalization/duplicate resolution. Do not assume an external Customer master/feed: new Customer details originate from employee-entered consultation information at final Review. Define privacy, visibility, retention and persistence only for fields actually collected. An empty Customer is not a Customer record.
+7. Both cases use the same explicit Context Save, revision, local Working State/Edit Working State, shared Picked Hamper List, concurrency, detach/delete and authoritative read-back contracts. Customer association and its authorized fields are included in the same atomic Context aggregate when present.
+8. No Customer-specific second cache is required. Keep one Hamper feature cache boundary and the shared committed Picked List replica. Customer association and Customer presentation are projections/relationships within the unified model, not a separate writable cache or workflow.
+9. Ready-made Kit remains separate and deferred. Single internal store remains the current deployment scope. Existing stock acknowledgement, price interpretation and employee/Owner permissions remain unchanged.
+
+**Required specification reconciliation**
+
+- Reopen Customer as an in-scope optional association and Review branch, not a deferred feature.
+- Restore Customer data audit and privacy/security decisions as required specification gates only for the fields actually collected/persisted. Do not block anonymous Hamper composition on Customer fields.
+- Define how the Picked List presents anonymous single-Hamper Contexts versus Customer-associated multi-Hamper Contexts without splitting the underlying aggregate.
+- Reconcile Customer matching/selection, Context creation/continuation and the existing phone-primary decision against actual DEV data before finalizing field requirements.
+- Update ED, PCR-01, RD-04 and SPEC-05 consistently. Do not initialize runtime or change schemas until the complete corrected specification and plan are approved.
+
+This is a binding correction to the business model, not implementation authorization.
+
+
+## Context lifecycle and runtime alignment — next specification gate
+
+[HMP-SPEC-06](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md) defines the Local Working Context versus Committed Context boundary, Customer-preserving Review routing, confirmed supplement eligibility, atomic append/revision semantics and final-state synchronization and the source-backed runtime gap assessment. Owner-confirmed business behavior is now recorded in SPEC-06. The documentation PR must be merged after exact-head CI passes, then merged main must be re-audited before DEV Runtime implementation. Remote persistence still requires the technical authorization/provider gates in SPEC-06.
+
+
+## Roadmap decision closure — supplement semantics confirmed (2026-12-25)
+
+**Decision status: CONFIRMED by the owner.** When an employee explicitly chooses to supplement an eligible existing Context, the incoming composition is appended as one or more new Hamper configurations within that Context.
+
+Binding invariants:
+1. Every existing committed Hamper configuration and its Product Lines remain unchanged by the supplement operation.
+2. The incoming composition becomes a distinct new configuration (or distinct configurations where the working composition explicitly contains more than one), with its own stable identity, physical Hamper count and Product Lines.
+3. Do not merge incoming Product Lines into an existing configuration, overwrite an existing configuration, or reinterpret a supplement as an edit.
+4. The operation is an explicit Save against the whole Context aggregate, with authoritative eligibility and Customer checks, expected-revision/CAS, atomic persistence, idempotency and verified read-back.
+5. A stale revision, changed lifecycle state, failed eligibility read or unknown Save outcome preserves the exact local composition and requires reconciliation; never redirect or retry as a second logical append.
+6. Editing an existing committed configuration remains a separate Option B local Edit Working State + explicit Save flow. Any three-way merge used to reconcile concurrent edits is not supplement semantics and must not be reused to merge a new composition into an existing configuration.
+
+This decision resolves the supplement semantics gate in HMP-SPEC-06. It does not approve implementation, schema, provider, authorization, archive-target or deployment choices. Those remain governed by the full specification and owner approval gate.
+
+
+## Runtime roadmap correction — owner-confirmed behavior (2026-12-25)
+
+The previous Archive/Restore proposal is superseded by explicit Gỡ/Xóa semantics. The Picked List hierarchy, micro-edit batching, immediate top-level operations, latest-state conflict reconciliation and final-state synchronization are binding requirements.
+
+Next execution sequence:
+1. Finish cross-document alignment of Business Model, Review contract, PCR-01, ED, RD-04, SPEC-05, SPEC-06, Owner Decisions, DATA_MAP and status.
+2. Run CI on the exact updated PR head; merge only when required checks are green.
+3. Re-audit the exact merged main source and active migrations before Runtime work.
+4. Implement domain/state and local recovery contracts first, preserving current workspace foundations where valid.
+5. Implement authoritative transaction/security and provider allocation only after the whole-RetailOS Cloudflare/Supabase capacity and ownership review.
+6. Implement Picked List projection, final-state invalidation, scoped reconciliation, cursor recovery and concurrent edit resolution.
+7. Validate with automated failure/concurrency/offline tests and physical iOS/Android acceptance.
+
+Each Runtime slice must be planned and reviewed jointly through business rules, PCR-01 data/cache behavior and ED experience/state behavior. Runtime must not be built as isolated UI followed by data retrofit. Production and paid-tier dependencies remain excluded.

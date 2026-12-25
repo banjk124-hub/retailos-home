@@ -41,7 +41,7 @@ VS-01A remains authoritative for product discovery, source fields, applied-price
 - Basket total is `Σ(applied unit price × quantity)`; no fee is added.
 - Ordinary numeric program price: show **Giá chương trình**, strike through valid regular price and show discount only when both values are valid comparable unit prices.
 - Special/non-unit offer: apply only the safe regular unit price and show the source condition as a note. Do not invent unit economics, discount percentage or gift value.
-- Stock zero blocks a new add. Product detail may still explain the stock/offer state; the Add action is unavailable.
+- Stock zero/negative or unknown does not by itself block Add: an employee may select the product as planned demand despite an availability exception. Keep the snapshot state visible in Product Detail/Add feedback and carry it into Review for explicit acknowledgement. Ambiguous identity or a missing/unresolvable source row still blocks selection.
 - Committed Hamper state is outside this prototype. Nothing is committed by opening, adding, resuming or reviewing.
 
 ### 2.3 Display-owned price projection
@@ -280,7 +280,7 @@ Open [VS-01B-02-prototype.html](./VS-01B-02-prototype.html) directly in a modern
 6. Close Product Detail; the compact summary returns to its normal anchor and the previous basket presentation is restored only when valid.
 7. Open Session Switcher with active work; explicitly keep, discard or stay before proceeding. Then choose a prior non-empty saved session or start a fresh empty workspace.
 8. Inspect numeric program pricing, regular fallback, standalone CLEAR, special-condition and unresolved-price examples. Unresolved price must not be silently priced or included as a complete total.
-9. Inspect a zero-stock product; it cannot be newly added.
+9. Inspect a zero-stock product; Add remains available for planned demand and displays the availability exception. Review requires acknowledgement before commit.
 
 The prototype is a behavior/visual exploration artifact, not a data or persistence test. Its sample values are illustrative and must not be used as production price fixtures.
 
@@ -455,7 +455,7 @@ Implementation comparison:
 - Zero or negative stock: **Hết hàng**, never bare 0 as employee-facing availability.
 - Null/unknown stock remains a distinct unknown state, never silently available or out of stock.
 - Use semantic color plus readable text/icon, not color alone.
-- Zero/negative blocks new Add. This is snapshot information only; it does not reserve, decrement or guarantee live stock.
+- Zero/negative/unknown is an availability exception, not an Add prohibition. Permit selection as planned demand; Review requires explicit acknowledgement before commit. Add does not imply physical collection, stock reservation, decrement or guarantee of live stock.
 - Current describeStock()/stockTone() helpers and Search/Detail rendering implement this baseline. Owner visual acceptance and device verification remain open.
 
 ### 17.5 Owner review / closure checklist
@@ -494,9 +494,9 @@ This section extends §17 and is binding for the next Display runtime implementa
 #### 18.3 Availability feedback belongs to the Add component
 
 - Do not append separate paragraphs below Add for ordinary persistent product availability states.
-- The Add component owns its semantic states: available, out of stock, identity requires resolution, and source row no longer exists.
-- State is expressed by button availability, icon, semantic surface/color and a concise persistent inline state within the Add component. It must not be a transient toast or layout-breaking system notice.
-- Stock remains snapshot-only. Zero/negative blocks Add; null remains unknown and is not treated as zero.
+- The Add component owns its semantic states: available, availability exception (zero/negative/unknown snapshot), identity requires resolution, and source row no longer exists. Availability exceptions remain selectable as planned demand; unresolved identity/source rows remain unavailable for selection.
+- State is expressed by button availability, icon, semantic surface/color and a concise persistent inline state within the Add component. Availability exception changes the label/feedback but does not disable Add; unresolved identity/source row disables Add. It must not be a transient toast or layout-breaking system notice.
+- Stock remains snapshot-only. Zero/negative/null is an availability exception but does not block Add for planned demand; Review requires acknowledgement before commit. Never treat null as zero or as available.
 
 #### 18.4 Linked motion choreography
 
@@ -618,10 +618,10 @@ Các mục này vẫn là điều kiện nghiệm thu toàn VS-01B, không đư�
 - [ ] Return về đúng Hamper Kit context, card focus và scroll position.
 - [ ] Search giữ query, result order/scroll và nhận diện chính xác barcode/Goldcode; fuzzy matching không áp dụng lên identifier-like query.
 - [ ] Scanner dùng shared scanner engine; kết quả scan hội tụ về cùng Product Detail; Escape đóng lớp trên cùng trước, không làm mất trạng thái Basket bên dưới.
-- [ ] Product Detail hiển thị đúng source identity, stock, typed price interpretation, promotion note và Add availability.
+- [ ] Product Detail hiển thị đúng source identity, stock, typed price interpretation, promotion note và Add availability; stock exception không chặn chọn planned demand.
 - [ ] Add thành công cập nhật một Working State; sản phẩm trùng tăng quantity, không tạo duplicate line; Add không tự mở Basket.
 - [ ] Basket compact/expanded dùng cùng một nguồn dữ liệu; line count khác unit count; total chỉ hiển thị khi mọi line có applied unit price hợp lệ.
-- [ ] Stock 0 chặn Add; stock null là unknown, không được hiểu thành 0.
+- [ ] Stock 0/âm/null hiển thị đúng ngoại lệ nhưng không chặn Add để lập nhu cầu; identity mơ hồ/source row mất vẫn chặn chọn.
 - [ ] Source refresh/reconciliation không ghi đè employee intent; removed/changed source row được giữ lại dưới trạng thái cần xử lý.
 - [ ] Session Switcher chỉ hiển thị retained non-empty sessions; resume phải do nhân viên chọn rõ ràng; save/migration phải read-back verify.
 - [ ] Xóa một/all retained sessions tuân thủ §18.5: transaction đúng store/scope, xác nhận hủy không thay đổi dữ liệu, không xóa active/interrupted checkpoint; lỗi không được optimistic-clear UI.
@@ -703,3 +703,36 @@ The screenshots reviewed on 2026-12-22 showed that the independent tags were pre
 - [ ] No nested-card appearance, inconsistent radius, clipping or horizontal overflow.
 - [ ] Detail spacing is balanced; no stranded SPOT tag or stretched quantity strip.
 - [ ] Motion does not cause geometry jumps; Reduced Motion passes.
+
+
+## 18. Review-to-confirmation stock feasibility — ED binding addition (2026-12-25)
+
+This section supersedes older §17 stock/Add rules and earlier test steps wherever they say zero/negative stock disables Add. Selection is demand planning; physical collection is a separate employee-reported state.
+
+The workspace must distinguish product discovery availability from the quantity feasibility of the complete Hamper order. Search/Detail stock labels remain snapshot information; Review owns the final multi-Hamper demand explanation.
+
+### 18.1 Review presentation
+
+- Present a count control for the number of identical physical Hampers in each configuration.
+- For each product, expose per-Hamper quantity and aggregate required quantity after multiplying by the configuration count. Aggregate across configurations by stable product identity.
+- Provide a clear Context-level state (available, shortage or unknown) and actionable product-level detail.
+- Example: B×2 per Hamper × 4 Hampers = 8 required; stock snapshot=3; shortage=5. Require explicit employee acknowledgement of the shortage; confirmation remains available without changing the count/composition. The committed Hamper must retain the acknowledged shortage evidence.
+- Keep monetary totals distinct: per-Hamper total, extended total and Context total must not be confused with stock demand.
+
+### 18.2 Interaction and responsive behavior
+
+- Changing Hamper count updates demand, shortage and extended monetary totals in place. Do not reset Search, Basket, Review, focus or scroll.
+- Shortage and unknown are persistent acknowledgement-required exceptions, not toast-only feedback. Keep the final confirmation action available after explicit acknowledgement and disclose exact affected products/quantities.
+- Desktop may use a compact table or split summary; Mobile uses stacked rows with required/available/shortage grouped together and the primary action reachable without horizontal scrolling.
+- Keep one validation result model across platforms; only presentation geometry and motion may differ.
+- Announce material state changes accessibly and ensure color/motion are supplemental.
+- Revalidate against the latest valid stock snapshot immediately before confirmation. If the snapshot identity changes, recompute and refresh the acknowledgement summary before allowing the action. Insufficient/unknown stock requires acknowledgement, not automatic blocking.
+
+This is a specification contract only. It does not claim the current runtime implements this behavior.
+
+
+## Owner refinement — resume the unfinished work checkpoint
+
+Normal entry into Hamper tự chọn starts a new Working Session. Retained unfinished sessions remain available in the existing session area and are resumed only by explicit employee choice. Upgrade the checkpoint/recovery implementation to restore the exact recoverable work state (composition, quantities, source identity/provenance, unresolved source states and relevant workflow step). Navigation details such as focus, scroll, search/filter or an open detail panel are part of the restore contract only if they are deliberately persisted and covered by tests.
+
+On resume, reconcile against the latest Seasonal source projection without silently replacing or discarding employee selections. A missing, changed or ambiguous source must return as a visible resolution state. A Working Session remains local unfinished work and must never appear as a committed Picked Hamper.

@@ -1,5 +1,8 @@
 # HMP-RD-04 — Integrated Architecture Gate & Decision Record
 
+> **Binding owner scope — 2026-12-25 (superseded by §16):** Current scope is one internal store and one custom Hamper workflow with optional Customer association resolved at Review. Customer is not a separate capability, cache or commit path. No branch/site partitioning or cross-branch inventory is required. Employee authentication and server-enforced operation authorization remain required. Ready-made remains a separate deferred capability. HMP-SPEC-05 is the current integrated delivery plan and controls current scope where older sections conflict.
+
+
 **Status:** Architecture decisions closed where supported by owner direction and verified contracts; explicitly blocked business/security decisions remain isolated with measurable exit criteria.  
 **Source audit baseline:** DEV main `d5851db6043f1f8f7528fda0532413ecf3bbf945`; source paths below were verified against this baseline. PR head and CI are volatile and must be queried live before review/merge.  
 **Scope:** Business boundary, source truth, feature cache lifecycle, transient Working State, product identity, price/stock, commit/reconciliation, employee/customer access, UI/runtime architecture, implementation readiness.  
@@ -11,32 +14,32 @@ HMP-RD-04 is not a blanket approval to implement every capability. It closes the
 
 | Area | Gate result | Consequence |
 |---|---|---|
-| Three peer capabilities + picked-list boundary | **CLOSED** | Stable product structure for VS-00 |
+| One custom Hamper workflow + Picked List boundary | **CLOSED for current release** | Existing Display workspace is the runtime foundation; one shared Hamper model and committed Picked List projection |
 | Seasonal product source and consumer lifecycle | **CLOSED** | Consume existing Seasonal projection; no second parser |
-| Three feature cache boundaries + picked-list replica | **CLOSED** | Separate ownership and processing identities |
+| Custom Hamper cache/Working State + picked-list replica | **CLOSED as logical boundary** | One current custom workflow; transient local state remains separate from committed projection |
 | Product row identity and ambiguity | **CLOSED** | Exact row identity required; ambiguous rows cannot be committed |
 | Stock semantics | **CLOSED** | Informational snapshot only; no reservation/decrement |
 | Ready-made feed | **DEFERRED — external dependency** | VS-03 blocked; VS-00/VS-01/VS-02 architecture unaffected |
 | Applied price/promotion interpretation | **PARTIALLY CLOSED** | Owner-approved Display price interpretation and local total formula are defined in Owner Decisions §2.2 / VS-01A §6. Typed projection, unresolved-line behavior and price precision/rounding evidence remain implementation gates; authoritative commit remains security/commit-gated |
-| Customer fields and local PII recovery | **BLOCKED — owner/security confirmation** | Customer schema, persistence and commit UI cannot be finalized |
-| Site/branch authorization | **BLOCKED — trusted scope absent** | No Supabase Hamper schema/RLS/Realtime implementation |
+| Customer association | **IN CURRENT WORKFLOW — OPTIONAL AT REVIEW** | Anonymous Context remains valid; Customer-associated Context may contain multiple Hampers; field/PII contract remains gated |
+| Branch/site partitioning | **NOT REQUIRED — single internal store** | No branch selector, branch partition or cross-branch inventory; employee identity and operation authorization still required |
 | Concurrent Working State and retention | **PARTIALLY CLOSED — Display lifecycle specified** | Display supports one active session with multiple explicitly retained local sessions; keep/discard/stay and explicit resume are defined. IndexedDB migration/schema and retention horizon remain implementation gates; Customer PII-specific recovery remains security-gated |
-| Committed edit/archive/restore | **DEFERRED — separate capability** | First release treats committed records as immutable; no management controls |
+| Committed edit | **OWNER-CONFIRMED — Option B, local Edit Working State** | New revision only on explicit Save; details in PCR-01 §12; implementation remains security/plan-gated |
+| Customer detach / Customer cascade delete / Hamper delete | **OWNER-CONFIRMED OPERATIONS** | Distinct operations with different data scope; see HMP-SPEC-06 and §14.6 |
 | Ready-made-to-custom copy | **CLOSED: disabled** | No cross-capability copy action |
 | ED / implementation technology policy | **CLOSED as a decision framework** | Per-View composition and technology selected by evidence, not one mandated UI stack |
 
-**Release implication:** VS-00 can proceed after its own detailed ED specification and shell integration checks. Product browsing in VS-01 may proceed against the verified Seasonal projection. A Display/Customer commit path that requires totals or customer PII remains blocked until its specific contract is approved. VS-03 remains blocked on upstream feed. This is an honest partial gate, not permission to bypass unresolved contracts.
+**Release implication:** VS-00 can proceed after its own detailed ED specification and shell integration checks. Product browsing in VS-01 may proceed against the verified Seasonal projection. The custom Hamper commit path remains gated by the SPEC-04 atomic persistence, trusted employee authorization and price/stock contracts; Customer PII is not a current-release dependency. VS-03 remains blocked on upstream feed. This is an honest partial gate, not permission to bypass unresolved contracts.
 
 ## 1. Canonical business model decisions
 
 ### 1.1 Capability boundaries
 
-1. **Ready-made Kit** is a read/presentation capability for upstream-supplied kits. It owns its cache and feed adapter; Seasonal product references are optional enrichment, not its primary source. It is not a custom composition and is not part of the picked list.
-2. **Display Hamper** is an independently composed display set from individual Seasonal products. It has its own feature cache and local Working State.
-3. **Customer Hamper** is a customer planning context containing one or more Hamper/Gift Set compositions. It has its own feature cache and local Working State.
-4. **Picked Hamper List** is a read model containing only authoritative committed Display and Customer records. It is not a fourth creation workflow and never reads uncommitted Working State.
+1. **Hamper tự chọn** is the one current custom-composition workflow for one internal store. The existing Display workspace is its runtime foundation, not a separate business capability. It owns one feature cache boundary and employee-scoped local Working State.
+2. **Hamper Kit có sẵn** is a separate deferred read/presentation capability for upstream-supplied kits. It requires an identified and approved feed before data integration; it is not part of the current custom workflow or Picked List.
+3. **Picked Hamper List** is a shared read model containing only fully committed and read-back-verified Context aggregates from Hamper tự chọn. It never reads uncommitted Working State.
 
-All three Spotlights have equal navigation priority. Their internal workflows, visual treatments and information architecture may differ where their jobs differ.
+Current Landing has two entries, but only Hamper tự chọn is in the current delivery scope. Ready-made remains deferred.
 
 ### 1.2 Lifecycle vocabulary
 
@@ -64,7 +67,7 @@ Names, reorder, duplicate, adjustments and discount controls are not assumed. Di
 
 ### 2.1 Product source
 
-For loose-product selection in Display and Customer, the approved product source is the existing Seasonal normalized projection derived from Shared Local Cache dataset `ton-gia`. Ready-made supplied-kit records have a separate upstream source/feed; Seasonal is only a reference/enrichment source where a supplied kit explicitly maps to Seasonal products. Verified implementation paths:
+For loose-product selection in the current Hamper tự chọn workflow, the approved product source is the existing Seasonal normalized projection derived from Shared Local Cache dataset `ton-gia`. Ready-made supplied-kit records have a separate future upstream source/feed; Seasonal is only a reference/enrichment source where a supplied kit explicitly maps to Seasonal products. Verified implementation paths:
 - `src/features/seasonal/data/seasonalCatalogCache.ts`
 - `src/features/seasonal/data/seasonalCatalogSync.ts`
 - `src/features/data/sharedDatasetConsumer.ts`
@@ -72,7 +75,7 @@ For loose-product selection in Display and Customer, the approved product source
 The projection preserves the 11 original source columns and provides `rowId`, `sourceRowNumber`, `sourceColumns`, `goldcode`, `barcode`, `stockRaw`, parsed `stock`, `imageUrl`, `displayPriceRaw`, `identityMode`, `identityAmbiguous` and `fingerprint`. Seasonal owns parsing, source identity, atomic row reconciliation, metadata and LKG.
 
 Hamper must:
-- Display and Customer consume the committed Seasonal derived cache, not raw Shared Cache rows;
+- The custom Hamper workflow consumes the committed Seasonal derived cache, not raw Shared Cache rows;
 - Ready-made consumes its own validated upstream feed and may resolve explicit product references against the Seasonal derived cache;
 - treat events as invalidation hints and reread the authoritative local IndexedDB projection;
 - do not duplicate the Seasonal `ton-gia` parser or create an alternate lookup for loose products; Ready-made may own a feed adapter/parser once its upstream contract is supplied, and must not invent that contract;
@@ -93,7 +96,7 @@ The existing `startSharedDatasetConsumer` is a lifecycle/invalidation primitive,
 
 ### 2.3 Source freshness and LKG
 
-- Display and Customer store the processed Seasonal input identity they consumed (release, snapshot date, source commit identity, schema version and Seasonal processor version). Ready-made stores its upstream feed identity/version and, when it resolves Seasonal references, the relevant Seasonal projection identity.
+- The custom Hamper feature stores the Seasonal input identity it consumed (release, snapshot date, source commit identity, schema version and Seasonal processor version). Ready-made stores its future upstream feed identity/version and, when it resolves Seasonal references, the relevant Seasonal projection identity.
 - Same identity skips unnecessary processing; changed identity triggers only the owning capability's reconciliation.
 - Preserve the last-known-good capability cache if parsing, validation, computation or IndexedDB commit fails.
 - Do not publish a processed-input identity before the corresponding output is durably committed and verified.
@@ -107,13 +110,11 @@ The existing `startSharedDatasetConsumer` is a lifecycle/invalidation primitive,
 | Store boundary | Owner | Contents | Authority |
 |---|---|---|---|
 | Seasonal Shared Derived Cache | Seasonal | Normalized product rows + source metadata | Authoritative local product projection |
-| Ready-made Kit Cache | Ready-made capability | Validated upstream kit feed + version/provenance | Local read projection of upstream source |
-| Display Hamper Cache | Display capability | Feature-derived committed/local projections needed by Display | Feature-owned local cache |
-| Customer Hamper Cache | Customer capability | Feature-derived committed/local projections needed by Customer | Feature-owned local cache |
-| Picked Hamper List Cache | Picked-list read model | Verified committed Display/Customer summaries + revision/cursor | Local read replica only |
-| Transient Working State | Owning capability | Uncommitted composition and recovery metadata | Local employee intent only |
+| Hamper feature cache | Hamper tự chọn | Seasonal-derived projection, employee-scoped Working State and separate Edit Working State | Feature-owned local state; not committed authority |
+| Picked Hamper List Cache | Shared read model | Verified committed Context aggregates, Context revisions and sync position | Read replica only |
+| Ready-made Kit Cache (deferred) | Future Ready-made capability | Validated upstream feed and version/provenance, only after separate approval | Not a current-release dependency |
 
-Three capability caches remain separate; the picked-list replica is a fourth cache. No shared writable cache between Display and Customer. Do not turn the four caches into a universal cache framework.
+The current release has one custom Hamper feature cache boundary plus a separate committed Picked List replica. Logical namespaces may separate source projection, Working State and Edit Working State; this does not require separate physical IndexedDB databases. Ready-made remains deferred.
 
 ### 3.2 Working State lifecycle
 
@@ -121,24 +122,22 @@ The lifecycle is capability-owned and local-only:
 1. No Working State is created merely by opening a Spotlight or browsing the catalog.
 2. Create the transient context on the first meaningful mutating action (e.g. adding a product or entering customer planning data).
 3. Persist changes locally after a successful state transition; do not wait for cloud sync.
-4. First-release interaction default is one active context per capability and authenticated employee/device. **Display:** only one session is active in the workspace at a time, but multiple non-empty local Working Sessions may be explicitly retained and coexist for that employee/device scope; this is a recoverable-work list, not multiple simultaneously active compositions or a Draft Library. **Customer:** the active customer context is the parent and can contain multiple Gift Sets/Hampers; employees do not select a target basket for every product line. Validate Customer concurrency separately during VS-02 ED.
-5. **Display re-entry:** open an empty workspace and do not auto-resume any retained session. The employee opens the Session Switcher and explicitly selects the exact saved session. Before leaving/switching from active non-empty work, ask keep, discard or stay. **Customer:** keep its separately gated recovery behavior until VS-02 defines and obtains approval for its PII/recovery contract. Do not expose Draft CRUD, rename/archive or business-entity management actions.
+4. The current Hamper workspace has one active Working Session per authenticated employee/device at a time. Multiple non-empty local Working Sessions may be explicitly retained and coexist for that employee/device scope; this is a recoverable-work list, not multiple simultaneously active compositions or a Draft Library. One Working Context may contain multiple Hamper configurations.
+5. **Workspace re-entry:** open an empty workspace and do not auto-resume any retained session. The employee explicitly selects a retained session. Before leaving/switching from active non-empty work, ask keep, discard or stay. Do not expose Draft CRUD, rename/archive or business-entity management actions.
 6. Switching capability does not delete another capability's Working State.
 7. A failed or uncertain commit freezes the exact intent/request identity and requires reconciliation before another commit attempt.
 8. After authoritative commit and verified local committed read-back, remove the corresponding transient state. If local cleanup fails, mark it for idempotent cleanup; never delete the committed record.
 9. Explicit discard requires a deliberate confirmation when meaningful work exists. A simple Back/close gesture must not silently discard it.
 
-**Concurrency boundary:** first release supports one active Display Working Session at a time and one active Customer planning context per employee/device. Display may retain multiple non-empty local Working Sessions for explicit later selection; this does not permit parallel active compositions, cloud-shared work or a Draft Library. A Customer context may contain multiple Gift Sets; this is how one customer can have multiple Hampers without repeatedly selecting a basket for each product.
+**Concurrency boundary:** one active Hamper Working Session per employee/device at a time, with multiple explicitly retained sessions available for later selection. A single Working Context may contain multiple Hamper configurations. This does not permit parallel active compositions, cloud-shared Working State or a Draft Library.
 
 ### 3.3 Recovery, retention and account switch
 
 - Working State is device-local and scoped by authenticated Supabase user ID, capability and the local browser/device storage boundary. Do not scope by display name, employee code alone, department or a client-supplied role.
 - Display normal entry opens an empty workspace; retained sessions are shown only in the explicit Session Switcher and loaded only after employee selection. Never auto-resume. Any separately designed interrupted-work recovery must also require an explicit employee choice.
-- Customer re-entry/recovery remains subject to its separately approved PII and retention contract.
-- A different account must never see or resume another account's Working State or customer data.
-- On account switch/logout, lock the prior account's transient state from the new session; do not automatically copy it to the new identity. Cleanup follows the approved retention policy.
-- Do not place customer PII in diagnostics, analytics, logs, Realtime payloads or broad list summaries.
-- Exact retention/expiry, whether customer fields may be persisted for recovery, and the required at-rest protection are **not closed** by current AUTH contracts. They require a privacy/security decision before Customer persistence is implemented. Until then, do not persist unapproved customer PII or silently choose an arbitrary TTL.
+- A different account must never see or resume another account's Working State.
+- On account switch/logout, lock the prior account's transient state from the new session; do not automatically copy it to the new identity. Cleanup follows the approved local retention policy.
+- Customer name/phone may be collected at final Review when the employee chooses a Customer association. Do not persist Customer PII in transient Working State or Realtime payloads. Browser storage is not a secure vault; IndexedDB namespacing is isolation hygiene, not encryption or authorization.
 - Browser storage is not a secure vault. IndexedDB namespacing is isolation hygiene, not encryption or authorization.
 
 ## 4. Pricing, promotion and monetary calculations
@@ -191,7 +190,7 @@ A commit is permitted only when:
 - all required business fields are valid;
 - required price contract is available for any price-dependent behavior;
 - source freshness policy is satisfied or employee explicitly resolves a stale-source warning where permitted;
-- expected revision is valid for any update (updates are deferred in first release).
+- expected revision is valid for any update; committed Hamper edits use atomic expected-revision enforcement (see §13).
 
 ### 6.2 Atomic and idempotent behavior
 
@@ -215,20 +214,20 @@ If the request times out or the connection drops after sending:
 5. if the server confirms no commit, allow retry with the same key;
 6. if outcome cannot be determined, keep the context frozen and explain why; never create a new key for a blind retry.
 
-### 6.4 First-release lifecycle
+### 6.4 Committed-record lifecycle
 
-Committed records are immutable in the initial Display/Customer slices. No edit, archive, restore or delete action is exposed. A correction/replacement policy must be separately approved before management operations. This avoids silently designing revision semantics or destructive behavior into the first commit path.
+Committed records are not edited in place by local cache mutation. Owner-confirmed Option B permits opening an existing Picked Hamper into a separate local Edit Working State and creating a new authoritative revision only after explicit Save. Customer detach and destructive delete are separate operations and are not implied by this edit decision. See §13 for the binding supersession and PCR-01 §12 for reconciliation.
 
 ## 7. Supabase, Realtime and cross-device authority
 
-- Supabase is the authoritative store for committed Display/Customer records only; it is not the Seasonal catalog store and not a Working State sync service.
-- Do not create feature tables, RPCs, RLS or Realtime channels until trusted site scope, employee permissions, PII policy and exact payload contracts are approved.
-- AUTH currently establishes identity/session validity and account lifecycle; it does not provide a complete module permission matrix or a verified Hamper site/branch claim. `EmployeeSession`, department, position and local role are not server authorization.
-- Site/branch scope must come from a trusted server-side assignment/claim or deployment boundary validated by the data service. Never trust a site ID supplied only by the browser.
+- Supabase is the intended authoritative store for committed Context aggregates only; it is not the Seasonal catalog store and not a Working State sync service.
+- Do not create feature tables, RPCs, RLS or Realtime channels until trusted employee/Owner permissions, atomic Context payload and exact security contracts are verified and approved. No branch/site partition or Customer PII policy is required for this release.
+- AUTH currently establishes identity/session validity and account lifecycle; it does not by itself prove the Owner/employee Hamper permission matrix. `EmployeeSession`, department, position and local role are not server authorization.
+- The current release has one internal store and no site/branch partition. The data service must still verify the authenticated employee and the requested operation from a trusted server-side source; never trust a role or permission supplied only by the browser.
 - Realtime carries only record identity, capability kind, revision and minimal invalidation metadata; no customer name/phone or full composition payload.
 - Receiving devices fetch/read the authoritative record under server-enforced scope. They do not trust the event body as content.
 - Reconcile by stable record ID + monotonic revision/cursor; reject stale/duplicate replay. Recover missed events on startup/foreground and cursor gaps by authoritative read/snapshot.
-- The picked-list cache is updated only after validated read-back; it remains read-only and contains committed Display/Customer records only.
+- The Picked List cache is updated only after validated read-back; it remains read-only and contains fully committed Context aggregates only.
 - No generic polling loop, cloud copy of Working State or permanent connection solely to synchronize transient edits.
 
 ## 8. UI and Experience Architecture decisions for implementation
@@ -236,9 +235,9 @@ Committed records are immutable in the initial Display/Customer slices. No edit,
 ### 8.1 Page/View boundaries
 
 - Retain the existing Seasonal Tết Journey destination and the single Hamper Kit Page.
-- Keep the three Spotlights as peer entry points on the landing Page.
+- Keep the two Landing entries: Hamper Kit có sẵn (deferred) and Hamper tự chọn (current custom workflow). Do not present Display and Customer as separate peer workflows.
 - Keep the picked list below them as a committed-output section.
-- Each capability opens a feature-owned task View. A View may be a route-level page, nested full-screen workspace, side panel, bottom sheet or another composition only after its task, information density, navigation and device behavior are evaluated.
+- Hamper tự chọn opens the existing Display workspace as its runtime foundation. A View may be a route-level page, nested full-screen workspace, side panel, bottom sheet or another composition only after its task, information density, navigation and device behavior are evaluated. Ready-made remains deferred.
 - Do not force every workflow into a modal or a single generic page. Do not create a competing global Journey controller or duplicate the app destination registry.
 - Use full-screen task workspace when the user needs sustained product discovery/composition and must preserve context. Use a sheet for short, bounded decisions; side panel for inspect/compare on wide layouts; dialog for consequential confirmation; popover for small contextual choices. These are selection heuristics, not mandatory components.
 - Product detail can be an inline expansion, side panel, sheet or dedicated View depending on device and task continuity. The design must preserve the exact catalog query/filter/sort/scroll/focus context when returning.
@@ -292,38 +291,30 @@ These are candidates, not a dependency approval list. Before adding a dependency
 |---|---|---|
 | Landing / VS-00 | Page shell, peer Spotlights, picked-list empty/readiness state, local navigation, responsive prototype | Real committed records until authorized data service exists; fabricated data |
 | Ready-made / VS-03 | Contract discovery and static truthful not-connected state | Feed parser, cache schema, real kit list/detail, copy actions |
-| Display / VS-01 | Seasonal browse/search/filter, Product Detail, typed price projection, local totals when every line is safely priced, Giỏ Hamper and explicit local Working Session recovery | Authoritative commit until trusted scope/security/server contract is approved; unresolved-price totals; ambiguous-row commit; any stock reservation |
-| Customer / VS-02 | Non-PII journey exploration using synthetic fixtures only; customer-field discovery | Persisted customer PII, customer schema/RLS, real commit until field/PII/site scope approved |
+| Hamper tự chọn | Seasonal browse/search/filter, Product Detail, approved typed price projection, local totals, quantity-aware Review and employee-scoped Working State | Authoritative commit until trusted employee authorization and atomic Context Save/security contract are approved; ambiguous product identity; invalid composition; any stock reservation |
+| Ready-made (deferred) | Upstream feed discovery only | Feed integration, catalog cache and runtime until the feed contract is approved |
 | Picked list | Layout and empty/loading/LKG states; read-model contract | Supabase source, real cross-device records until security and server contract approved |
-| Management / VS-04 | Discovery only | Edit/archive/restore/delete/revision UI and APIs |
+| Management / VS-04 | Edit/revision plus owner-confirmed detach/delete behavior | Runtime UI and APIs remain gated by authorization and transaction design |
 
 ## 10. Required owner decisions (only decisions that cannot be safely inferred)
 
 The engineering team must not ask the owner to choose framework, component library, SQL object names, cache engine or animation API. Those are engineering choices supported by evidence.
 
-The following are genuine business/privacy decisions:
-1. **Customer planning fields:** confirm name, phone, planned set count and budget per set; mark each required/optional and confirm who can see them.
-2. **Customer local recovery:** may name/phone be persisted locally for interrupted work, and for how long? If not, what is the acceptable recovery behavior?
-3. **Price precision/rounding and commit freeze:** the applied-price interpretation and line-total formula are owner-confirmed in Owner Decisions §2.2 and VS-01A §6. Engineering must document numeric representation/rounding and how the selected price is frozen/reconciled at the eventual authoritative commit boundary; do not reopen the approved price meaning or ask the UI to infer it.
-4. **Stock policy:** confirm the first-release informational-only rule; any hard block needs a specific threshold and consequence.
-5. **Correction policy:** after commit, should mistakes require a new replacement record or may a later revision/edit be authorized? Until decided, first release is immutable.
-6. **Site scope:** confirm the operational site(s) in scope. Technical implementation must still enforce this through a trusted server-side mapping, not a browser field.
-7. **Gift Set controls:** confirm whether users need rename, reorder, duplicate, delete and any discount/adjustment controls.
-8. **Ready-made cross-use:** confirm any future action to copy a supplied kit into a Customer or Display workflow. Default is disabled.
+The business deletion semantics are owner-confirmed in HMP-SPEC-06. Remaining decisions in this gate are technical: server-side authorization for each operation, atomic cascade behavior, idempotency, cursor/tombstone retention and recovery.
 
-Record each answer in BUSINESS_MODEL.md and this gate before schema/UI behavior is changed. No silent inference.
+The approved Hamper price interpretation in Owner Decisions §2.2 is not reopened here. Engineering must implement and test that existing contract; any source example not covered by it must be surfaced rather than interpreted by guesswork. Stock shortage/unknown acknowledgement, single-store scope and employee permissions are already owner-confirmed. No silent inference.
 
 ## 11. Exit criteria and validation plan
 
 ### Architecture Gate exit
-- Three capabilities and picked-list boundary match owner direction.
+- One custom Hamper workflow and shared Picked List match current owner scope.
 - Seasonal source and row identity are source-traced; no duplicate parser or invented price.
-- Four cache boundaries and transient Working State lifecycle are explicit.
-- Product ambiguity, stock and source-refresh behavior are explicit.
-- Commit idempotency, atomicity, authoritative read-back and uncertain-outcome handling are explicit.
-- AUTH limitations and missing trusted site/module authorization are explicit; no client identity is treated as permission.
-- Customer PII and retention are blocked pending explicit decisions.
-- Ready-made feed and committed management are isolated deferred scopes.
+- One custom Hamper feature cache, separate employee Working State and committed Context replica are explicit.
+- Product ambiguity, daily snapshot identity, stock acknowledgement and source-refresh behavior are explicit.
+- Context-level atomic Save, idempotency, authoritative read-back and uncertain-outcome handling are explicit.
+- Trusted employee/Owner authorization is enforced server-side; no client identity is treated as permission.
+- Customer is an optional association within the unified Context and is in current business scope. Branch/site partitioning and cross-branch data segmentation are excluded from the single-store release.
+- Ready-made feed remains a separate deferred scope.
 - ED has per-View specification requirements and a technology-selection framework that preserves creative latitude.
 - Roadmap maps each blocker to the affected slice and acceptance evidence.
 
@@ -339,33 +330,330 @@ Record each answer in BUSINESS_MODEL.md and this gate before schema/UI behavior 
 
 | ID | Decision | Status |
 |---|---|---|
-| HMP-ADR-001 | Three peer capabilities and committed picked-list output | Closed |
+| HMP-ADR-001 | One custom Hamper workflow, optional Customer association and shared committed Picked List; Ready-made deferred | Closed |
 | HMP-ADR-002 | Working State is transient local intent, not Draft business entity | Closed |
 | HMP-ADR-003 | Seasonal normalized projection is the only product source | Closed |
-| HMP-ADR-004 | Four independent cache boundaries | Closed |
+| HMP-ADR-004 | One Hamper feature cache, one committed Picked List projection, and employee-local Working State/Session isolation; Ready-made remains deferred | Closed |
 | HMP-ADR-005 | Exact row identity; ambiguous identity blocks commit | Closed |
 | HMP-ADR-006 | Stock is informational; no reservation/decrement | Closed |
 | HMP-ADR-007 | Owner-approved Display applied-price interpretation; typed projection and safe local totals | Business meaning closed for Display; typed projection/fixtures/rounding remain implementation evidence; authoritative commit remains security-gated |
 | HMP-ADR-008 | Ready-made feed deferred to VS-03 | Closed as sequencing decision |
-| HMP-ADR-009 | Customer PII persistence blocked pending owner/privacy approval | Open |
+| HMP-ADR-009 | Optional Customer PII entered at final Review | In scope when Customer is selected; committed persistence/access/retention and local-session isolation remain technical privacy gates |
 | HMP-ADR-010 | Trusted site/module authorization required server-side | Open dependency |
-| HMP-ADR-011 | First-release committed records immutable; management deferred | Closed for initial scope |
+| HMP-ADR-011 | Committed Hamper edit via local Edit Working State and explicit revision; Customer detach, Customer cascade delete and one-Hamper delete | Business semantics confirmed; server permission/atomicity/recovery remain technical gates |
 | HMP-ADR-012 | Ready-made cross-use disabled | Closed |
 | HMP-ADR-013 | Per-View technology chosen by ED/runtime evidence; no single-stack mandate | Closed |
-| HMP-ADR-014 | Display: one active Working Session with multiple explicitly retained local sessions; Customer: one active planning context whose parent contains multiple Gift Sets | Display lifecycle specified in VS-01B-02; Customer concurrency remains subject to VS-02 ED |
+| HMP-ADR-014 | One unified Hamper Working Session model for anonymous and Customer-associated Contexts | Normal entry starts a new session; retained sessions resume only by explicit employee choice; checkpoint recovery must be upgraded and verified |
 | HMP-ADR-015 | Exact transient retention/expiry | Open pending privacy/owner decision |
 
-**Final gate statement (read with the 2026-12-18 owner-decision supersession below):** the Display applied-price business interpretation is owner-confirmed. Display may implement a typed price projection and local totals only when every selected line has a safe applied unit price; unresolved lines prevent a complete numeric total. Parser evidence, price precision/rounding and drift behavior remain implementation gates. This does not authorize authoritative price-dependent commit, Customer PII persistence or Supabase Hamper writes while trusted scope, permissions and server contracts remain open.
+**Final gate statement (read with the 2026-12-18 owner-decision supersession below):** the Display applied-price business interpretation is owner-confirmed. Display may implement a typed price projection and local totals only when every selected line has a safe applied unit price; unresolved lines prevent a complete numeric total. Parser evidence, price precision/rounding and drift behavior remain implementation gates. Customer name/phone may be committed when the employee chooses a Customer at final Review. Local Working State must not persist Customer PII; committed PII access/retention and server permissions remain technical gates. Remote writes remain gated by trusted scope and server contracts.
 
 ## 10. Owner decision supersession — 2026-12-18
 
-Use [Owner Decisions & Next Plan](./OWNER_DECISIONS_AND_NEXT_PLAN.md) as the latest binding owner decision record. Older statements that committed records are immutable, edit/archive/restore are deferred, archive retention is unknown, price depends on ETL audit/other datasets, or VS-01 is non-monetary-only are superseded. Edit/revision is allowed; archive restore is 3 days followed by trusted purge. Seasonal ton-gia is the source; Hamper owns the Display price interpretation and typed projection. Display Working State has one active session at a time with multiple explicitly retained local sessions and a keep/discard/stay gate; Customer recovery remains separately gated. Display may calculate a complete local total only when every line has a safe applied unit price; authoritative price-dependent commit remains subject to remaining precision/rounding, trusted authorization and server-commit gates. Current delivery focuses on Display then Customer; Ready-made is deferred. Each VS requires independent ED/PCR-01 discovery and prototype acceptance before runtime UI. Realtime events are invalidation hints; receivers reconcile record existence, revision and lifecycle against authoritative storage.
+Use [Owner Decisions & Next Plan](./OWNER_DECISIONS_AND_NEXT_PLAN.md) and HMP-SPEC-05 as the current binding owner decision records. Older Display/Customer capability splits, Customer PII gates, branch/site authorization and immutability assumptions are historical and superseded. The current custom workflow is Hamper tự chọn, using the existing Display workspace as its runtime foundation. Context is the transaction/revision aggregate; Save is explicit and all-or-nothing. The approved Hamper-owned price interpretation remains in force and must not be reopened. Daily stock publication identity is used for Review; shortage/unknown requires acknowledgement but does not block confirmation after acknowledgement. All active employees may view/create/edit and perform Gỡ/Xóa operations on shared Picked Hamper data. Destructive actions require explicit confirmation and server-side authorization; do not inherit the retired Owner-only Archive/Restore rule. Gỡ and Xóa are distinct business operations. Realtime is a final-state invalidation hint; receivers coalesce missed events and reconcile record existence and revision against authoritative storage.
 
 
 ## 11. Display runtime implementation authorization — owner supersession — 2026-12-18
 
 The final gate statement in §10 that every VS must wait for prototype acceptance before any runtime UI is too broad for the current Display slice and is superseded by the owner's explicit implementation direction recorded in [Owner Decisions §16 and §19](./OWNER_DECISIONS_AND_NEXT_PLAN.md). The existing Display Spotlight → Display workspace runtime implementation is authorized and is tracked in PR #390.
 
-This does not waive any RD-04 security or authoritative commit gates. The following remain blocked: Supabase schema/RPC/RLS/Realtime writes without trusted site/employee authorization; authoritative commit until the server-side contract, idempotency and recovery behavior are closed; stock reservation/decrement; Customer PII persistence; Production deployment without separate approval.
+This does not waive RD-04 security or authoritative commit gates. Remote schema/RPC/RLS/Realtime writes remain gated by trusted employee authorization, atomic Context Save, idempotency, read-back, recovery and provider allocation. Stock reservation/decrement and Production deployment remain out of scope. Customer is an optional association in the current unified workflow; branch/site partitioning remains out of scope.
 
 The current Display price parser and local totals may be implemented from the owner-approved GIÁ BÁN HIỂN THỊ interpretation when every line has a safe applied unit price. This does not authorize an authoritative price-dependent commit or any inferred price economics. Current implementation comparison and open ED/mobile/device gates are recorded in [VS-01B-02 §17](./view-specs/VS-01B-02-DISPLAY-WORKSPACE.md) and [Implementation Status §24](./IMPLEMENTATION_STATUS.md).
+
+## 13. Owner-confirmed committed editing supersession — 2026-12-25
+
+This section supersedes older RD-04 statements that first-release committed records are immutable, that updates are deferred, or that the Picked Hamper List itself is the only local representation. The owner has confirmed direct editing (Option B) of an existing Picked Hamper, with strict local-cache isolation.
+
+### 13.1 Binding interpretation
+
+- Picked Hamper List remains a read-only projection of the last verified committed revision.
+- Opening a row creates/opens a separate local Edit Working State based on the latest verified Context revision. The employee experience is direct editing of that existing Hamper; the committed record is not mutated in place.
+- Only explicit Save may update the authoritative record. Save creates a new Context revision after server validation, atomic expected-revision check, idempotent persistence and authoritative read-back.
+- The previous committed Picked List projection remains visible until the new revision is confirmed.
+- Realtime is notification/invalidation only. It does not transport business payload or synchronize local edits.
+- Concurrent changes use three-way reconciliation (base/local/remote) by stable field and child IDs. Disjoint changes may merge; same-scope divergent changes and structural dependencies require employee resolution.
+- A stale revision must be rejected atomically at the authoritative persistence boundary. Client-only revision checks are not sufficient.
+- Offline local work may be retained, but offline is never represented as a shared Save success. Reconnect requires authoritative refresh/reconciliation before Save.
+
+### 13.2 Superseded and still-open decisions
+
+Superseded:
+- “Committed records are immutable in the initial Display/Customer slices.”
+- “Updates are deferred in first release.”
+- “Committed edit/revision is deferred as a separate capability” insofar as it blocks the owner-confirmed edit path.
+- Any wording that suggests editing the Picked List replica itself.
+
+Still open/gated:
+- Trusted site/branch scope and employee/module authorization.
+- Customer field requirements, PII access, local retention and lawful deletion/purge.
+- Exact conflict scopes, durable cursor/replay and cache representation (specified logically in PCR-01; implementation details remain open).
+- Atomic server-side expected-revision and idempotency enforcement.
+- Customer deletion aggregate transaction, audit and tombstone/retention contract.
+- UI/ED states for conflict, stale, deleted, offline and recovery.
+
+This owner decision does not authorize runtime, IndexedDB, Supabase schema/RPC/RLS/Realtime, Worker, merge, deployment or Production changes.
+
+## 14. HMP-SPEC-04 — Quy tắc lưu, phân quyền và phối hợp nhiều nhân viên
+
+Phần này mô tả hệ thống phải hành xử thế nào khi nhân viên lưu mới, chỉnh sửa, lưu trữ hoặc khôi phục Hamper. Đây là yêu cầu nghiệp vụ và an toàn dữ liệu; chưa chọn cách triển khai cụ thể trong Supabase.
+
+### 14.1 Phạm vi và quyền thao tác
+
+- Chỉ có **một cửa hàng nội bộ** trong phạm vi hiện tại. Không có phân chia dữ liệu theo chi nhánh, quầy, bộ phận hoặc địa điểm.
+- Picked Hamper List là danh sách chung. Mọi nhân viên đã đăng nhập và còn hiệu lực đều được xem danh sách và xem nội dung Hamper đã lưu.
+- Mọi nhân viên được tạo Hamper mới và chỉnh sửa Hamper đã lưu.
+- All active employees may perform Gỡ Customer, Xóa Customer and Xóa Hamper on shared Picked Hamper data. Destructive actions require explicit confirmation and server-side authorization. No Owner-only Archive/Restore rule applies.
+- Người tạo/người chỉnh sửa và thời điểm thao tác được lưu để truy vết; các thông tin này không tạo ra quyền sở hữu riêng hay giới hạn người khác xem/chỉnh sửa.
+- Hệ thống phải kiểm tra quyền tại nơi lưu dữ liệu, dựa trên phiên đăng nhập và quyền đã xác thực. Không được tin vào tên, mã nhân viên, vai trò hoặc nút chức năng do trình duyệt tự gửi lên.
+- Khi tài khoản không còn hiệu lực hoặc không đủ quyền, thao tác phải bị từ chối và không được thay đổi dữ liệu.
+
+### 14.2 Khi nhân viên bấm Lưu
+
+- Chỉ thao tác **Lưu/Xác nhận** rõ ràng của nhân viên mới gửi yêu cầu thay đổi dữ liệu chung. Việc nhập liệu, tự lưu vào máy, mở màn hình hoặc nhận thông báo không phải là lưu dữ liệu chung.
+- **Context là đơn vị lưu và đơn vị tăng phiên bản.** Một Context có thể chứa nhiều cấu hình Hamper; không được tự tách mỗi cấu hình thành một giao dịch hoặc một revision độc lập.
+- Mỗi lần xác nhận phải gắn với đúng Context, revision nền mà nhân viên đang sửa, một mã yêu cầu duy nhất và nội dung yêu cầu đã được cố định trước khi gửi.
+- Hệ thống kiểm tra quyền, dữ liệu và revision hiện tại tại nơi lưu dữ liệu. Với cập nhật, revision nền phải khớp revision authoritative ngay tại thời điểm ghi.
+- Một lần lưu phải ghi toàn bộ Context, tất cả cấu hình Hamper và toàn bộ Product Line liên quan, cùng bằng chứng xác nhận ngoại lệ tồn kho nếu có, như **một giao dịch nguyên tử**. Hoặc toàn bộ thành công, hoặc không phần nào được ghi.
+- Nếu lưu thành công, Context revision tăng đúng một lần, bất kể Context chứa bao nhiêu cấu hình Hamper.
+- Chỉ sau khi đọc lại và xác minh đúng toàn bộ Context cùng revision vừa lưu, thiết bị mới được báo **Đã lưu** và cập nhật Picked Hamper List.
+- Nếu mất kết nối hoặc không rõ yêu cầu đã thành công hay chưa, phải tra cứu chính mã yêu cầu với nội dung đã cố định trước khi thử lại. Không tạo request key mới cho cùng một ý định Save.
+
+### 14.3 Hai nhân viên cùng chỉnh sửa một Context
+
+Ví dụ A và B cùng mở một Context ở revision 5; Context có thể chứa một hoặc nhiều cấu hình Hamper:
+
+1. A chỉnh sửa một hoặc nhiều cấu hình và bấm Lưu.
+2. Hệ thống kiểm tra revision 5, ghi toàn bộ Context và các dữ liệu con trong một giao dịch, sau đó tạo revision 6.
+3. Chỉ sau khi revision 6 được xác nhận, hệ thống mới phát thông báo thay đổi đến các thiết bị khác.
+4. Nếu B vẫn đang chỉnh sửa từ revision 5, màn hình B phải giữ nguyên toàn bộ nội dung chưa lưu và hiện thông báo có bản mới.
+5. Hệ thống lấy Context revision 6 và đối chiếu ba phần: bản B đã mở ban đầu, phần B đang sửa và bản mới do A lưu.
+6. Nếu A và B sửa các trường/dòng độc lập, hệ thống có thể ghép phần không xung đột nhưng phải giữ chỉnh sửa của B ở trạng thái chưa lưu.
+7. Nếu hai người sửa cùng trường, cùng Product Line hoặc các cấu trúc có quan hệ phụ thuộc, hệ thống đánh dấu đúng phạm vi xung đột và yêu cầu B quyết định; không tự chọn bản thắng.
+8. Sau khi ghép hoặc giải quyết xung đột, hệ thống tính lại các thông tin phụ thuộc ở cả cấu hình và toàn Context: số lượng, thành tiền, nhu cầu hàng và trạng thái xác nhận thiếu hàng.
+9. B phải chủ động bấm Lưu lần nữa trên revision mới. Nếu revision đã thay đổi thêm, quy trình đối chiếu được lặp lại.
+
+**Ranh giới quan trọng:** Hamper configuration là thành phần bên trong Context; Context mới là đơn vị giao dịch và revision. Picked Hamper List chỉ nhận toàn bộ Context sau khi Save và authoritative read-back thành công.
+
+**Bảo vệ khi thông báo đến chậm:** ngay cả khi thiết bị B chưa nhận được Realtime, nơi lưu dữ liệu vẫn phải kiểm tra phiên bản hiện tại trong cùng thao tác ghi. Nếu B gửi bản dựa trên phiên bản 5 sau khi A đã lưu phiên bản 6, hệ thống từ chối ghi, giữ nguyên nội dung B và yêu cầu lấy bản mới để đối chiếu. Không được dùng kiểu “người lưu sau ghi đè người lưu trước”.
+
+**Không làm gián đoạn công việc:** nhận thông báo không được tự đóng màn hình, xóa nội dung đang nhập, tự lưu thay nhân viên hoặc âm thầm thay thế toàn bộ bản B đang làm.
+
+### 14.4 Thông báo thay đổi và khôi phục khi bỏ lỡ
+
+- Thông báo chỉ được phát sau khi một thay đổi đã được lưu thành công.
+- Thông báo mang thông tin tối thiểu để thiết bị biết Hamper nào đã đổi, phiên bản mới là gì và loại thay đổi; không gửi toàn bộ nội dung Hamper trong thông báo.
+- Thiết bị nhận thông báo phải tự lấy bản chính thức mới nhất theo quyền của tài khoản đó.
+- Thông báo trùng hoặc đến sai thứ tự không được làm dữ liệu quay về phiên bản cũ.
+- Nếu thông báo bị lỡ, thiết bị phải kiểm tra lại khi mở/đưa màn hình về trước, kết nối mạng trở lại và trước khi lưu.
+- Không cần giữ một lịch sử sự kiện dài chỉ để phục vụ Realtime. Chỉ giữ thông tin phiên bản và dấu mốc tối thiểu cần thiết để phát hiện thay đổi và sửa trạng thái khi thiết bị bỏ lỡ thông báo.
+- Nếu không thể lấy bản mới do mất mạng, thiết bị giữ nội dung đang làm và đánh dấu chưa thể đối chiếu; không tuyên bố dữ liệu đã đồng bộ.
+
+### 14.5 Kết quả lưu và cách xử lý lỗi
+
+Hệ thống phải phân biệt rõ các trường hợp:
+
+- **Đã lưu và kiểm tra lại thành công:** cập nhật bản chung và Picked Hamper List; chỉ dọn Working State tương ứng sau khi xác minh.
+- **Bản đang sửa đã cũ:** không ghi dữ liệu; giữ nội dung nhân viên, lấy bản mới và đối chiếu.
+- **Dữ liệu không hợp lệ hoặc không đủ quyền:** từ chối; giữ nội dung để nhân viên sửa hoặc báo Owner.
+- **Mất kết nối trước khi biết kết quả:** giữ nguyên mã yêu cầu và nội dung đã gửi; kiểm tra kết quả của yêu cầu đó trước khi thử lại.
+- **Đã lưu trên máy chủ nhưng thiết bị chưa cập nhật được:** không gửi thêm lần lưu mới; giữ thông tin xác nhận, thử lấy lại bản chính thức và cập nhật cache sau.
+- **Không thể lấy dữ liệu mới:** giữ bản cũ như dữ liệu tham khảo, đánh dấu chưa cập nhật; không coi nó là phiên bản mới nhất.
+
+### 14.6 Gỡ Customer, Xóa Customer và Xóa Hamper
+
+- **Gỡ Customer:** remove the Customer association from the selected Context/group. Preserve all Hamper configurations, Product Lines and quantities; the Hampers become anonymous entries.
+- **Xóa Customer:** delete the Customer and every Hamper Context/configuration/Product Line belonging to that Customer. This is a cascade and requires explicit confirmation showing its full scope.
+- **Xóa Hamper:** delete only the selected Hamper and its Product Lines. Sibling Hampers and Customer data remain.
+- Product Line removal is a micro-edit, staged locally until the employee explicitly Saves.
+- Customer detach, Customer cascade delete and one-Hamper delete are separate immediate transactions after confirmation. Each must be atomic, idempotent, permission-checked and revision-safe.
+- Business deletion removes the record from the authoritative active model and Picked List. No user-facing Archive/Restore or 3-day restore window applies.
+- A short-lived non-PII deletion marker/change-feed entry may be retained only if needed to invalidate offline caches and prevent stale resurrection. It is synchronization metadata, not an archived record, must not retain deleted Customer/Hamper payload or PII, and needs an explicit retention/expiry policy.
+- Physical storage reclamation may not occur immediately after a logical delete. Do not promise instant quota reduction; verify provider-specific behavior during the provider/capacity design.
+
+### 14.7 Các kiểm tra bắt buộc
+
+| Tình huống | Kết quả bắt buộc |
+|---|---|
+| Tài khoản hết hiệu lực | Từ chối; không thay đổi dữ liệu |
+| Nhân viên xem danh sách chung | Được xem nếu tài khoản hợp lệ |
+| Nhân viên tạo/chỉnh sửa | Được phép nếu dữ liệu hợp lệ |
+| Nhân viên Gỡ Customer | Allowed for active employees; preserves Hamper data |
+| Nhân viên Xóa Customer | Allowed for active employees after explicit cascade confirmation and server-side authorization |
+| Nhân viên Xóa Hamper | Allowed for active employees after confirmation; deletes only selected Hamper and its Product Lines |
+| Hai người sửa hai phần độc lập | Giữ cả hai phần; yêu cầu người lưu sau xác nhận lại |
+| Hai người sửa cùng một phần | Báo xung đột; không tự ghi đè |
+| B lưu sau khi A đã lưu nhưng chưa nhận thông báo | Kiểm tra phiên bản tại nơi lưu và từ chối bản cũ |
+| Thông báo trùng/sai thứ tự | Không lùi phiên bản hoặc nhân đôi thay đổi |
+| Mất thông báo | Kiểm tra lại và lấy phiên bản chính thức mới nhất |
+| Lỗi mạng sau khi gửi Lưu | Tra cứu cùng mã yêu cầu; không tạo lần lưu trùng |
+| Customer/Hamper bị xóa khi nhân viên khác đang sửa | Invalidate target; block stale Commit and prevent resurrection |
+| Gỡ Customer | Preserve all Hamper/Product Line data and reproject as anonymous |
+| Xóa Customer | Cascade all dependent Hamper data atomically after confirmation |
+| Xóa một Hamper | Remove only selected Hamper and its Product Lines |
+| Offline device returns after deletion | Reconcile latest state and remove deleted data; stale cache cannot recreate it |
+
+### 14.8 Ranh giới phê duyệt
+
+Đã chốt ở cấp nghiệp vụ: một cửa hàng, danh sách chung, nhân viên được xem/tạo/sửa; Gỡ và Xóa là hai thao tác khác nhau; Xóa Customer cascade toàn bộ Hamper thuộc Customer đó; micro-edit được gom vào một lần Lưu; thao tác cấp tổng thể thực hiện ngay sau xác nhận; xung đột được giải quyết trên trạng thái mới nhất.
+
+Phần kỹ thuật còn phải kiểm chứng trước khi triển khai:
+- Đối chiếu phiên đăng nhập và vai trò Owner/employee trong DEV AUTH với kiểm tra quyền thực tế tại máy chủ.
+- Xác minh nơi lưu dữ liệu có thể ghi toàn bộ Hamper và tăng phiên bản trong một thao tác nguyên tử.
+- Chọn cách phát thông báo và cách kiểm tra lại khi bỏ lỡ, ưu tiên cơ chế sẵn có và ít dữ liệu phụ.
+- Xác minh cách dọn dữ liệu hết hạn phù hợp giới hạn gói Supabase Free, không tạo tác vụ nền hoặc bảng phụ không cần thiết.
+- Kiểm thử hai nhân viên, mạng chập chờn, thông báo trễ, thao tác lưu đồng thời, Customer detach/delete, Hamper delete, multi-employee conflict, offline reconnect and recovery after failure.
+
+Runtime delivery follows the merged-main execution gate in HMP-SPEC-05: finish documentation alignment, obtain green CI on the exact PR head, merge the DEV documentation PR, re-audit merged main, then implement on verified main. Production remains excluded.
+
+## 15. Historical scope correction — Customer excluded (superseded 2026-12-25)
+
+- Hamper is used within one internal store. Branch/site partitioning, branch selectors, cross-branch inventory and branch-level tenancy are out of scope.
+- Trusted employee authentication and operation-level authorization remain required for protected writes. They must not be expanded into an invented branch authorization model.
+- This Customer-exclusion statement is superseded by the binding unified Customer-first correction in §16. Customer is an optional association in the current Context model; no-Customer composition remains valid.
+- Customer data audit, field requirements, matching, visibility, retention and persistence must be reconciled in the current specification. Do not implement deletion/cascade until its exact business and security contract is approved.
+- HMP-SPEC-04 should define single-store employee authorization, atomic expected-revision enforcement, idempotency, audit of Hamper mutations, authoritative read-back and event recovery only.
+- Stock feasibility is a client/domain rule based on the latest valid Seasonal stock snapshot; it is not a server-side stock reservation contract. The authoritative Hamper commit must not claim that stock is locked or decremented.
+- No physical database, RLS, RPC or event implementation is selected or authorized by this scope correction.
+
+
+## 15. Stock shortage acknowledgement — owner correction 2026-12-25
+
+This section supersedes any older sentence that treats insufficient/unknown stock as a hard Hamper confirmation block or leaves first-release stock policy informational-only without an acknowledgement contract.
+
+- Known shortage: show required, available snapshot quantity and shortage; require explicit employee acknowledgement; allow Hamper confirmation after acknowledgement.
+- Unknown/stale/unusable stock: show availability as unknown, never as sufficient; require explicit acknowledgement before confirmation.
+- Invalid/ambiguous product identity, invalid quantity/composition and unrelated hard business/security validation failures remain blockers.
+- The authoritative commit persists the stock evaluation and acknowledgement as evidence bound to the exact committed Hamper revision. Evidence includes stable product identity, per-Hamper quantity, Hamper count, aggregate required, snapshot identity/time, available quantity or unknown reason, shortage when calculable, acknowledging employee and timestamp.
+- The Picked Hamper List projection distributes the committed exception evidence to every device. Realtime signals invalidation; clients fetch the authoritative revision. Durable cursor/revision repair covers missed events.
+- Acknowledgement records demand and awareness only. It does not reserve/decrement inventory, issue a purchase order, request supplier replenishment or guarantee physical availability.
+- A newer snapshot may change current availability but must not rewrite the historical snapshot evidence for the committed revision.
+- Concurrent commits continue to use expected-revision compare-and-swap, idempotency and conflict reconciliation. Stock acknowledgement is not a concurrency override.
+- UI must distinguish ordinary confirmation, confirmation with stock exception acknowledgement and blocked invalid data. The employee must understand the consequence before committing.
+
+**Gate consequence:** S3 is an acknowledgement gate, not a stock-sufficiency gate. S4 persistence must atomically store Hamper revision and acknowledgement evidence. S5 cross-device projection/event tests must prove every device eventually shows the same committed shortage record. No stock reservation or replenishment integration is included unless separately specified and approved.
+
+
+## Owner correction — unified Customer-first Hamper Context with optional Customer identity (2026-12-25)
+
+This decision supersedes every conflicting 2026-12-25 statement that Customer is excluded, deferred, future-only, or not part of the current Hamper workflow. It also supersedes any interpretation that Display and Customer are two separate creation workflows.
+
+**Binding business interpretation**
+
+1. There is one Hamper workflow and one Context aggregate. Customer is the primary/generalized business model, but Customer identification is optional at Review; it is not a separate workflow selector or a prerequisite for composing a Hamper.
+2. The employee always composes Hamper(s) in the same workspace. At Review, the system derives the presentation and association from the Customer information actually supplied/selected:
+   - **No Customer identified:** Customer fields remain empty/null. The Context is a valid anonymous/display-style Hamper record. The normal case is one Hamper configuration; do not create a fake Customer or require Customer data.
+   - **Customer identified:** associate the Context with that Customer. The Customer Context can contain multiple Hamper configurations, because one Customer may pick multiple baskets. Present and manage the result in the Customer context.
+3. The two cases are one data model, not two capabilities, caches, workflows, commit paths or Picked List systems. Use one Context → zero-or-one Customer association → one-or-more Hamper configurations → Product Lines. Customer association is nullable; the Context and Hamper identity remain valid without it.
+4. The generalized model must support the more expressive Customer case (one Customer Context with multiple Hampers) without making the common anonymous/display case cumbersome. A no-Customer Context normally contains one Hamper, but this is a UI/business default, not a schema cardinality restriction.
+5. Review must not ask the employee to choose “Display” versus “Customer”. It determines the case from the resolved Customer state. If all Customer-identifying fields are empty and no existing Customer is selected, treat it as no Customer. If Customer details are partially entered or ambiguous, do not silently create/match a Customer or misclassify the data; show a clear completion/resolve path and preserve the composition.
+6. Do not invent mandatory Customer fields. If prior Customer-associated records exist in the committed Picked List, audit those records and the previously selected phone-primary matching rule before defining normalization/duplicate resolution. Do not assume an external Customer master/feed: new Customer details originate from employee-entered consultation information at final Review. Define privacy, visibility, retention and persistence only for fields actually collected. An empty Customer is not a Customer record.
+7. Both anonymous and Customer-associated Contexts use the same explicit Context Save, revision, local Working State/Edit Working State, shared Picked Hamper List, concurrency, detach/delete and authoritative read-back contracts. Customer association and its authorized fields are included in the same atomic Context aggregate when present.
+8. No Customer-specific second cache is required. Keep one Hamper feature cache boundary and the shared committed Picked List replica. Customer association and Customer presentation are projections/relationships within the unified model, not a separate writable cache or workflow.
+9. Ready-made Kit remains separate and deferred. Single internal store remains the current deployment scope. Existing stock acknowledgement, price interpretation and employee/Owner permissions remain unchanged.
+
+**Required specification reconciliation**
+
+- Reopen Customer as an in-scope optional association and Review branch, not a deferred feature.
+- Complete the Customer data/privacy/security audit for fields actually collected or persisted; do not assume an external Customer source. Do not block anonymous Hamper composition on Customer fields.
+- Define how the Picked List presents anonymous single-Hamper Contexts versus Customer-associated multi-Hamper Contexts without splitting the underlying aggregate.
+- Reconcile Customer matching/selection, Context creation/continuation and the existing phone-primary decision against actual DEV data before finalizing field requirements.
+- Update ED, PCR-01, RD-04 and SPEC-05 consistently. Do not initialize runtime or change schemas until the complete corrected specification and plan are approved.
+
+This is a binding correction to the business model, not implementation authorization.
+
+## Gate — Customer intake and Cloudflare-first infrastructure (2026-12-25)
+
+### Customer data gate
+
+The owner has supplied the initial intake fields:
+- Customer profile: name and phone (core fields); company name and MST (optional).
+- Context/request: requested Hamper quantity and budget.
+- Anonymous Context remains valid when no Customer is identified.
+
+Before schema or UI implementation, resolve:
+1. Whether budget is per Hamper or for the whole Context.
+2. Whether requested quantity is a planning target distinct from actual configured Hamper quantities (recommended: yes).
+3. Phone canonicalization, duplicate matching, shared phone and collision resolution.
+4. Whether a Customer can be created only at first successful Context commit or needs a separate profile-save lifecycle.
+5. Which employees may view/edit Customer PII, audit visibility, retention, correction and deletion.
+6. MST format/validation and whether company name/MST are merely profile metadata or needed for a later quote workflow.
+7. The quote workbook is a later local-export reference only; address, email, invoice data, VAT, payment terms and quote calculations are not current Customer requirements.
+
+### Cloudflare-first infrastructure gate
+
+Preferred target: Workers API + D1 authoritative relational store. Durable Objects may provide coordination/event delivery only if required. R2 is optional for retained files; KV is non-authoritative; Queues/Workflows/Cron are introduced only for proven asynchronous/scheduled jobs. Existing PWA hosting remains unchanged during specification.
+
+Required proof before implementation:
+- D1 atomic aggregate write and expected-revision compare-and-swap under concurrent employee saves.
+- Idempotent commit/retry and uncertain-outcome recovery.
+- Durable event/cursor recovery or equivalent invalidation mechanism without treating event payload as authoritative.
+- Authentication and role enforcement against the actual DEV identity source; do not assume Cloudflare Access or Supabase Auth is already the chosen identity provider.
+- Backup, restore, export, retention, monitoring, quota alarms and controlled paid-tier path.
+- One authoritative write path per data domain; no dual-write between D1 and Supabase.
+- Load model for approximately 60 employees, with bounded queries and offline-first client projections.
+
+Supabase remains conditional: retain only an existing or required capability after auditing it. The free tier's smaller DB/egress/storage and inactivity pause behavior must be compared against the actual operational requirement; it is not automatically the primary database.
+
+No infrastructure provisioning, schema migration, runtime code, Supabase mutation or Production change is authorized by this gate.
+
+## Owner correction — multi-provider Free-tier architecture and Context routing (2026-12-25)
+
+The target is a **shared Cloudflare + Supabase Free-tier portfolio** for all RetailOS modules, not a Cloudflare-only backend. Hamper may use either provider for suitable capabilities. Do not preselect D1 as Hamper's authority or treat Supabase as excluded/merely conditional.
+
+Architecture gate requirements:
+1. Build a RetailOS-wide capability and quota matrix across Cloudflare and Supabase, including current and planned modules—not a Hamper-only workload.
+2. Allocate API execution, relational data, Auth, Realtime, object storage, cache and background work according to measured fit and Free-tier limits.
+3. No planned paid upgrade. Track headroom, avoid quota concentration, and define safe degraded behavior/recovery; never assume quotas are unlimited.
+4. Keep one authoritative write owner per data domain; no dual-write of the same business record across providers.
+5. Compare D1 and Supabase Postgres for Hamper transaction, concurrency/CAS, query and backup requirements before selecting the owner.
+6. Use cross-provider events as invalidation/coordination signals, with idempotency and recovery. Event payloads are not authoritative business state.
+7. Preserve current PWA hosting unless a separate platform decision is approved.
+
+Context routing gate:
+- Preserve selected Customer in the active working Context.
+- Review offers new request vs supplement an existing eligible request for that Customer, with existing targets visible for selection.
+- Do not repeatedly ask which Customer when the selection is unchanged.
+- Do not auto-append or merge solely on Customer match.
+- Changing Customer or destination is explicit and must preserve the composition.
+
+Budget is normally a per-Hamper reference value, not a permanent Customer field or hard price cap by default. Anonymous/display Context remains valid with no Customer identity.
+
+No infrastructure provisioning, schema migration, runtime or provider mutation is authorized.
+
+
+## Context lifecycle / runtime audit continuation — 2026-12-25
+
+[HMP-SPEC-06](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md) is the current continuation after SPEC-05. It records the inspected DEV runtime, existing IndexedDB compatibility constraints, absence of active Hamper remote persistence in the inspected baseline, Context eligibility proposal, revision-safe supplement contract and required owner decisions. Its lifecycle/supplement semantics are proposals until confirmed. Do not treat historical SQL migrations as active schema; the DEV clean-slate reset removed the legacy Hamper objects.
+
+
+## Architecture gate — supplement is append-only at configuration level
+
+**Decision status: CONFIRMED by the owner.** When an employee explicitly chooses to supplement an eligible existing Context, the incoming composition is appended as one or more new Hamper configurations within that Context.
+
+Binding invariants:
+1. Every existing committed Hamper configuration and its Product Lines remain unchanged by the supplement operation.
+2. The incoming composition becomes a distinct new configuration (or distinct configurations where the working composition explicitly contains more than one), with its own stable identity, physical Hamper count and Product Lines.
+3. Do not merge incoming Product Lines into an existing configuration, overwrite an existing configuration, or reinterpret a supplement as an edit.
+4. The operation is an explicit Save against the whole Context aggregate, with authoritative eligibility and Customer checks, expected-revision/CAS, atomic persistence, idempotency and verified read-back.
+5. A stale revision, changed lifecycle state, failed eligibility read or unknown Save outcome preserves the exact local composition and requires reconciliation; never redirect or retry as a second logical append.
+6. Editing an existing committed configuration remains a separate Option B local Edit Working State + explicit Save flow. Any three-way merge used to reconcile concurrent edits is not supplement semantics and must not be reused to merge a new composition into an existing configuration.
+
+This decision resolves the supplement semantics gate in HMP-SPEC-06. It does not approve implementation, schema, provider, authorization, delete permission, provider or deployment choices. Those remain governed by the full specification and owner approval gate.
+
+
+## Owner-confirmed deletion, commit batching and final-state sync — 2026-12-25
+
+This contract supersedes earlier Archive/Restore lifecycle proposals for the current Picked Hamper workflow.
+
+- A record present in Picked Hamper List remains an existing business record and is available for permitted employee operations. Do not use Archive to hide a still-existing Picked record.
+- Gỡ Customer removes the selected Customer association and preserves all Hamper configurations/Product Lines as anonymous entries.
+- Xóa Customer deletes the Customer and all Hamper data belonging to that Customer. Require explicit confirmation of the complete cascade.
+- Xóa Hamper deletes only the selected Hamper and its Product Lines. Product Line deletion is a local micro-edit staged until Save.
+- Micro-edits are batched into one explicit aggregate Save. Confirmed top-level detach/delete operations execute immediately as separate atomic transactions.
+- One successful transaction emits one final-state invalidation after commit. No event per UI edit.
+- Receivers coalesce missed events, fetch the latest authoritative state, and update the proven affected scope. No continuous polling. Open/foreground/reconnect triggers one catch-up before online Picked List display.
+- Concurrent edits are reconciled against the latest authoritative state. Keep non-conflicting changes, recalculate dependent values and require employee resolution for conflicts. Deleted targets block stale Commit and cannot be recreated from cache.
+- Any temporary non-PII tombstone needed for offline synchronization is technical deletion metadata, not an archived business record, and requires explicit retention.
+
+See [HMP-SPEC-06](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md) §§5–7 and [PCR-01](./PCR01_DATA_ARCHITECTURE.md) for detailed invariants and acceptance tests.
