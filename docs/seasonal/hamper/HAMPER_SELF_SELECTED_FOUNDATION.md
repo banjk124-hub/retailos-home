@@ -441,3 +441,61 @@ Reconciliation is field/line scoped, not whole-record replacement:
 ### 19.4 Scope and approval boundary
 
 This decision defines the target business behavior and consistency contract. Logical field/line merge scopes, event/cursor recovery and the atomic Save/security contract are now documented in PCR-01 §12 and HMP-RD-04 §14. Physical IndexedDB representation, deployed AUTH/site-permission mapping, actual DEV database reconciliation and final event/cursor mechanism remain implementation gates. This does not authorize runtime, IndexedDB schema, Supabase schema/RPC/RLS/Realtime or Production changes.
+
+
+## 20. Owner scope correction — single-store, Customer deferred, stock-aware Hamper quantity — 2026-12-25
+
+This section supersedes any conflicting Customer-first, multi-branch/site or per-line-only stock interpretation elsewhere in this document.
+
+### 20.1 Current release scope
+
+- The current Hamper workflow is for **one internal store only**. There is no branch selector, branch hierarchy, cross-branch inventory, branch transfer or branch-scoped business context in this release.
+- Employee authentication and role/operation authorization remain necessary where the operation is sensitive. They are not a reason to introduce branch/site partitioning.
+- **Customer is not part of the current workflow.** No Customer profile, phone matching, Customer Context, Customer PII, Customer deletion, Customer-specific cache or Customer UI is required for this release. Customer is a possible future extension only; its data model and UI must not become a current dependency or block the single-store Hamper workflow.
+- Current workflow is one internal-store Hamper Context containing one or more Hamper configurations, without Customer association. Do not infer customer/display variants from missing fields.
+- Retire the earlier Customer-data audit as a prerequisite for current SPEC completion. If Customer is reconsidered later, run a separate discovery/privacy/data specification before adding it.
+
+### 20.2 Quantity-aware stock feasibility at Review/confirmation
+
+The stock check must validate the **physical product demand for the number of identical Hampers being confirmed**, not merely the quantity inside one Hamper.
+
+For each Hamper configuration (h), product line (p), and requested physical Hamper count (n_h):
+
+`required(p) = Σ_h (lineQty(h,p) × hamperCount(h))`
+
+Aggregate demand by stable source product identity across all configurations in the same Context before comparing with the latest usable stock snapshot.
+
+`shortage(p) = max(0, required(p) - availableSnapshot(p))`
+
+Example: one Hamper contains A×1, B×2, C×3. Employee confirms 4 identical Hampers. Required demand is A=4, B=8, C=12. If B snapshot stock is 3, the Context is short by 5 units of B. The employee must be shown the shortage and cannot confirm 4 Hampers unchanged.
+
+Rules:
+- Evaluate at Review whenever the employee changes a Hamper count, a line quantity, composition, or relevant stock snapshot; always re-evaluate immediately before the final confirmation action.
+- Aggregate same product across multiple Hamper configurations. Do not compare each configuration independently if the configurations draw from the same store stock.
+- Compare against a fresh, valid, non-negative snapshot quantity. Unknown, stale beyond the accepted freshness policy, missing identity or unparseable stock is **not** sufficient evidence to pass the check; show an explicit unresolved availability state and block final confirmation until refreshed or resolved under an approved policy.
+- For a shortage, show product identity, per-Hamper quantity, number of Hampers, total required, available snapshot quantity and shortage. Offer only valid employee actions: reduce the number of Hampers, reduce line quantity where business-allowed, replace/remove the product, or refresh stock. Never silently clamp quantities or alter composition.
+- Recalculate all affected Hamper totals and Context totals after a quantity adjustment. Inventory demand and monetary totals are separate calculations.
+- Existing committed lines whose collection was already confirmed are not re-collected merely because a later snapshot is zero. In edit mode, apply this feasibility gate to newly added/changed demand and any line whose collection status is not already confirmed; preserve the existing collection contract. A change in requested Hamper count changes physical demand and must be checked against the current stock evidence.
+- A passing snapshot check is an **availability feasibility check only**. It does not reserve stock, decrement stock, guarantee live stock at the physical shelf, or replace POS/inventory transaction processing.
+- Record the snapshot identity/time used for the review result so the employee can understand its freshness. If the source changes before final confirmation, invalidate the previous pass and recalculate.
+
+### 20.3 Employee-facing Review and UI/UX contract
+
+- Place a persistent, readable Hamper-count control beside the relevant Hamper configuration summary; show both count of identical Hampers and the per-Hamper composition.
+- Review must distinguish **per-Hamper quantity** from **total store demand**. Do not label the per-Hamper line quantity as total stock demand.
+- Provide a context-level availability summary (for example: đủ tồn theo snapshot / thiếu hàng / chưa xác định được tồn) and line-level detail for every affected product.
+- Shortage is a blocking business state, not a transient toast. Keep the primary confirmation disabled while any blocking shortage or unresolved stock state remains; explain exactly what needs adjustment.
+- When the count changes, update demand, shortage and monetary extended totals in place with localized feedback. Do not reset the View, close Review or replay page entrance.
+- Desktop and Mobile share the same validation rules but may use different composition: Desktop can expose a compact demand table; Mobile should use stacked product rows/cards with required, available and shortage values kept together. Avoid horizontal overflow and avoid hiding the primary action below the fold.
+- Accessibility: expose the validation state in text, associate each shortage with its product and controls, announce material changes through the established live region, and do not rely on color/motion alone.
+
+### 20.4 Calculation separation and invariants
+
+- Per-Hamper merchandise total = sum(applied unit price × line quantity).
+- Extended Hamper total = per-Hamper total × number of identical Hampers.
+- Context bill total = sum(extended totals across configurations).
+- Inventory required quantity = sum(line quantity × Hamper count) by product identity across configurations.
+- Never multiply a line quantity by Hamper count twice. Never use a monetary total as a proxy for stock demand.
+- Unresolved price blocks a complete monetary total under the existing price contract; unresolved stock blocks final quantity confirmation under this section. These are separate blocking reasons and must be presented separately.
+
+This is a binding business/ED/PCR-01 requirement. It does not authorize runtime, IndexedDB, database, Supabase, stock reservation, stock decrement or POS changes.

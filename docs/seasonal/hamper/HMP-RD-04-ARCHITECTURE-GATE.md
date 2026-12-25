@@ -509,3 +509,14 @@ The logical contract is documented. The following remain mandatory before HMP-SP
 - selected durable event/cursor mechanism supported by the deployed service.
 
 No physical database objects, RPC names, policies, Realtime channels, Worker, local schema or runtime code are selected or authorized here. HMP-SPEC-05 must translate the accepted specifications into bounded implementation slices. The Owner must approve the complete specification and plan before any runtime/backend work.
+
+
+## 15. Current release scope correction — one internal store, no Customer dependency (2026-12-25)
+
+- Hamper is used within one internal store. Branch/site partitioning, branch selectors, cross-branch inventory and branch-level tenancy are out of scope.
+- Trusted employee authentication and operation-level authorization remain required for protected writes. They must not be expanded into an invented branch authorization model.
+- Customer is not currently implemented and is only a future extension candidate. Customer PII, profile matching, deletion, Customer Context, Customer-specific cache and UI are not prerequisites or blockers for current Hamper SPEC/runtime.
+- Remove Customer deletion/cascade and Customer retention from current HMP-SPEC-04. If Customer is later approved, it requires a separate privacy/data/security gate.
+- HMP-SPEC-04 should define single-store employee authorization, atomic expected-revision enforcement, idempotency, audit of Hamper mutations, authoritative read-back and event recovery only.
+- Stock feasibility is a client/domain rule based on the latest valid Seasonal stock snapshot; it is not a server-side stock reservation contract. The authoritative Hamper commit must not claim that stock is locked or decremented.
+- No physical database, RLS, RPC or event implementation is selected or authorized by this scope correction.

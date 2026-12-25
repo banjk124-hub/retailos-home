@@ -794,3 +794,13 @@ A working contract has been added to HAMPER_SELF_SELECTED_FOUNDATION.md §12. It
 **Not implemented:** remote committed edit, three-way merge engine, durable event cursor/replay, tombstone propagation for this edit path, atomic server-side compare-and-swap or any new schema/RPC/RLS/Realtime. Existing historical migrations/code must not be treated as proof that this new contract is implemented.
 
 **Release gates remain:** trusted site/employee authorization; Customer PII and deletion retention policy; exact business field/numeric decisions; ED conflict/offline/deleted states; accepted HMP-SPEC-03/04; HMP-SPEC-05 implementation plan; explicit owner approval before runtime/backend work.
+
+
+## 31. SPEC-05 scope correction and implementation status — 2026-12-25
+
+- Current Hamper scope is one internal store. Branch/site partitioning is not required; employee authentication/operation authorization remains.
+- Customer is deferred as a possible future extension and is not implemented or required by the current workflow. Customer fields, PII, matching, deletion and Customer UI/cache are not current blockers.
+- Quantity-aware stock feasibility is now a required Review/confirmation contract: aggregate demand = Σ(per-Hamper product quantity × configured Hamper count), aggregated by stable product identity across configurations. Insufficient/unknown/stale stock blocks confirmation with actionable UI feedback.
+- No stock reservation, decrement or POS side effect is introduced.
+- SPEC-05 plan is documented in ROADMAP §12. Runtime, IndexedDB schema, Supabase/database, Realtime and Production work remain unimplemented and unauthorized pending explicit approval.
+- This document update is specification evidence only; it is not evidence of runtime implementation, CI pass or physical-device acceptance.

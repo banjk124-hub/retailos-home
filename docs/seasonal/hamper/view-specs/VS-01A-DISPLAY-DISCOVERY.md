@@ -320,3 +320,28 @@ The owner subsequently authorized the existing Display Spotlight → Display wor
 This does not reopen VS-01A or change its accepted business rules. VS-01A remains the requirements authority; VS-01B owns the experience exploration and entry/interior design decisions; implementation and technical validation are tracked as downstream VS-01 work. The original non-scope statement about runtime implementation describes the discovery phase and does not prohibit the later, explicitly authorized runtime slice.
 
 Commit, authoritative Hamper persistence, server-side permission/RLS, idempotency, revision handling and Production remain gated and are not authorized by PR #385.
+
+
+## 13. Owner correction — current one-store scope and quantity-aware confirmation (2026-12-25)
+
+The current Hamper workflow is for one internal store. Customer is not part of this release and remains a possible future extension only. This VS does not require Customer fields, PII, customer matching or a Customer workflow. No branch/site selector or branch-scoped inventory is introduced.
+
+### 13.1 Product selection versus final Hamper-count validation
+
+The existing zero-stock Add gate remains: a product with zero stock cannot be newly added. However, a positive stock label at product discovery is not sufficient to validate a completed multi-Hamper order.
+
+At Review, after the employee chooses the number of identical Hampers, calculate the aggregate product demand across the Context. For each product, `required = per-Hamper line quantity × Hamper count`, summed across configurations sharing the same stable source product identity.
+
+Example: B is 2 units per Hamper; employee chooses 4 Hampers; B demand is 8. If snapshot stock is 3, show shortage 5 and block confirmation. Do not accept the count of 4 unchanged.
+
+### 13.2 Employee resolution and state behavior
+
+- Recalculate on Hamper count, line quantity, composition and relevant stock snapshot changes.
+- Show per-Hamper quantity, Hamper count, total required, available snapshot quantity and shortage together.
+- Let the employee reduce Hamper count, adjust permitted line quantities, replace/remove the product or refresh the source. Never silently change the count/composition.
+- Unknown, malformed or stale stock is unresolved and blocks final confirmation.
+- Keep the Review view, scroll/focus and Working State intact while values update; use localized motion/feedback rather than a full-page transition.
+- A stock pass is snapshot feasibility only. It does not reserve/decrement inventory or guarantee live stock.
+- Existing committed lines with confirmed collection are not re-collected merely due to a later zero-stock snapshot; edit-mode checks follow the unchanged-versus-new/changed line contract.
+
+The detailed calculation and cross-configuration aggregation contract is in PCR-01 §13 and the employee-facing Review contract in HAMPER_COMPOSITION_REVIEW_CONTRACT.md §13.

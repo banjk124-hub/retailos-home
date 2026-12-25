@@ -547,3 +547,50 @@ Minimum acceptance scenarios:
 12. A source product row changes or becomes ambiguous during reconciliation; the employee's selected line is preserved but marked unresolved under the existing product-source contract.
 
 These are target acceptance requirements, not completed tests. HMP-SPEC-05 must map each scenario to deterministic fixtures, service tests, browser tests and multi-device/device acceptance evidence. CI passing alone cannot establish the real two-employee/device behavior.
+
+
+## 13. Single-store stock-demand validation and Review consistency — 2026-12-25
+
+### 13.1 Scope and authority
+
+The current Hamper deployment is scoped to one internal store. Do not introduce branch/site IDs, branch partitioning, branch selection or cross-branch inventory into the current data model. Employee identity and authorization are separate concerns. Customer is deferred; no Customer entity, PII or Customer cache is required for this release.
+
+### 13.2 Source facts and derived demand
+
+- Stock is sourced from the existing Seasonal Derived Cache projection; do not create a parallel stock source.
+- Preserve stable source product identity and the exact snapshot/release/commit identity and freshness metadata used for the Review decision.
+- For each Context, aggregate product demand across all Hamper configurations:
+  `requiredQty(productId) = Σ(configuration.lineQty(productId) × configuration.hamperCount)`.
+- `shortageQty = max(0, requiredQty - availableSnapshotQty)`.
+- The aggregation key is the stable source product identity, not product name, barcode text alone, display label or array position.
+- Derived demand is recalculated from the current composition and count. It is never stored as an independently editable source of truth.
+- Do not multiply an already-extended demand value a second time. Monetary totals and inventory demand remain separate projections.
+
+### 13.3 Snapshot validity and revalidation
+
+- Missing, malformed, negative or stale-beyond-approved-policy stock is unresolved, not available and not zero by inference.
+- The freshness threshold must be grounded in the actual Seasonal snapshot contract and operational cadence; do not invent a duration in SPEC.
+- A stock/source refresh invalidates prior feasibility results for affected product identities. Recompute without overwriting employee edits.
+- Review computes continuously/local-first; final confirmation performs a last validation against the latest valid local snapshot available to the client.
+- The check is a snapshot feasibility check only. It does not lock/reserve stock, decrement inventory or guarantee no other store activity consumes stock after the snapshot.
+- In edit mode, preserve prior collection confirmation for unchanged committed lines; validate new/changed demand and any quantity increase according to the collection contract. A changed Hamper count must re-evaluate aggregate physical demand.
+
+### 13.4 UI state contract
+
+Expose one of these Context-level states:
+- `available`: all required quantities are covered by valid stock snapshots.
+- `shortage`: one or more product identities have insufficient stock.
+- `unknown`: one or more required product identities have missing, malformed or stale stock evidence.
+
+Each affected product row must expose required quantity, available snapshot quantity, shortage (when calculable), source freshness and a clear resolution path. Shortage/unknown are blocking states for final confirmation. Keep the local Working State and composition intact while the employee adjusts count/composition or refreshes source data.
+
+### 13.5 Acceptance invariants
+
+- One Hamper A×1/B×2/C×3, four Hampers: demand A=4, B=8, C=12.
+- B snapshot=3 means shortage=5 and final confirmation is blocked.
+- Across multiple configurations, demand for the same stable product identity is summed before comparison.
+- Same label but different product IDs are not combined.
+- Exact availability boundary passes; any positive shortage blocks.
+- Snapshot change between Review and confirmation triggers recomputation.
+- Quantity changes update stock demand and monetary totals independently.
+- No stale derived demand, silent quantity clamping, reservation or decrement is permitted.

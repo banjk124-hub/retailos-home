@@ -247,3 +247,29 @@ The logical merge keys/conflict scopes, cache ownership, event/cursor recovery, 
 The Picked Hamper List is a read-only projection of the last verified committed Context. Opening an existing item creates a separate local Edit Working State; it does not mutate the list projection. The employee edits locally and the committed record changes only after explicit Save succeeds.
 
 If a newer commit arrives during editing, preserve the active Working State, fetch the latest Context and reconcile base/local/remote by stable identities. Do not overwrite local intent, merge conflicting edits silently or save against a stale revision. PCR-01 §12 is the detailed binding contract for merge rules, offline/event recovery and deletion safety; this Review contract must not define a competing algorithm.
+
+
+## 13. Review quantity and stock feasibility — binding correction (2026-12-25)
+
+Review must validate the quantity of physical Hampers being confirmed, not only the number of units inside one Hamper.
+
+For each stable product identity, total demand is the sum of `line quantity per Hamper × number of identical Hampers` across every configuration in the current Context. Example: B×2 in each Hamper × 4 Hampers = 8 required units. If the valid stock snapshot contains 3, show shortage 5 and block final confirmation.
+
+Review must:
+- show per-Hamper quantity separately from aggregate store demand;
+- show required, available snapshot quantity and shortage per affected product;
+- treat unknown/stale/malformed stock as unresolved and blocking, not as available;
+- recompute on Hamper count, line quantity, composition or relevant snapshot changes;
+- preserve the employee's local work while the employee reduces count, adjusts composition or refreshes source data;
+- revalidate immediately before confirmation;
+- distinguish inventory feasibility from monetary totals and from physical stock reservation.
+
+A passing check does not reserve/decrement stock or guarantee live shelf availability. The precise stock freshness threshold must come from the actual Seasonal snapshot contract, not an invented constant.
+
+### 13.1 UI/UX acceptance
+
+- Desktop: a compact, scannable demand/availability breakdown can sit beside the configuration and total summary.
+- Mobile: keep each product's required, available and shortage values together in a stacked row/card; no horizontal scrolling for core validation.
+- Shortage/unknown state remains visible and actionable; primary confirmation stays disabled until resolved.
+- Quantity changes update only affected values and the Context summary in place. Preserve focus, scroll and active Review state.
+- Do not communicate a blocked state using color or animation alone; expose text and accessible announcements.

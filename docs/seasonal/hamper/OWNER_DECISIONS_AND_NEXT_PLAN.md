@@ -405,3 +405,17 @@ This decision closes the business choice between copy/direct/history options. It
 Option B is an employee-facing direct-edit experience, not an in-place mutation of the committed record or Picked List cache. The Picked List remains a read-only committed projection. Opening an item creates a separate local Edit Working State with a captured base revision. Only explicit Save creates a new authoritative revision.
 
 PCR-01 §12 now defines the binding three-way reconciliation (base/local/remote), stable identity and conflict scopes, event/cursor recovery, offline/multi-tab behavior and deletion safety. HMP-RD-04 §13 records the supersession of the older immutable-first-release language. HMP-SPEC-04 and HMP-SPEC-05 remain required before implementation authorization.
+
+
+## 30. Owner correction — current scope and quantity-aware stock gate (2026-12-25)
+
+This is the binding scope correction for the current release and supersedes older Customer/branch planning language above where it conflicts.
+
+- Customer has not been introduced into the current Hamper operation. It is only a possible future extension. Remove Customer discovery, PII, matching, deletion, Customer Context, separate cache and Customer UI from current SPEC dependencies and acceptance.
+- RetailOS Hamper serves one internal store. Do not introduce branch/site selection, branch IDs, branch-scoped data partitioning or cross-branch inventory. Keep employee authentication and operation authorization as required security controls.
+- At Review/confirmation, calculate total physical demand as the sum of each product's quantity per Hamper multiplied by the number of identical Hampers in each configuration, aggregated across configurations by stable product identity.
+- If any required quantity exceeds the available valid stock snapshot, show exact demand/available/shortage and block confirmation until the employee adjusts the Hamper count or composition, or refreshes/resolves the source state.
+- A stock feasibility pass does not reserve or decrement inventory and does not guarantee live shelf stock.
+- SPEC-05 is now the integrated delivery plan covering business calculation, PCR-01, Review UX, confirmation gate, concurrency, CI, physical-device acceptance and rollback.
+
+The worked example and binding UI/data rules are in [HAMPER_SELF_SELECTED_FOUNDATION.md §20](./HAMPER_SELF_SELECTED_FOUNDATION.md#20-owner-scope-correction--single-store-customer-deferred-stock-aware-hamper-quantity--2026-12-25) and [ROADMAP.md §12](./ROADMAP.md#12-hmp-spec-05--integrated-implementation-plan-owner-correction-2026-12-25). No runtime or backend changes are authorized by this specification update.

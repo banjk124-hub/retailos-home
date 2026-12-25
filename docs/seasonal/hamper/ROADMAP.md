@@ -300,3 +300,66 @@ The owner-confirmed Option B edit path changes the earlier immutable-first-relea
 
 ### HMP-SPEC-05 — integrated plan
 After HMP-SPEC-03/04 and owner/business/privacy blockers are closed, produce dependency-ordered implementation slices with files/systems affected, test fixtures, concurrency/failure tests, CI/device gates, rollback and explicit exclusions. Runtime/backend work remains unauthorized until owner approval of the complete specification and plan.
+
+
+## 12. HMP-SPEC-05 — integrated implementation plan (owner correction 2026-12-25)
+
+**Current scope:** one internal store, one employee Hamper workflow, no Customer capability in this release. Customer is deferred as a possible later extension. No branch/site partitioning is required. This section supersedes earlier SPEC table entries and VS-01/VS-02 sequencing wherever they imply Customer is current scope.
+
+### 12.1 SPEC status and dependency correction
+
+| Specification | Current target | Exit condition |
+|---|---|---|
+| SPEC-01 Business | One-store Hamper Context; multiple configurations; per-Hamper count; aggregate stock feasibility; price/quantity math | Business contract and source/edge-case audit accepted |
+| SPEC-02 ED/UI | Discovery → composition → Review → quantity validation → explicit confirmation → Picked List; Desktop/Mobile behavior | Each View/state contract and interactive prototype accepted |
+| SPEC-03 PCR-01 | Source identity, cache, Working State, committed replica, edit reconciliation, stock snapshot provenance and demand calculation | Logical data/cache contract and failure/recovery matrix accepted |
+| SPEC-04 Commit/security | Authenticated employee, single-store authorization, atomic revision/idempotency/save, no branch scope | Trusted employee/role contract and commit security/failure contract accepted |
+| SPEC-05 Integrated plan | Dependency-ordered implementation slices, tests, CI/device acceptance, rollback and evidence | Owner approval of complete plan |
+| Runtime | Implement approved slices only | Separate explicit implementation authorization |
+
+Customer-data audit, Customer PII, Customer deletion and Customer-specific UI/cache are removed from current dependencies. Branch/site authorization and branch selectors are removed from current scope. Employee authentication/operation authorization remain.
+
+### 12.2 Implementation sequence
+
+1. **S0 — Contract and source audit:** verify current DEV Seasonal product projection, stock field semantics, snapshot freshness/LKG, stable product identity, current employee auth/role source and existing UI entry points. Do not invent stock freshness thresholds or trusted role claims.
+2. **S1 — Pure calculation/domain layer:** implement and unit-test per-Hamper totals, extended totals, Context totals, aggregate demand by stable product identity, shortage calculation, unknown/stale stock handling and no-double-multiplication invariants. No UI or persistence change in this slice.
+3. **S2 — Review UX:** add per-configuration Hamper count, total demand, availability status and line-level shortage explanation. Desktop/Mobile may differ in layout, not business result. Keep local state/cache behavior; no backend write.
+4. **S3 — Confirmation gate:** re-evaluate against the latest available valid snapshot immediately before explicit confirmation. Block unresolved/insufficient demand; preserve employee composition and let them adjust count/lines or refresh source. No reserve/decrement.
+5. **S4 — Local persistence and recovery:** align Working State and source snapshot provenance; verify refresh, interrupted work, cache failure and stale source handling. Avoid schema changes until current IndexedDB is audited and the design is approved.
+6. **S5 — Authoritative committed lifecycle:** only after SPEC-03/04 approval, implement atomic idempotent create/update, expected revision, authoritative read-back, Picked List projection and minimal invalidation event.
+7. **S6 — Edit/concurrency:** implement local Edit Working State, three-way reconciliation, stale revision rejection, uncertain Save recovery and multi-employee acceptance.
+8. **S7 — Integrated acceptance:** run exact-head CI, Playwright/domain/integration tests, Desktop/Mobile visual review, physical iOS Safari/Android Chrome, offline/reconnect, two-employee concurrency and owner acceptance. Production is a separate authorization gate.
+
+### 12.3 Minimum domain test matrix
+
+- One Hamper A×1/B×2/C×3; count=1 and count=4.
+- B stock=3 with B×2 per Hamper and count=4 → required 8, shortage 5; confirmation blocked.
+- Exact stock boundary (required equals available) passes; one unit below fails.
+- Multiple configurations use same product identity: aggregate before comparing stock.
+- Same display name but different stable source identities do not merge.
+- Duplicate lines with same stable product identity aggregate once for demand; monetary line semantics remain deterministic.
+- Count decrement/increment, line quantity change, remove/replace and stock snapshot refresh recalculate without stale values.
+- Null, negative, malformed, stale or missing stock never silently passes as available.
+- Source refresh between Review and final confirmation invalidates the previous result.
+- Existing committed collected lines are not re-collected on edit; newly added/changed lines follow the collection and stock gate.
+- Price unresolved and stock unresolved remain distinct blockers.
+- No stock reservation/decrement/POS side effect occurs.
+- Concurrent local edits and stale expected revision preserve local work and reject stale commit.
+
+### 12.4 UI/UX acceptance
+
+- Employee can identify per-Hamper composition, Hamper count, aggregate demand and shortage without mental multiplication.
+- Insufficient stock is persistent, actionable and blocks final confirmation; no success animation or completion state is shown.
+- Adjusting count updates demand, extended monetary total and availability in place.
+- Mobile shows required/available/shortage together without clipping; primary action remains reachable.
+- Desktop presents dense operational detail without duplicating totals or mixing monetary and inventory quantities.
+- Keyboard, screen reader, Reduced Motion, focus restoration and touch targets are included in acceptance.
+- No test is considered device acceptance unless exercised on the physical target device.
+
+### 12.5 Rollback and release controls
+
+- Each implementation slice is isolated behind its approved feature boundary; no speculative migration or destructive cleanup.
+- Pure calculation changes can be reverted independently from UI changes.
+- Local schema migration, if later approved, must be versioned, idempotent, preserve recoverable Working State and have a tested rollback/recovery path.
+- Remote commit changes require backward-compatible payload/version handling, idempotency and server-side revision enforcement; do not roll back by deleting committed business data.
+- Do not deploy or modify Production. Do not merge the specification PR or start runtime work until the complete plan and specification receive explicit owner approval.

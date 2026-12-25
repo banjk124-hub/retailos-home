@@ -703,3 +703,27 @@ The screenshots reviewed on 2026-12-22 showed that the independent tags were pre
 - [ ] No nested-card appearance, inconsistent radius, clipping or horizontal overflow.
 - [ ] Detail spacing is balanced; no stranded SPOT tag or stretched quantity strip.
 - [ ] Motion does not cause geometry jumps; Reduced Motion passes.
+
+
+## 18. Review-to-confirmation stock feasibility — ED binding addition (2026-12-25)
+
+The workspace must distinguish product discovery availability from the quantity feasibility of the complete Hamper order. Search/Detail stock labels remain snapshot information; Review owns the final multi-Hamper demand explanation.
+
+### 18.1 Review presentation
+
+- Present a count control for the number of identical physical Hampers in each configuration.
+- For each product, expose per-Hamper quantity and aggregate required quantity after multiplying by the configuration count. Aggregate across configurations by stable product identity.
+- Provide a clear Context-level state (available, shortage or unknown) and actionable product-level detail.
+- Example: B×2 per Hamper × 4 Hampers = 8 required; stock snapshot=3; shortage=5. Confirmation is blocked until the employee changes the count/composition or resolves the source.
+- Keep monetary totals distinct: per-Hamper total, extended total and Context total must not be confused with stock demand.
+
+### 18.2 Interaction and responsive behavior
+
+- Changing Hamper count updates demand, shortage and extended monetary totals in place. Do not reset Search, Basket, Review, focus or scroll.
+- Shortage and unknown are persistent blocking states, not toast-only feedback. Disable the final confirmation control and state the exact blocking products and quantities.
+- Desktop may use a compact table or split summary; Mobile uses stacked rows with required/available/shortage grouped together and the primary action reachable without horizontal scrolling.
+- Keep one validation result model across platforms; only presentation geometry and motion may differ.
+- Announce material state changes accessibly and ensure color/motion are supplemental.
+- Revalidate against the latest valid stock snapshot immediately before confirmation. If the snapshot identity changes, recompute before allowing the action.
+
+This is a specification contract only. It does not claim the current runtime implements this behavior.
