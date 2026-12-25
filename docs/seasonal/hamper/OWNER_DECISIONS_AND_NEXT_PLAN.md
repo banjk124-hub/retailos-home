@@ -375,7 +375,7 @@ The Owner has resolved seven of the nine HMP-SPEC-01 decision points. The canoni
 3. A no-Customer Context normally has one Hamper, but the model is not locked to one.
 4. Existing Customer selection allows the employee to choose an existing Context or create a new Context.
 5. Phone number is the primary Customer matching key.
-6. Display-to-customer conversion requires employee confirmation of quantity.
+6. Customer identification is resolved at Review within the same Hamper Context; no separate Display-to-Customer conversion/copy step exists.
 7. Deleting a Customer means deleting the Customer profile and all related Contexts.
 
 **Still open:**
