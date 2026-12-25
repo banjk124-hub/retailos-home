@@ -631,8 +631,6 @@ No infrastructure provisioning, schema migration, runtime or provider mutation i
 
 ## Architecture gate — supplement is append-only at configuration level
 
-## Owner-confirmed rule — supplement appends new Hamper configuration(s) (2026-12-25)
-
 **Decision status: CONFIRMED by the owner.** When an employee explicitly chooses to supplement an eligible existing Context, the incoming composition is appended as one or more new Hamper configurations within that Context.
 
 Binding invariants:
