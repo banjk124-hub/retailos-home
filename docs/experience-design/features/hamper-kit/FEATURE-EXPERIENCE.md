@@ -611,3 +611,31 @@ Binding invariants:
 6. Editing an existing committed configuration remains a separate Option B local Edit Working State + explicit Save flow. Any three-way merge used to reconcile concurrent edits is not supplement semantics and must not be reused to merge a new composition into an existing configuration.
 
 This decision resolves the supplement semantics gate in HMP-SPEC-06. It does not approve implementation, schema, provider, authorization, archive-target or deployment choices. Those remain governed by the full specification and owner approval gate.
+
+
+## ED owner-confirmed Picked List hierarchy and interaction contract — 2026-12-25
+
+The Picked Hamper List must hide technical aggregate complexity behind progressive disclosure:
+
+1. **Anonymous Hamper:** display each Hamper directly at the top level.
+2. **Customer-associated Context:** display one compact group with Customer name, phone, Pick date and number of Hampers.
+3. **Group detail:** selecting the Customer/pick group reveals its individual Hampers.
+4. **Hamper detail:** selecting one Hamper reveals its Product Lines and fine-grained editing controls.
+
+A Customer may have multiple independent Contexts; the interface must distinguish them rather than merge them merely because the Customer matches. The employee journey moves from overview to group to Hamper to Product Line. Avoid exposing database terminology, revisions, cursors or synchronization machinery as routine UI.
+
+### Distinct destructive and non-destructive actions
+- **Gỡ Customer** and **Xóa Customer** are different actions and must have different controls/labels and consequences.
+- Gỡ removes the association but preserves all Hampers and Product Lines, which then appear as anonymous entries.
+- Xóa removes the Customer and all Hamper data belonging to that Customer. Show an explicit confirmation naming the cascade scope.
+- Deleting one Hamper removes only that Hamper and its Product Lines.
+- Product-level edits remain staged until one explicit Save.
+
+The UI may use multiple components, buttons, menus and confirmation surfaces. Do not force unrelated actions into one generic control. Destructive confirmation must be proportional to the scope and must not imply that deletion is reversible.
+
+### Save and synchronization feedback
+- Product-level changes are grouped into one explicit Save; do not show repeated save/realtime feedback for every micro-interaction.
+- Top-level detach/delete actions execute after confirmation and show one clear result.
+- External changes update only the affected visible scope. If the employee is editing the affected Hamper, preserve the local work and enter a clear conflict-resolution state based on the latest committed data.
+- On online entry/re-entry, the list is reconciled before display so stale content does not flash and then change. Offline display must clearly indicate that the cached list is not verified current.
+- Routine Realtime/cursor mechanics remain invisible; show employee-facing feedback only when an action requires attention, a conflict must be resolved, or data cannot be verified.
