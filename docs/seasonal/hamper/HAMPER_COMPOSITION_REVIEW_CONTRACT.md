@@ -217,7 +217,7 @@ This local Composition/Review contract must be interpreted under the following c
 - A no-Customer Context normally has one Hamper, but the data model is not restricted to one. A Customer-associated Context may contain multiple Hampers.
 - Selecting an existing Customer requires an explicit employee choice between an existing Context and creating a new Context.
 - Phone number is the primary Customer matching key; this does not settle which fields are mandatory for a new Customer.
-- Display-to-customer conversion requires employee confirmation of the copied quantity; the source Context remains unchanged.
+- The former Display-to-Customer conversion/copy step is superseded. Customer is identified at Review in the same Context before first commit; no second Context or copied composition is created.
 - Customer deletion/cascade is not yet authorized; define its business scope, authorization, audit and retention in the Customer lifecycle specification before implementation.
 
 Still open pending audits: new Customer required fields; numeric limits and monetary precision/rounding. Do not add fields, schema, UI constraints or migrations based on assumptions. The canonical decision register is [HAMPER_SELF_SELECTED_FOUNDATION.md §12.13](./HAMPER_SELF_SELECTED_FOUNDATION.md).
