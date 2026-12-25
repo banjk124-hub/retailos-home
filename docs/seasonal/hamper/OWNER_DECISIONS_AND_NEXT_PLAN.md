@@ -534,3 +534,8 @@ This correction supersedes any interpretation that Cloudflare must host all back
 Budget is normally a **per-Hamper reference**, not a hard validation cap unless the employee or an approved business rule explicitly makes it one. It is contextual planning information. It can be blank for anonymous/display Hamper and must not be treated as a permanent Customer attribute. The employee may revise it in the current Context.
 
 This correction does not authorize runtime, schema, Worker, D1, Supabase, Realtime, production or deployment changes.
+
+
+## Context-driven orchestration — lifecycle and runtime continuation
+
+The latest binding routing behavior is specified in [HMP-SPEC-06](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md). Preserve selected Customer while composing; Review offers new Context or explicit supplement to an eligible Context for that same Customer. Supplement does not silently merge product lines. The proposed initial eligibility rule, archive exclusion, revision conflict behavior and append-as-new-configuration semantics remain subject to the owner confirmations listed in SPEC-06 §10. Runtime source audit confirms these behaviors are not yet implemented.
