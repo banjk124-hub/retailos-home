@@ -563,3 +563,38 @@ This decision supersedes every conflicting 2026-12-25 statement that Customer is
 - Update ED, PCR-01, RD-04 and SPEC-05 consistently. Do not initialize runtime or change schemas until the complete corrected specification and plan are approved.
 
 This is a binding correction to the business model, not implementation authorization.
+
+## Gate — Customer intake and Cloudflare-first infrastructure (2026-12-25)
+
+### Customer data gate
+
+The owner has supplied the initial intake fields:
+- Customer profile: name and phone (core fields); company name and MST (optional).
+- Context/request: requested Hamper quantity and budget.
+- Anonymous Context remains valid when no Customer is identified.
+
+Before schema or UI implementation, resolve:
+1. Whether budget is per Hamper or for the whole Context.
+2. Whether requested quantity is a planning target distinct from actual configured Hamper quantities (recommended: yes).
+3. Phone canonicalization, duplicate matching, shared phone and collision resolution.
+4. Whether a Customer can be created only at first successful Context commit or needs a separate profile-save lifecycle.
+5. Which employees may view/edit Customer PII, audit visibility, retention, correction and deletion.
+6. MST format/validation and whether company name/MST are merely profile metadata or needed for a later quote workflow.
+7. The quote workbook is a later local-export reference only; address, email, invoice data, VAT, payment terms and quote calculations are not current Customer requirements.
+
+### Cloudflare-first infrastructure gate
+
+Preferred target: Workers API + D1 authoritative relational store. Durable Objects may provide coordination/event delivery only if required. R2 is optional for retained files; KV is non-authoritative; Queues/Workflows/Cron are introduced only for proven asynchronous/scheduled jobs. Existing PWA hosting remains unchanged during specification.
+
+Required proof before implementation:
+- D1 atomic aggregate write and expected-revision compare-and-swap under concurrent employee saves.
+- Idempotent commit/retry and uncertain-outcome recovery.
+- Durable event/cursor recovery or equivalent invalidation mechanism without treating event payload as authoritative.
+- Authentication and role enforcement against the actual DEV identity source; do not assume Cloudflare Access or Supabase Auth is already the chosen identity provider.
+- Backup, restore, export, retention, monitoring, quota alarms and controlled paid-tier path.
+- One authoritative write path per data domain; no dual-write between D1 and Supabase.
+- Load model for approximately 60 employees, with bounded queries and offline-first client projections.
+
+Supabase remains conditional: retain only an existing or required capability after auditing it. The free tier's smaller DB/egress/storage and inactivity pause behavior must be compared against the actual operational requirement; it is not automatically the primary database.
+
+No infrastructure provisioning, schema migration, runtime code, Supabase mutation or Production change is authorized by this gate.
