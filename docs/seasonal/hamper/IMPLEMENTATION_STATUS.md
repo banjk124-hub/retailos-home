@@ -1027,3 +1027,18 @@ Do not mark Runtime accepted from UI appearance alone. Evidence must cover domai
 ### Next checkpoint
 
 R1 begins from a fresh isolated branch created from the then-current DEV `main` after the documentation alignment PR is merged and its exact-head CI passes. The first implementation task is a narrow source/provenance and consumer audit, followed by model integration, Review presentation and tests. No broad refactor is bundled into R1.
+
+
+## 2026-12-26 — Owner clarification: shortage does not block Pick
+
+The owner confirmed that an employee may Pick immediately even when stock is zero or positive-but-insufficient. For affected product codes, the employee acknowledges the shortage and may mark that an order follow-up is needed if they still intend to Pick. This is a shared operational status for employees and managers to coordinate and handle outside the Hamper workflow; it is not a purchase order or stock reservation.
+
+Track separately:
+- Stock assessment (known sufficient / known shortage / unknown or invalid / not attributable).
+- Employee acknowledgement of the exact assessment.
+- Order follow-up indication for the affected product code.
+- Pick progress/status.
+
+The shared committed view must keep these facts consistent for the employee operating the Hamper and employees/managers observing it. Realtime only signals invalidation; the latest committed revision remains authoritative. Unknown or invalid stock must not be converted into a fabricated shortage quantity. No supplier integration, stock reservation, stock decrement or replenishment gate is introduced.
+
+This is a confirmed business-rule correction; runtime implementation and persistence remain subject to the slice plan and technical gates.
