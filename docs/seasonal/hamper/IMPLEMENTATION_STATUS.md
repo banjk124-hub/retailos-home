@@ -1042,3 +1042,8 @@ Track separately:
 The shared committed view must keep these facts consistent for the employee operating the Hamper and employees/managers observing it. Realtime only signals invalidation; the latest committed revision remains authoritative. Unknown or invalid stock must not be converted into a fabricated shortage quantity. No supplier integration, stock reservation, stock decrement or replenishment gate is introduced.
 
 This is a confirmed business-rule correction; runtime implementation and persistence remain subject to the slice plan and technical gates.
+
+
+## 2026-12-26 — Direct vertical-slice execution correction
+
+The owner has superseded older prototype-first planning gates. Once PR #430 merges and exact post-merge DEV `main` is audited with green CI, runtime work proceeds directly in bounded vertical slices. ED and PCR-01 remain mandatory; a separate interactive prototype is optional only for a concrete unresolved risk. No implementation slice is held solely for prototype creation. Source audit, regression tests, exact-head CI and separate persistence/provider/Production gates remain mandatory.
