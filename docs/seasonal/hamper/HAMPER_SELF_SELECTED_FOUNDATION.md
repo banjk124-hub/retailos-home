@@ -562,3 +562,12 @@ Budget is normally a per-Hamper reference value attached to the request Context,
 The owner-confirmed Picked List hierarchy, Review-time optional Customer selection, Gỡ versus Xóa semantics, micro-edit batching, immediate top-level operations, latest-state conflict resolution and final-state synchronization are specified in HMP-SPEC-06, PCR-01 and FEATURE-EXPERIENCE. Any earlier sentence in this foundation that excludes Customer, requires Customer detach/delete, or prohibits Runtime after the documentation merge is historical and superseded.
 
 Execution: finish cross-document alignment, green CI on the exact DEV documentation PR head, merge, re-audit merged main, then implement Runtime on verified main only. Production remains excluded.
+
+
+## Owner correction — shortage acknowledgement, order follow-up and Pick (2026-12-26)
+
+For zero or positive-but-insufficient stock, the employee must acknowledge the exact Review stock exception. If they intend to Pick an affected product code, they must record the order-follow-up status before or as part of initiating Pick. Pick may proceed immediately without waiting for manager handling, supplier action or replenishment.
+
+The order-follow-up status is a shared coordination signal for employees and managers to handle outside this Hamper workflow. It is not a supplier purchase order, stock reservation, inventory decrement or evidence of receipt. Stock assessment, acknowledgement, order-follow-up and Pick progress remain separate facts and must be visible consistently to the acting employee and observers.
+
+A Pick status is not proof of physical collection or fulfilment. Do not infer a collected quantity or inventory movement from it. Any physical collection evidence must be recorded separately and explicitly. Unknown/invalid stock remains a verification state; do not invent a shortage or order quantity.
