@@ -1,9 +1,9 @@
 # HMP-SPEC-05 — Integrated Implementation Plan
 
-**Status:** Drafted for owner review; not implementation authorization.  
+**Status (2026-12-26):** Integrated target plan; DEV Runtime is owner-authorized after documentation merge and exact-main re-audit. Current executable slice state is maintained in HMP-RUNTIME-IMPLEMENTATION-PLAN.md; this document remains the higher-level business/data/acceptance plan.  
 **Scope:** One internal store, one Hamper workflow, optional Customer association resolved at Review; no separate Customer workflow or cache.  
 **Authority:** HMP-SPEC-01 business contract, HMP-SPEC-02 ED/View contracts, HMP-SPEC-03 PCR-01 data/cache contract and HMP-SPEC-04 commit/security contract.  
-**PR change boundary:** This pull request changes documentation only. After it is merged and main is re-audited, DEV Runtime implementation proceeds under the staged plan below; Production remains excluded.
+**Execution boundary:** The documentation baseline has been merged and DEV Runtime work is proceeding in isolated slices from verified main. Production remains excluded. Provider/schema/write work remains separately gated.
 
 ## 1. Delivery objective
 
@@ -371,3 +371,18 @@ The implementation owner must report, for each slice:
 - unverified assumptions and remaining blockers.
 
 No speculative schema or provider choice. Cloudflare and Supabase must be compared against the full RetailOS workload and free-tier headroom before remote persistence is selected. No dual-write for one business record.
+
+## 14. Runtime execution alignment — 2026-12-26
+
+HMP-SPEC-05 remains the integrated business/data/acceptance plan. The executable runtime order and per-slice status are owned by [HMP-RUNTIME-IMPLEMENTATION-PLAN.md](./HMP-RUNTIME-IMPLEMENTATION-PLAN.md); do not maintain a second competing implementation sequence here.
+
+Current verified baseline: DEV `main` `385c0abb7311d5b71f1c0f819bfee444796463bf`, exact post-merge RetailOS CI run `51861712666` SUCCESS. PR #428 merged Context Review and the pure snapshot-bound stock assessment foundation.
+
+- The Context Review model already calculates Gift Set projections and aggregate demand; R1 must reuse it.
+- The stock assessment model already classifies sufficient/shortage/unknown/not-attributable; R1 must wire it to the live Review UI and explicit acknowledgement.
+- R1 does not include multi-Gift-Set IndexedDB persistence, Customer routing, authoritative Save, Picked List, provider schema or Realtime.
+- Customer is an optional final-Review association, not excluded from the current workflow. Name/phone are core identity inputs; company name/MST are optional. Request quantity and budget belong to the current Context. Privacy, matching, retention and server authorization remain gates.
+- The earlier §2 excluded-scope wording is superseded where it conflicts with the binding Customer-first owner corrections and HMP-SPEC-06.
+- The older S0–S7 stages remain the broader implementation structure. R0–R9 in the runtime plan are the finer-grained executable sequence; their relationship is defined in that plan.
+
+Do not treat the existence of a pure model as UI/runtime acceptance. Do not enable Commit until the authoritative transaction/security contract is approved and implemented.
