@@ -431,3 +431,17 @@ A slice is not Accepted until all applicable items are complete:
 **R1 exit gate:** domain and UI consume one projection; all stock states are truthful; acknowledgements are exact-key and invalidated correctly; hard blockers remain hard blockers; existing price and identity validation is unchanged; all relevant tests and exact-head CI pass; no schema/provider/Production changes; ED, PCR-01, Status and this plan agree. Legacy `collectionState` behavior may be removed only after every active consumer and persisted-record compatibility path is enumerated, migrated or deliberately retired with regression evidence.
 
 **R1 does not include:** multi-Gift-Set persistence/editor, IndexedDB schema migration, Customer/destination routing, authoritative Save, Picked List, provider selection, remote schema/RPC/RLS, Realtime, archive/delete implementation or Production.
+
+
+## Owner clarification — shortage follow-up is informational; Pick remains available (2026-12-26)
+
+This owner clarification supersedes any interpretation in this plan that an order report/request must be completed, accepted or fulfilled before an employee can Pick a Hamper.
+
+- Stock assessment, employee acknowledgement, order follow-up indication and Pick progress are separate business facts. Do not collapse them into one stock or workflow status.
+- For zero stock or positive-but-insufficient stock, the employee may acknowledge the exact shortage and indicate that the affected product code needs an order follow-up if they still intend to Pick. The employee may proceed with Pick immediately; the order follow-up is not a Pick gate.
+- The order follow-up is a coordination signal for employees and managers to see and handle outside this Hamper workflow. This release does not create a purchase order, contact a supplier, reserve stock, decrement inventory or claim replenishment.
+- The committed/shared view must expose the same assessment and acknowledgement, the order-follow-up indication and Pick status to the operating employee and observers. Realtime remains an invalidation hint; clients read the latest authoritative revision.
+- Unknown, malformed, negative or unverified stock must remain visibly distinct from a known shortage. Acknowledgement does not turn unknown stock into a known quantity; show a verification/data-quality signal rather than fabricating an order quantity.
+- A newer stock snapshot may update the current assessment, but must not erase the historical acknowledgement/order-follow-up evidence attached to an already committed revision without an explicit business operation.
+
+Implementation consequence: R1 covers Review assessment and acknowledgement; the later Picked List / operational status slice must carry independent order-follow-up and Pick states. Do not introduce an external order integration or stock reservation as part of this clarification.
