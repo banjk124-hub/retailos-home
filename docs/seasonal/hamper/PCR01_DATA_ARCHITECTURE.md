@@ -917,7 +917,7 @@ This section defines the data contract for R1. It does not authorize IndexedDB m
 
 ## Owner clarification — operational stock exception and Pick status separation (2026-12-26)
 
-The owner confirms that shortage acknowledgement and an order follow-up indication do not gate Pick. Employees may proceed with Pick immediately for a Hamper whose product demand exceeds the latest stock snapshot, including zero stock and positive-but-insufficient stock.
+The owner confirms that employees may Pick immediately after acknowledging the stock exception and recording the order-follow-up status for each affected product code they intend to Pick. They do not wait for outside order processing or replenishment.
 
 Data-contract implications (logical contract only; do not infer physical schema from these names):
 - Preserve stock assessment with exact source/snapshot identity and required/available/shortage values where calculable.
