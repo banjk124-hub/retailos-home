@@ -442,3 +442,12 @@ Next execution sequence:
 7. Validate with automated failure/concurrency/offline tests and physical iOS/Android acceptance.
 
 Each Runtime slice must be planned and reviewed jointly through business rules, PCR-01 data/cache behavior and ED experience/state behavior. Runtime must not be built as isolated UI followed by data retrofit. Production and paid-tier dependencies remain excluded.
+
+
+## 2026-12-26 — Owner clarification: stock exception and Pick
+
+The latest binding owner decision is in [OWNER_DECISIONS_AND_NEXT_PLAN.md](./OWNER_DECISIONS_AND_NEXT_PLAN.md). For zero or positive-but-insufficient stock, the employee acknowledges the exact assessment and, if intending to Pick the affected code, records its order-follow-up status before or as part of initiating Pick. Pick may proceed immediately; no wait for outside order processing or replenishment is required.
+
+This is a shared operational status contract, not supplier-order integration or inventory reservation/decrement. Pick status is not proof of physical collection or fulfilment. Stock assessment, acknowledgement, order-follow-up and Pick progress remain independent facts. Unknown/invalid stock must remain explicitly unverified.
+
+Runtime execution remains governed by HMP-RUNTIME-IMPLEMENTATION-PLAN.md. R1 wires Review assessment/acknowledgement locally; the later Picked List/operational slice carries shared order-follow-up and Pick statuses.
