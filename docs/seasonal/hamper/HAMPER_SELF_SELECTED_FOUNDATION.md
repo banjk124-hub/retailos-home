@@ -179,7 +179,7 @@ Offline recovery requires a durable event cursor or equivalent replay position, 
 
 ### HMP-SPEC-02 — ED / View architecture
 **Goal:** define the exact Review → optional customer info → Hamper configuration → context summary → confirmation journey and Picked List presentation.  
-**Exit:** per-View ED contracts, desktop/mobile behavior, transition/focus/motion/accessibility states, error/empty/loading/offline states and an accepted interactive prototype.
+**Exit:** per-View ED contracts, desktop/mobile behavior, transition/focus/motion/accessibility states, error/empty/loading/offline states and implementation acceptance evidence. A separate interactive prototype is optional, not mandatory.
 
 ### HMP-SPEC-03 — PCR-01 data/cache architecture
 **Goal:** define shared Working Context, Customer identity reference, Hamper/Line data, committed cache, revision and scoped reconciliation without duplicate infrastructure.  
