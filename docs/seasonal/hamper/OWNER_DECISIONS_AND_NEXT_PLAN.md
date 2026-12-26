@@ -625,3 +625,15 @@ This is the latest binding stock/Pick decision and supersedes the older §414 se
 - Realtime remains an invalidation hint; clients reconcile against the latest authoritative committed revision.
 
 This decision authorizes the business semantics only. It does not authorize stock reservation/decrement, supplier integration, provider/schema changes or Production work.
+
+
+## 2026-12-26 — Owner correction: direct vertical-slice implementation without mandatory prototype
+
+This latest execution direction supersedes older planning statements that made an accepted interactive prototype a mandatory gate before runtime UI implementation.
+
+- After the documentation alignment PR merges and the exact DEV `main` is re-audited with green post-merge CI, proceed directly with bounded implementation slices on isolated branches from that verified `main`.
+- ED and PCR-01 remain mandatory and must evolve alongside each slice. They define business semantics, data ownership, platform behavior, accessibility, motion and acceptance evidence.
+- A separate interactive prototype is optional, not a release gate. Use one only when a concrete unresolved interaction/visual risk cannot be responsibly resolved through the existing runtime, specification and direct browser/device evidence.
+- Do not pause or split a slice solely to create a prototype. Do not bypass source audit, tests, ED/PCR-01 alignment, CI or explicit approval gates for persistence/provider/Production work.
+- Implement, test and review one coherent vertical slice at a time; replace obsolete behavior where the new contract is ready, rather than preserving parallel old/new paths.
+
