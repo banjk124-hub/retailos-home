@@ -454,3 +454,19 @@ The current `DisplayCatalogMeta` already carries more than release/date: `source
 The exact acknowledgement key must bind the complete source snapshot identity/provenance available from this metadata, stable `rowId`, matching per-row `sourceFingerprint`, aggregate required quantity, observed stock/state and the assessment result. A change to any identity/provenance field or the assessed row/demand must invalidate the prior acknowledgement. Do not create a parallel snapshot registry or infer identity from a timestamp alone.
 
 Acceptance adds: same release/date with changed commit/schema/processor/row-set/projection identity invalidates acknowledgement; row fingerprint mismatch remains unknown; duplicate source row identity is not silently accepted.
+
+
+### R1 legacy collection-state retirement — consumer audit
+
+The current source audit found the obsolete zero-stock physical-collection workflow in these active consumers:
+
+- `displayWorkingState.ts`: `reconcileWorkingLine` auto-converts a changed zero-stock snapshot into `collectionState='needs-resolution'`.
+- `DisplayHamperBasket.tsx`: renders the “đã gom thực tế hay chỉ chọn tham chiếu?” prompt and delegates `onResolveCollection`.
+- `DisplayHamperWorkspace.tsx`: the resolution handler writes `collectionState='collected'`.
+- `reviewModel.ts`: emits `COLLECTION_NEEDS_RESOLUTION` as a Review warning.
+- `displayHamperData.ts`: `DisplayWorkingLine.collectionState` is part of the persisted IndexedDB record shape.
+- Existing contracts/tests: `test-hamper-display-working-state.mjs`, `test-hamper-review-model.mjs`, `test-hamper-vs00-runtime-contract.mjs` and browser fixtures assert portions of this legacy behavior.
+
+R1 must replace the active business behavior as one vertical slice: remove the stock-zero auto-transition, remove the physical-collection prompt/callback from the Basket path, remove the legacy Review warning, and wire the exact snapshot-bound stock assessment/acknowledgement instead. Update tests to assert the new rule; do not weaken or delete unrelated focus, accessibility, source-reconciliation or persistence assertions.
+
+For compatibility, do not blindly delete `collectionState` from existing IndexedDB records in R1. If retained for a safe read adapter, it is legacy-only data and must not affect current stock assessment, Review eligibility, order-follow-up or Pick status. Its eventual schema removal belongs with the verified Working State migration/consumer audit in R2. This removes obsolete behavior now without risking loss of retained sessions.
