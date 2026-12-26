@@ -657,3 +657,14 @@ This contract supersedes earlier Archive/Restore lifecycle proposals for the cur
 - Any temporary non-PII tombstone needed for offline synchronization is technical deletion metadata, not an archived business record, and requires explicit retention.
 
 See [HMP-SPEC-06](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md) §§5–7 and [PCR-01](./PCR01_DATA_ARCHITECTURE.md) for detailed invariants and acceptance tests.
+
+## 17. Current runtime handoff — 2026-12-26
+
+This architecture record retains historical decision provenance. Its original source-audit baseline is not the current Runtime baseline.
+
+- Current DEV `main`: `385c0abb7311d5b71f1c0f819bfee444796463bf` (PR #428 merge).
+- Exact post-merge CI: RetailOS CI run `51861712666` — SUCCESS.
+- Current runtime sequence/status: [HMP-RUNTIME-IMPLEMENTATION-PLAN.md](./HMP-RUNTIME-IMPLEMENTATION-PLAN.md) and [IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md).
+- R0 CI stability is closed. R1 is Review stock acknowledgement integration, reusing the merged Context Review and stock-assessment domain models.
+- The source and provider facts in older sections must be revalidated against current main before they are used to justify a code/schema/provider change.
+- No provider schema, RPC, RLS, Worker, Realtime or Production change is authorized by this status update.
