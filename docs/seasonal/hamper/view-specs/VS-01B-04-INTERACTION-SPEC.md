@@ -309,3 +309,12 @@ Historical note (superseded 2026-12-25): the earlier implementation rejected kno
 - Search Quick Add and Detail Add must expose the same rule. The Workspace revalidates the selected source row at action time and records the latest stock/source fingerprint as provenance.
 - Only missing/unresolvable source or ambiguous identity blocks Add. Stock shortage/unknown is surfaced for explicit final-Review acknowledgement, not silently converted into a disabled Add action.
 - Add is not a collection confirmation, reservation, inventory decrement or POS operation.
+
+
+## Owner correction — Review acknowledgement and Pick follow-up (2026-12-26)
+
+For zero stock and positive-but-insufficient stock, Review must require explicit acknowledgement of the exact stock exception. If the employee intends to Pick an affected product code, the interaction must require recording its order-follow-up status before or as part of initiating Pick. Pick may proceed immediately after those status actions; there is no wait for manager handling, supplier action or replenishment.
+
+Show stock assessment, acknowledgement, order-follow-up and Pick progress as separate states. The same committed state must be visible to the acting employee and observers. Pick status must not be presented as proof of physical collection, inventory movement or fulfilment. Unknown/invalid stock remains a verification state; never invent a shortage/order quantity.
+
+This correction does not authorize an external order journey, stock reservation/decrement or a provider/schema change.
