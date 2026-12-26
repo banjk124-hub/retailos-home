@@ -802,12 +802,12 @@ Current §17.4 describes zero or negative stock as “Hết hàng”; the domain
 
 ## ED correction — shortage acknowledgement, order follow-up and Pick are independent (2026-12-26)
 
-The Review/Picked experience must not imply that reporting an order is required before Pick can proceed.
+The Review/Picked experience must not imply that order processing, supplier action or replenishment must finish before Pick can proceed. For an affected code, recording the order-follow-up status is required when the employee chooses to Pick; no waiting period is imposed.
 
 - For zero and positive-but-insufficient stock, show the affected product code, required quantity, available snapshot quantity and shortage where known. Require the employee to acknowledge the warning, then allow Pick immediately.
-- If the employee still intends to Pick an affected code, provide a clear order-follow-up indication. It is a coordination status for the team and manager, handled outside this workflow; it is not a supplier-order action.
+- If the employee still intends to Pick an affected code, require them to record its order-follow-up status. It is a coordination status for the team and manager, handled outside this workflow; it is not a supplier-order action.
 - Show Pick status separately from stock assessment, acknowledgement and order-follow-up status. An employee and an observer must read the same state and meaning.
 - For negative, malformed, missing or stale/unverified data, communicate uncertainty and the need to verify the source. Never render an invented shortage/order quantity.
 - Desktop and Mobile must preserve the same business semantics while using platform-appropriate layouts, hierarchy and motion. Status changes must have clear feedback and accessible announcements; do not imply inventory was reserved or replenished.
 
-The exact interaction, status labels and visual hierarchy remain ED implementation details; do not introduce a blocking confirmation or an external ordering journey.
+The exact interaction, status labels and visual hierarchy remain ED implementation details. Retain the acknowledgement and order-follow-up status requirements, but do not introduce an order-completion/replenishment gate or an external ordering journey.
