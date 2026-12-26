@@ -1,12 +1,12 @@
  > **Scope correction — 2026-12-25:** The current Hamper release is one internal store and one custom Hamper workflow with an optional Customer association resolved at Review. Empty Customer information yields an anonymous/display-style Context; an identified Customer may have multiple Hamper configurations in the same Context. Customer is not a separate workflow or cache. Branch/site partitioning is not required. Existing Display runtime is the foundation being reconciled; current Review has no Hamper-count aggregate stock validation and Commit remains unavailable. HMP-SPEC-05 is the target plan, not implemented functionality.
 
-> **Current status authority — 2026-12-25:** Historical phase/status entries below are point-in-time records. The current single-store, no-Customer scope and specification state are summarized in §32; use that section together with HMP-RD-04 §14–15 and HMP-SPEC-05 for current decisions.
+> **Current status authority — 2026-12-26:** Historical phase/status entries below are point-in-time records. The current unified Context model permits an optional Customer association resolved at final Review; anonymous Contexts remain valid. The latest runtime execution state is recorded in §35 and HMP-RUNTIME-IMPLEMENTATION-PLAN.md. Older “no-Customer” or pre-R1 status statements are historical and superseded.
 
 # Hamper Kit — Implementation Status
 
-**Status date:** 2026-12-23  
-**Verified DEV runtime baseline:** `b589434efea7dbcbd5f7303347c3936d5187a82e` (PR #391 merge; exact pre-PR #392 source).  
-**Exact-baseline CI:** [run 50361375447](https://github.com/banjk124-hub/retailos-home/actions/runs/50361375447) — SUCCESS on the exact runtime SHA.  
+**Status date:** 2026-12-26  
+**Verified DEV runtime baseline:** `385c0abb7311d5b71f1c0f819bfee444796463bf` (PR #428 merge; current audited DEV `main`).  
+**Exact-baseline CI:** [run 51861712666](https://github.com/banjk124-hub/retailos-home/actions/runs/51861712666) — SUCCESS on the exact main SHA.  
 **Recovery:** PR #392 changes are excluded from current main; the post-#392 tree is preserved on `recovery/backup-main-after-pr392-2026-12-19` at `37100a4f8657a81efbf77ab4b5b697bf714aacbb`.  
 **Runtime status:** HMP-VS-00 remains closed for its defined landing/workspace scope. Display VS-01 runtime from PR #390 and PR #391 is present. Phase 2A source/platform audit is complete. Phase 2B now separates DisplayHamperWorkspace controller/state ownership from DisplayHamperPresentation rendering and selects Desktop/Mobile presentation entry points over a shared compatibility renderer. Seeded Chromium journeys, Scanner Escape regression, Desktop → Mobile → Desktop state continuity, eight-viewport geometry and 16 screenshot/geometry parity comparisons passed exact-head CI run 50448093457 on 46cef37. No CSS, DOM, Working State or persistence behavior changed. Independent platform-specific compositions, collection-decision continuity, keyboard/focus, Reduced Motion and physical-device acceptance remain open. Synthetic snapshot refresh, removed-row preservation, retained-session deletion isolation and Mobile Detail/Basket geometry passed exact-head CI run 50451224882.  
 **Data boundary:** Seasonal-derived Display projection and local Working State/Working Sessions are implemented in the restored source. No authoritative Hamper commit, stock reservation/decrement, POS integration, Supabase business write or Production deployment is claimed.
@@ -985,3 +985,45 @@ Do not mark Runtime accepted from UI appearance alone. Evidence must cover domai
 - Failure: Desktop snapshot-refresh test removed the selected source row, then Escape closed Detail. The Desktop focus-restoration path still preferred the disconnected original result reference when no refreshed result with the same rowId existed, so no connected target received focus.
 - Correction: retain exact-result restoration on Desktop when the row survives; otherwise fall back to the persistent Search input. Mobile continues to focus Search. This is a runtime edge case, not a reason to weaken the assertion.
 - Validation pending on the next exact-head CI run. PR #428 remains unmerged.
+
+## 35. Current execution status — 2026-12-26
+
+**Authority:** DEV `main` after PR #428 merge. Exact baseline `385c0abb7311d5b71f1c0f819bfee444796463bf`; RetailOS CI run `51861712666` completed SUCCESS on that commit.
+
+### Current slice register
+
+| Slice | Status | Verified state | Next action |
+|---|---|---|---|
+| R0 — CI stability | **Accepted** | PR #428 is merged; exact post-merge main CI is green. | Do not keep R0 open because of historical failed runs on earlier SHAs. |
+| Context Review domain foundation | **Merged / partial capability** | `contextReviewModel.ts` calculates Gift Set projections, physical quantities, per-Hamper totals, extended totals and cross-set demand by stable `rowId`. | Reuse this projection; do not duplicate aggregation. |
+| Context stock assessment foundation | **Merged / domain-only** | `contextStockReviewModel.ts` classifies sufficient/shortage/unknown/not-attributable and binds acknowledgement to an assessment key. | R1 must connect it to live Review and resolve complete snapshot provenance. |
+| R1 — Review stock acknowledgement | **Next / not yet integrated** | Review UI currently renders Context summary/issues but no stock assessment list or acknowledgement controls. Commit remains disabled. | Complete R1 under the contract in HMP-RUNTIME-IMPLEMENTATION-PLAN.md §9.7. |
+| R2 — Context and multi-Gift-Set Working State | **Not started** | Runtime still adapts the flat Basket to one Gift Set; current persisted Working State is not the full Context aggregate. | Audit IndexedDB v2, active checkpoint ownership and all consumers before migration. |
+| R3 — Customer and destination routing | **Not started** | Customer and destination are not part of the current local Context Review draft. | Implement only after R2 model/state boundary and SPEC-06 eligibility/privacy contract are aligned. |
+| R4 — Provider/security/transaction proof | **Gate open** | No authoritative Hamper write owner is selected by the current runtime. | Compare Cloudflare/Supabase for whole RetailOS and prove authorization, atomicity, CAS, idempotency and recovery. |
+| R5 — Authoritative Save/Picked List | **Not started / gated by R4** | No authoritative Hamper Save or committed Picked List is claimed. | Do not enable Commit before R4 is accepted. |
+| R6 — Multi-device reconciliation | **Not started / gated by R5** | No verified Hamper committed-state invalidation/cursor flow. | Implement after authoritative revision and read model exist. |
+| R7 — Detach/delete lifecycle | **Not started / gated** | Business semantics are owner-confirmed; runtime transaction implementation is absent. | Preserve distinct operation scopes and server authorization. |
+| R8 — Integrated operational acceptance | **Not started** | CI is green, but full workflow/device/concurrency acceptance is not complete. | Accumulate evidence slice by slice; physical device acceptance remains separate. |
+| R9 — Production readiness | **Not authorized** | Production remains excluded. | Requires separate explicit Owner approval. |
+
+### R1 source facts
+
+- `contextReviewModel.ts` exposes `productDemand`; this is the single demand aggregation owner for Review.
+- `contextStockReviewModel.ts` is pure domain logic and is not yet wired to the active Review UI.
+- `DisplayCatalogMeta` already carries release ID, snapshot date, source commit ID, optional schema version, processor version, row-set fingerprint and parser version. R1 must preserve the complete source identity needed to prove the evaluated snapshot; do not create a parallel snapshot registry.
+- `DisplayHamperPresentation.tsx` currently shows Context/Gift Set totals, existing issues and a disabled Commit control. No stock acknowledgement UI is present.
+- The active Workspace uses the existing flat Basket compatibility adapter. Multi-Gift-Set editor/persistence is R2, not R1.
+- The owner-visible interpretation of negative stock remains an ED clarification gate: VS-01B-02 §17.4 currently says zero/negative is “Hết hàng”, while the domain assessment classifies negative as unknown. See R1 open decision in the runtime plan.
+
+### Guardrails
+
+- No IndexedDB migration, remote schema, RPC, RLS, Worker, D1, Supabase business write, Realtime or Production change in R1.
+- No Customer PII in local Working Session storage without the privacy/retention contract.
+- No stock reservation/decrement, physical collection claim or POS side effect.
+- Do not remove legacy `collectionState` fields until all runtime consumers, old-session compatibility and tests are accounted for.
+- Each R1 commit must update source evidence, PCR-01, ED, this status and the runtime plan as needed; exact-head CI is required before merge.
+
+### Next checkpoint
+
+R1 begins from a fresh isolated branch created from the then-current DEV `main` after the documentation alignment PR is merged and its exact-head CI passes. The first implementation task is a narrow source/provenance and consumer audit, followed by model integration, Review presentation and tests. No broad refactor is bundled into R1.
