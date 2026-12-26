@@ -256,7 +256,7 @@ For every Page/View/Overlay, record:
 - motion choreography per element: trigger, origin/destination, property ownership, duration range, easing, stagger order, interruption, cancellation, reverse/settle, cleanup and Reduced Motion alternative;
 - responsive behavior with on-screen keyboard, safe areas, orientation and scroll restoration;
 - performance budget and physical-device risks;
-- acceptance evidence: interaction prototype, browser tests and device/runtime review as applicable.
+- acceptance evidence: ED contract, browser tests and device/runtime review as applicable; an interaction prototype is optional when a concrete unresolved risk warrants it.
 
 A View is not implementation-ready if it only has a screenshot, a generic “use card/sheet” note or a list of design principles. It needs enough behavior and measurements to implement without guessing, while preserving a documented exploration space for better solutions.
 
@@ -289,7 +289,7 @@ These are candidates, not a dependency approval list. Before adding a dependency
 
 | Capability | Can proceed | Must remain blocked |
 |---|---|---|
-| Landing / VS-00 | Page shell, peer Spotlights, picked-list empty/readiness state, local navigation, responsive prototype | Real committed records until authorized data service exists; fabricated data |
+| Landing / VS-00 | Page shell, peer Spotlights, picked-list empty/readiness state, local navigation and responsive implementation evidence | Real committed records until authorized data service exists; fabricated data |
 | Ready-made / VS-03 | Contract discovery and static truthful not-connected state | Feed parser, cache schema, real kit list/detail, copy actions |
 | Hamper tự chọn | Seasonal browse/search/filter, Product Detail, approved typed price projection, local totals, quantity-aware Review and employee-scoped Working State | Authoritative commit until trusted employee authorization and atomic Context Save/security contract are approved; ambiguous product identity; invalid composition; any stock reservation |
 | Ready-made (deferred) | Upstream feed discovery only | Feed integration, catalog cache and runtime until the feed contract is approved |
