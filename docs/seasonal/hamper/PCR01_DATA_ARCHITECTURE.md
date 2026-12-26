@@ -924,6 +924,7 @@ Data-contract implications (logical contract only; do not infer physical schema 
 - Preserve employee acknowledgement bound to the exact assessment/revision.
 - Preserve an independent order-follow-up indication for each affected stable product identity.
 - Preserve Pick progress/status independently from stock and order-follow-up facts.
+- Pick status is not proof of physical collection, fulfilment, inventory movement or reservation. If physical collection is tracked, it must be a separate explicit fact with its own actor/time/quantity evidence.
 - Project the same committed status to the acting employee and other employees/managers. Events carry invalidation/revision scope only; consumers fetch authoritative committed state.
 - Unknown, malformed, negative or unverified stock remains an explicit unknown/verification state. Do not calculate an order quantity from invalid data or present it as a known shortage.
 - These statuses are operational coordination records, not inventory reservation, decrement, supplier purchase-order creation or proof of replenishment.
