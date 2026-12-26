@@ -807,6 +807,7 @@ The Review/Picked experience must not imply that order processing, supplier acti
 - For zero and positive-but-insufficient stock, show the affected product code, required quantity, available snapshot quantity and shortage where known. Require the employee to acknowledge the warning, then allow Pick immediately.
 - If the employee still intends to Pick an affected code, require them to record its order-follow-up status. It is a coordination status for the team and manager, handled outside this workflow; it is not a supplier-order action.
 - Show Pick status separately from stock assessment, acknowledgement and order-follow-up status. An employee and an observer must read the same state and meaning.
+- Pick status must not be presented as proof of physical collection, fulfilment or inventory movement. If physical collection is tracked, it is a separate explicit fact.
 - For negative, malformed, missing or stale/unverified data, communicate uncertainty and the need to verify the source. Never render an invented shortage/order quantity.
 - Desktop and Mobile must preserve the same business semantics while using platform-appropriate layouts, hierarchy and motion. Status changes must have clear feedback and accessible announcements; do not imply inventory was reserved or replenished.
 
