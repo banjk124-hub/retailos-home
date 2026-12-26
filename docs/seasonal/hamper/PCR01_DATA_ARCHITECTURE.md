@@ -3,7 +3,7 @@
 > **Binding owner scope — 2026-12-25 (superseded by the unified Customer-first correction at the end of this document):** One internal store, one custom Hamper workflow, one Context model and one Hamper feature cache. Customer is an optional Context association resolved at Review; it is not a separate workflow/cache. Anonymous Contexts remain valid. Customer fields, matching and PII persistence remain subject to data/privacy audit. Branch/site partitioning and cross-branch inventory are out of scope. The existing Display workspace is the current runtime foundation, not a separate business workflow or a separate committed-record type. Picked Hamper List remains the committed projection; local composition/editing remains employee-scoped Working State. Ready-made is a separate deferred capability and must not be allowed to split or fork the custom Hamper workflow. This binding scope supersedes conflicting capability counts, cache tables, flow diagrams and Customer/branch gates in this document until a future owner-approved scope change.
 
 
-**Status:** Target architecture documented; no Hamper runtime cache, schema, RPC or Supabase feature object is implemented.  
+**Status (2026-12-26):** Target architecture remains authoritative. Pure Context Review and snapshot-bound stock-assessment domain models are merged in DEV `main`; Review UI integration, full Context persistence, authoritative Hamper records, Picked List synchronization and provider schema/API remain unimplemented.  
 **PCR standard:** `docs/ai-context/PCR_01_PROGRESSIVE_CONTENT_REVEAL.md` v1.2.  
 **Data Platform authority:** `docs/retailos-data/README.md`, `SYSTEM.md`, `DATA_MAP.md`, `LIFECYCLE.md`.  
 **Current main baseline:** `d5851db6043f1f8f7528fda0532413ecf3bbf945`.
@@ -851,3 +851,65 @@ Acknowledgement is valid only for the exact assessment key. Any change to source
 Selection-time `stockAtSelection` remains provenance only and is never used for current Review availability. This model does not reserve/decrement stock and does not imply inventory commitment.
 
 **Implementation boundary:** `contextStockReviewModel.ts` implements the pure assessment/key contract. It is not yet connected to Review UI, Working Context persistence or remote Save. The acknowledgement state must remain local to the active Review until an approved authoritative Save contract defines its persisted representation. No provider schema/RPC/Realtime or Production change is implied.
+
+## 11. R1 — Review stock assessment integration contract (2026-12-26)
+
+### 11.1 Single calculation ownership
+
+- `contextReviewModel.ts` owns composition validation, Gift Set projection, monetary totals and aggregate product demand by stable Seasonal `rowId`.
+- `contextStockReviewModel.ts` owns stock feasibility classification and exact-key acknowledgement matching.
+- Review presentation consumes these outputs; it must not independently multiply quantities, regroup products, calculate shortage or recreate acknowledgement keys.
+- `stockAtSelection` remains historical provenance and is never the current availability input.
+
+### 11.2 Complete source snapshot identity
+
+The current Display catalog metadata includes:
+- `sourceReleaseId`;
+- `sourceSnapshotDate`;
+- `sourceCommitId`;
+- `sourceSchemaVersion`;
+- `sourceProcessorVersion`;
+- `sourceRowSetFingerprint`;
+- `parserVersion`.
+
+R1 must pass through the exact metadata needed to identify the evaluated Seasonal snapshot. Confirm whether release ID is guaranteed unique and immutable across source commit/schema/processor changes. If it is not, include the missing identity dimensions in the stock assessment input and acknowledgement key. Do not maintain a second snapshot identity registry or reconstruct provenance from the date.
+
+A snapshot is valid only when its identity and row set are internally consistent. Duplicate `rowId` entries, contradictory row fingerprints or incomplete metadata must not silently select the first row or produce an apparently sufficient result. Resolve them as an invalid/unusable snapshot or a blocking attribution state according to the source contract.
+
+No fixed TTL may be invented. Freshness must be derived from the actual Seasonal publisher/release contract and the observed snapshot date/release. A local cache state of `ready` alone does not prove that the current daily publication has been received. If freshness cannot be established, disclose that uncertainty; do not label the snapshot live/current.
+
+### 11.3 Stock assessment semantics
+
+| State | Data meaning | Employee action | Can stock acknowledgement bypass it? |
+|---|---|---|---|
+| `sufficient` | Valid non-negative integer stock >= aggregate required quantity | No acknowledgement | Not applicable |
+| `shortage` | Valid non-negative integer stock < required quantity | Show required, observed and shortage quantity; explicit acknowledgement | Yes, stock exception only |
+| `unknown` | Null/malformed/negative stock, missing row or fingerprint mismatch against an identifiable snapshot | Disclose uncertainty; explicit acknowledgement only when exact snapshot identity is valid | Yes, only when acknowledgement is bound to a valid exact snapshot |
+| `not-attributable` | Ambiguous/conflicting product identity, invalid demand or unsafe arithmetic | Resolve data/composition | No |
+| No valid snapshot | No evidence boundary to evaluate against | Keep Review unverified and block acknowledgement/confirmation | No |
+
+Stock acknowledgement cannot bypass invalid price, ambiguous identity, missing/unresolvable source identity, invalid composition or unsafe arithmetic. Stock shortage is not a stock reservation and does not decrement inventory.
+
+### 11.4 Acknowledgement identity and lifecycle
+
+The acknowledgement key must be derived from the stable product row identity, complete evaluated snapshot identity, source fingerprint, aggregate required quantity, observed stock and assessment state. Any change to one of these inputs invalidates the prior acknowledgement.
+
+During R1, acknowledgement is transient to the active Review interaction. It is not an IndexedDB Working Session field, a committed business fact or a remote record. Persistence of acknowledgement across Review close/reopen or app restart must be decided with the Context Working State contract in R2 and authoritative Save contract in SPEC-04; do not prematurely persist it.
+
+### 11.5 Refresh and race handling
+
+- Recompute when product composition, per-Hamper quantity, physical Hamper count, source row identity/fingerprint, stock value or snapshot identity changes.
+- A source refresh must not overwrite employee quantities or composition.
+- Review must not retain a prior acknowledgement after a new snapshot has been accepted.
+- Before any future authoritative confirmation, reread/reconcile the latest valid Seasonal snapshot and recompute. R1 does not create that remote confirmation boundary.
+- If refresh fails or no valid snapshot is available, retain local work and disclose the unverified state; do not reuse an old acknowledgement as current.
+
+### 11.6 Legacy collection-state coexistence
+
+The legacy `collectionState`/needs-resolution behavior is not the stock-feasibility model. Before removing or migrating it, enumerate every active consumer, persisted v2 record reader, test and ED surface. Replace the old stock-derived resolution behavior only when the new Review assessment covers the intended business outcome and the compatibility path is tested. Do not retain two competing sources of stock truth.
+
+### 11.7 R1 evidence
+
+Required tests include exact sufficient/shortage boundaries, zero/negative/null/malformed stock, missing row, fingerprint mismatch, missing/invalid snapshot, duplicate row identity, ambiguous identity, invalid/overflow demand, multiple Gift Sets sharing one row, acknowledgement invalidation after every relevant input change, source refresh during Review, failed refresh, and Desktop/Mobile acknowledgement accessibility.
+
+This section defines the data contract for R1. It does not authorize IndexedDB migration, remote schema/API, provider deployment, authoritative Save, Realtime or Production.
