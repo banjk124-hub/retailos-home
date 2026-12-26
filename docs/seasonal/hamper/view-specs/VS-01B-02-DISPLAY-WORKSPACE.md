@@ -736,3 +736,65 @@ This is a specification contract only. It does not claim the current runtime imp
 Normal entry into Hamper tự chọn starts a new Working Session. Retained unfinished sessions remain available in the existing session area and are resumed only by explicit employee choice. Upgrade the checkpoint/recovery implementation to restore the exact recoverable work state (composition, quantities, source identity/provenance, unresolved source states and relevant workflow step). Navigation details such as focus, scroll, search/filter or an open detail panel are part of the restore contract only if they are deliberately persisted and covered by tests.
 
 On resume, reconcile against the latest Seasonal source projection without silently replacing or discarding employee selections. A missing, changed or ambiguous source must return as a visible resolution state. A Working Session remains local unfinished work and must never appear as a committed Picked Hamper.
+
+## 22. R1 — Snapshot-bound stock assessment in Review (2026-12-26)
+
+This section refines §18 into the implementation-facing ED contract. It does not replace the existing Search/Detail availability presentation; it defines the aggregate feasibility experience in Review.
+
+### 22.1 Review states
+
+- **Đủ theo snapshot:** required quantity is within a valid non-negative stock quantity. No acknowledgement control is shown.
+- **Thiếu hàng:** show required quantity, snapshot quantity and exact shortage. The employee must explicitly acknowledge this exception before a future confirmation can proceed.
+- **Tồn chưa xác định:** null, malformed, negative, missing source row or fingerprint mismatch. Explain that the snapshot cannot establish a reliable quantity. Acknowledge only when the exact snapshot identity itself is valid.
+- **Không thể đối chiếu:** ambiguous/conflicting identity, invalid demand or unsafe arithmetic. Show a blocking resolution; do not offer an acknowledgement that bypasses it.
+- **Chưa có snapshot hợp lệ:** show an unverified state and do not offer acknowledgement.
+
+Do not display negative stock as a valid numeric available quantity. Do not turn it into zero.
+
+### 22.2 Required information hierarchy
+
+Each affected product row groups:
+1. Product identity/name.
+2. Quantity per Hamper and physical Hamper count where relevant.
+3. Aggregate required quantity across all Gift Sets.
+4. Snapshot stock state and observed quantity only when valid.
+5. Shortage quantity when applicable.
+6. Acknowledgement control and persistent acknowledged/not-yet-acknowledged state.
+
+Show the evaluated snapshot date in understandable copy. Detailed source identity can be available in supporting diagnostics, but raw hashes/commit identifiers must not dominate the employee-facing interface.
+
+Keep monetary totals visually and semantically separate from inventory demand. Never reuse a monetary warning style or label for stock feasibility.
+
+### 22.3 Interaction behavior
+
+- Acknowledgement is a deliberate employee action, not an automatic checkbox or preselected state.
+- The action acknowledges only the exact displayed assessment. The control must be reset if required quantity, source row/fingerprint, stock value or snapshot identity changes.
+- After invalidation, visibly explain that the stock information changed and acknowledgement is required again.
+- Do not use a transient toast as the only record of acknowledgement.
+- Preserve Review scroll, keyboard focus and the rest of the composition when assessment values update.
+- A stock acknowledgement does not clear unrelated price, identity or composition issues.
+- R1 remains local Review only. Keep Commit disabled and do not show “Đã lưu”, “Đã xác nhận” or shared success.
+
+### 22.4 Desktop and Mobile composition
+
+- Desktop may use a compact comparison table or a split summary, provided product identity, required quantity, snapshot quantity and shortage remain scannable in one row.
+- Mobile uses stacked product rows. Required, observed and shortage values stay grouped; acknowledgement is reachable without horizontal scrolling.
+- Both platforms consume the same assessment model and acknowledgement state. Only layout, density and motion differ.
+- Keep the primary return-to-composition action reachable. Avoid a new route or a separate stock page.
+- Use semantic text/icon and accessible announcements; color and motion are supplemental. Respect keyboard, visible focus, screen-reader labels and Reduced Motion.
+
+### 22.5 Open copy decision
+
+Current §17.4 describes zero or negative stock as “Hết hàng”; the domain model classifies negative stock as unknown/unusable. The proposed employee-facing distinction is zero = “Hết hàng”, negative/malformed = “Tồn không hợp lệ / Chưa xác định”. This wording is pending Owner confirmation and must not be silently shipped as a business-semantic change.
+
+### 22.6 R1 acceptance checklist
+
+- [ ] Sufficient state does not request acknowledgement.
+- [ ] Shortage shows exact required/observed/shortage values and requires explicit acknowledgement.
+- [ ] Unknown stock is never presented as available or as numeric zero.
+- [ ] Missing/invalid snapshot cannot be acknowledged.
+- [ ] Unattributable identity/composition remains blocking.
+- [ ] Changed source/demand/snapshot invalidates the acknowledgement.
+- [ ] Desktop and Mobile remain consistent in meaning and accessible in operation.
+- [ ] Review retains composition, scroll and focus during recalculation.
+- [ ] Commit remains unavailable; no persistence or shared-success claim is introduced.
