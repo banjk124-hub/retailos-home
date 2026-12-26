@@ -929,3 +929,10 @@ Data-contract implications (logical contract only; do not infer physical schema 
 - These statuses are operational coordination records, not inventory reservation, decrement, supplier purchase-order creation or proof of replenishment.
 
 This is a logical PCR-01 requirement. Physical fields, event shape, write ownership, retention and provider schema remain subject to the approved authoritative persistence design.
+
+
+## Owner-aligned snapshot identity binding for Review acknowledgement (2026-12-26)
+
+The Display catalog projection already exposes a typed `DisplayCatalogMeta`. PCR-01 requires the Review stock assessment and acknowledgement to retain the full available source provenance: `sourceReleaseId`, `sourceSnapshotDate`, `sourceCommitId`, optional `sourceSchemaVersion`, `sourceProcessorVersion`, `sourceRowSetFingerprint`, `parserVersion`, `processedAt`, `rowCount` and `projectionFingerprint`.
+
+The logical assessment key binds that snapshot identity to stable product `rowId`, matching `sourceFingerprint`, aggregate required quantity, observed stock/state and result. Do not reduce the key to release/date only, build a second snapshot registry or use selection-time stock. Any change to snapshot identity, row identity/fingerprint or demand invalidates the acknowledgement. This is a logical contract; physical persisted fields and schema remain behind the approved authoritative persistence gate.
