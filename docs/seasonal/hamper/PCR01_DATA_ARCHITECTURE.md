@@ -913,3 +913,19 @@ The legacy `collectionState`/needs-resolution behavior is not the stock-feasibil
 Required tests include exact sufficient/shortage boundaries, zero/negative/null/malformed stock, missing row, fingerprint mismatch, missing/invalid snapshot, duplicate row identity, ambiguous identity, invalid/overflow demand, multiple Gift Sets sharing one row, acknowledgement invalidation after every relevant input change, source refresh during Review, failed refresh, and Desktop/Mobile acknowledgement accessibility.
 
 This section defines the data contract for R1. It does not authorize IndexedDB migration, remote schema/API, provider deployment, authoritative Save, Realtime or Production.
+
+
+## Owner clarification — operational stock exception and Pick status separation (2026-12-26)
+
+The owner confirms that shortage acknowledgement and an order follow-up indication do not gate Pick. Employees may proceed with Pick immediately for a Hamper whose product demand exceeds the latest stock snapshot, including zero stock and positive-but-insufficient stock.
+
+Data-contract implications (logical contract only; do not infer physical schema from these names):
+- Preserve stock assessment with exact source/snapshot identity and required/available/shortage values where calculable.
+- Preserve employee acknowledgement bound to the exact assessment/revision.
+- Preserve an independent order-follow-up indication for each affected stable product identity.
+- Preserve Pick progress/status independently from stock and order-follow-up facts.
+- Project the same committed status to the acting employee and other employees/managers. Events carry invalidation/revision scope only; consumers fetch authoritative committed state.
+- Unknown, malformed, negative or unverified stock remains an explicit unknown/verification state. Do not calculate an order quantity from invalid data or present it as a known shortage.
+- These statuses are operational coordination records, not inventory reservation, decrement, supplier purchase-order creation or proof of replenishment.
+
+This is a logical PCR-01 requirement. Physical fields, event shape, write ownership, retention and provider schema remain subject to the approved authoritative persistence design.
