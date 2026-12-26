@@ -445,3 +445,12 @@ This owner clarification supersedes any interpretation in this plan that an orde
 - A newer stock snapshot may update the current assessment, but must not erase the historical acknowledgement/order-follow-up evidence attached to an already committed revision without an explicit business operation.
 
 Implementation consequence: R1 covers Review assessment and acknowledgement; the later Picked List / operational status slice must carry independent order-follow-up and Pick states. Do not introduce an external order integration or stock reservation as part of this clarification.
+
+
+### R1 source identity requirement — full Display catalog provenance
+
+The current `DisplayCatalogMeta` already carries more than release/date: `sourceReleaseId`, `sourceSnapshotDate`, `sourceCommitId`, optional `sourceSchemaVersion`, `sourceProcessorVersion`, `sourceRowSetFingerprint`, `parserVersion`, `processedAt`, `rowCount` and `projectionFingerprint`. R1 must preserve and pass the complete available metadata into the stock assessment boundary rather than narrowing it to only release/date.
+
+The exact acknowledgement key must bind the complete source snapshot identity/provenance available from this metadata, stable `rowId`, matching per-row `sourceFingerprint`, aggregate required quantity, observed stock/state and the assessment result. A change to any identity/provenance field or the assessed row/demand must invalidate the prior acknowledgement. Do not create a parallel snapshot registry or infer identity from a timestamp alone.
+
+Acceptance adds: same release/date with changed commit/schema/processor/row-set/projection identity invalidates acknowledgement; row fingerprint mismatch remains unknown; duplicate source row identity is not silently accepted.
