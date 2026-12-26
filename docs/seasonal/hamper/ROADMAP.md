@@ -451,3 +451,8 @@ The latest binding owner decision is in [OWNER_DECISIONS_AND_NEXT_PLAN.md](./OWN
 This is a shared operational status contract, not supplier-order integration or inventory reservation/decrement. Pick status is not proof of physical collection or fulfilment. Stock assessment, acknowledgement, order-follow-up and Pick progress remain independent facts. Unknown/invalid stock must remain explicitly unverified.
 
 Runtime execution remains governed by HMP-RUNTIME-IMPLEMENTATION-PLAN.md. R1 wires Review assessment/acknowledgement locally; the later Picked List/operational slice carries shared order-follow-up and Pick statuses.
+
+
+## 2026-12-26 — Owner execution correction: direct vertical slices
+
+The latest binding execution direction is in [OWNER_DECISIONS_AND_NEXT_PLAN.md](./OWNER_DECISIONS_AND_NEXT_PLAN.md): after documentation merge and exact post-merge DEV `main` audit, proceed directly with bounded runtime slices. ED and PCR-01 are mandatory; a separate interactive prototype is optional only when a concrete unresolved risk requires it. Do not make prototype acceptance a mandatory gate or hold implementation solely to create one. All source audit, tests, CI and separately gated persistence/provider/Production approvals remain in force.
