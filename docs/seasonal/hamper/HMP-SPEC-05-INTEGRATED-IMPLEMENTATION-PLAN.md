@@ -392,7 +392,7 @@ Do not treat the existence of a pure model as UI/runtime acceptance. Do not enab
 
 This correction supersedes any implication that order follow-up must be completed before Pick, while retaining the existing rule that known shortage/unknown stock requires explicit acknowledgement before Hamper confirmation.
 
-1. A zero-stock or positive-but-insufficient product remains a visible stock exception. The employee acknowledges the assessment and may mark the product code for order follow-up when they still intend to Pick.
+1. A zero-stock or positive-but-insufficient product remains a visible stock exception. The employee acknowledges the assessment and must mark the affected product code for order follow-up when they still intend to Pick.
 2. Pick may proceed immediately. Order follow-up is a shared operational signal for employees/managers to coordinate and handle outside the Hamper workflow; it is not a Pick eligibility gate.
 3. Stock assessment, acknowledgement, order-follow-up indication and Pick progress are distinct statuses. The same committed state must be visible to the acting employee and observers.
 4. Unknown/negative/malformed/unverified stock remains unknown or requires source verification. Do not infer a reliable order quantity from it.
