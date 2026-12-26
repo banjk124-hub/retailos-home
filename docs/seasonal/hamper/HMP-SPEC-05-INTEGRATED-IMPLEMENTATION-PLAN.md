@@ -1,9 +1,9 @@
 # HMP-SPEC-05 — Integrated Implementation Plan
 
-**Status:** Drafted for owner review; not implementation authorization.  
+**Status (2026-12-26):** Integrated target plan; DEV Runtime is owner-authorized after documentation merge and exact-main re-audit. Current executable slice state is maintained in HMP-RUNTIME-IMPLEMENTATION-PLAN.md; this document remains the higher-level business/data/acceptance plan.  
 **Scope:** One internal store, one Hamper workflow, optional Customer association resolved at Review; no separate Customer workflow or cache.  
 **Authority:** HMP-SPEC-01 business contract, HMP-SPEC-02 ED/View contracts, HMP-SPEC-03 PCR-01 data/cache contract and HMP-SPEC-04 commit/security contract.  
-**PR change boundary:** This pull request changes documentation only. After it is merged and main is re-audited, DEV Runtime implementation proceeds under the staged plan below; Production remains excluded.
+**Execution boundary:** The documentation baseline has been merged and DEV Runtime work is proceeding in isolated slices from verified main. Production remains excluded. Provider/schema/write work remains separately gated.
 
 ## 1. Delivery objective
 
@@ -53,7 +53,7 @@ Unknown, malformed, negative or stale-beyond-approved-policy stock is an unresol
 |---|---|---|---|
 | S0 — Audit | Verify Seasonal source identity/stock freshness, current auth/roles, existing UI/data consumers and current runtime baseline | Source audit and gap register | No assumptions carried forward |
 | S1 — Domain calculations | Pure functions for per-Hamper totals, extended totals, Context totals, aggregate demand and shortage | Unit tests and property/invariant tests | Exact arithmetic and no double multiplication |
-| S2 — Review UX | Hamper count, per-Hamper vs aggregate demand, available/shortage/unknown state | ED spec, interactive prototype, Desktop/Mobile review | Employee can understand and resolve shortage |
+| S2 — Review UX | Hamper count, per-Hamper vs aggregate demand, available/shortage/unknown state | ED spec plus direct Desktop/Mobile implementation and browser/device review; interactive prototype is optional only for a concrete unresolved risk | Employee can understand and resolve shortage |
 | S3 — Confirmation gate | Last-moment revalidation; require explicit acknowledgement for insufficient/unknown stock; block invalid identity/composition; preserve local work | Domain/integration tests, source-refresh race tests | No silent shortage acceptance; no false availability claim |
 | S4 — Local state/recovery | Working State persistence, source snapshot provenance, refresh/reconnect recovery | IndexedDB audit, migration/recovery tests if needed | No lost local intent |
 | S5 — Authoritative commit | Atomic idempotent Save, expected revision, read-back and Picked List update | SPEC-04 approval, integration/security tests | Server authority verified |
@@ -133,7 +133,7 @@ Each slice must be independently reviewable. Do not combine unrelated refactors 
 - Confirm trusted employee identity and server-side Owner/employee operation checks from current DEV AUTH. Current business permission decision: all active employees may view/create/edit and perform Gỡ/Xóa operations. Destructive actions require explicit confirmation; server-side authorization, atomicity and recovery must be verified before implementation. No branch/site claim is needed.
 - Verify the Hamper-owned parser against the already approved rules in `OWNER_DECISIONS_AND_NEXT_PLAN.md` §2.2 using real source fixtures. Do not reopen or reinterpret the price policy. If a source example cannot be classified by that contract, record the exact example and raise only that uncovered case for Owner decision; do not invent a price. Keep implementation precision/rounding consistent with the already accepted contract and identify any genuinely unspecified technical representation separately.
 - Confirm current IndexedDB/runtime contracts and migration hazards.
-- Confirm exact Review and confirmation surfaces/prototype acceptance.
+- Confirm exact Review and confirmation ED contracts and acceptance evidence; no mandatory prototype gate.
 - Close SPEC-04 atomic commit/security contract without Customer or branch dependencies. It must support shared Picked Hamper List, revision checks at the authoritative write boundary, preserving a second employee's unsaved work, overlap conflict resolution, recalculation after remote changes, Customer detach, cascading Customer delete and one-Hamper delete, each with explicit UI scope, server authorization, atomicity and offline reconciliation.
 
 ## 10. Approval gate
@@ -371,3 +371,32 @@ The implementation owner must report, for each slice:
 - unverified assumptions and remaining blockers.
 
 No speculative schema or provider choice. Cloudflare and Supabase must be compared against the full RetailOS workload and free-tier headroom before remote persistence is selected. No dual-write for one business record.
+
+## 14. Runtime execution alignment — 2026-12-26
+
+HMP-SPEC-05 remains the integrated business/data/acceptance plan. The executable runtime order and per-slice status are owned by [HMP-RUNTIME-IMPLEMENTATION-PLAN.md](./HMP-RUNTIME-IMPLEMENTATION-PLAN.md); do not maintain a second competing implementation sequence here.
+
+Current verified baseline: DEV `main` `385c0abb7311d5b71f1c0f819bfee444796463bf`, exact post-merge RetailOS CI run `51861712666` SUCCESS. PR #428 merged Context Review and the pure snapshot-bound stock assessment foundation.
+
+- The Context Review model already calculates Gift Set projections and aggregate demand; R1 must reuse it.
+- The stock assessment model already classifies sufficient/shortage/unknown/not-attributable; R1 must wire it to the live Review UI and explicit acknowledgement.
+- R1 does not include multi-Gift-Set IndexedDB persistence, Customer routing, authoritative Save, Picked List, provider schema or Realtime.
+- Customer is an optional final-Review association, not excluded from the current workflow. Name/phone are core identity inputs; company name/MST are optional. Request quantity and budget belong to the current Context. Privacy, matching, retention and server authorization remain gates.
+- The earlier §2 excluded-scope wording is superseded where it conflicts with the binding Customer-first owner corrections and HMP-SPEC-06.
+- The older S0–S7 stages remain the broader implementation structure. R0–R9 in the runtime plan are the finer-grained executable sequence; their relationship is defined in that plan.
+
+Do not treat the existence of a pure model as UI/runtime acceptance. Do not enable Commit until the authoritative transaction/security contract is approved and implemented.
+
+
+## Owner clarification — Pick may proceed with stock exceptions (2026-12-26)
+
+This correction supersedes any implication that order follow-up must be completed before Pick, while retaining the existing rule that known shortage/unknown stock requires explicit acknowledgement before Hamper confirmation.
+
+1. A zero-stock or positive-but-insufficient product remains a visible stock exception. The employee acknowledges the assessment and must mark the affected product code for order follow-up when they still intend to Pick.
+2. Pick may proceed immediately. Order follow-up is a shared operational signal for employees/managers to coordinate and handle outside the Hamper workflow; recording this status is required when choosing to Pick an affected code, but Pick does not wait for outside order processing or replenishment.
+3. Stock assessment, acknowledgement, order-follow-up indication and Pick progress are distinct statuses. The same committed state must be visible to the acting employee and observers.
+4. Unknown/negative/malformed/unverified stock remains unknown or requires source verification. Do not infer a reliable order quantity from it.
+5. No stock reservation/decrement, supplier purchase order, replenishment integration or guarantee of physical availability is implied. The snapshot remains an observation, not a lock on inventory.
+6. Confirmation/Save, Pick and order follow-up are distinct actions. The acknowledgement gate must not be misrepresented as a Pick gate.
+
+R1 remains Review assessment/acknowledgement integration. The independent shared Pick/order-follow-up status belongs to the later operational/Picked List slice and must be reflected in PCR-01 and ED before that slice is implemented.

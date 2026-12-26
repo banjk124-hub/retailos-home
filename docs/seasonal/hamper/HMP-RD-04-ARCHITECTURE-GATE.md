@@ -256,7 +256,7 @@ For every Page/View/Overlay, record:
 - motion choreography per element: trigger, origin/destination, property ownership, duration range, easing, stagger order, interruption, cancellation, reverse/settle, cleanup and Reduced Motion alternative;
 - responsive behavior with on-screen keyboard, safe areas, orientation and scroll restoration;
 - performance budget and physical-device risks;
-- acceptance evidence: interaction prototype, browser tests and device/runtime review as applicable.
+- acceptance evidence: ED contract, browser tests and device/runtime review as applicable; an interaction prototype is optional when a concrete unresolved risk warrants it.
 
 A View is not implementation-ready if it only has a screenshot, a generic “use card/sheet” note or a list of design principles. It needs enough behavior and measurements to implement without guessing, while preserving a documented exploration space for better solutions.
 
@@ -289,7 +289,7 @@ These are candidates, not a dependency approval list. Before adding a dependency
 
 | Capability | Can proceed | Must remain blocked |
 |---|---|---|
-| Landing / VS-00 | Page shell, peer Spotlights, picked-list empty/readiness state, local navigation, responsive prototype | Real committed records until authorized data service exists; fabricated data |
+| Landing / VS-00 | Page shell, peer Spotlights, picked-list empty/readiness state, local navigation and responsive implementation evidence | Real committed records until authorized data service exists; fabricated data |
 | Ready-made / VS-03 | Contract discovery and static truthful not-connected state | Feed parser, cache schema, real kit list/detail, copy actions |
 | Hamper tự chọn | Seasonal browse/search/filter, Product Detail, approved typed price projection, local totals, quantity-aware Review and employee-scoped Working State | Authoritative commit until trusted employee authorization and atomic Context Save/security contract are approved; ambiguous product identity; invalid composition; any stock reservation |
 | Ready-made (deferred) | Upstream feed discovery only | Feed integration, catalog cache and runtime until the feed contract is approved |
@@ -657,3 +657,27 @@ This contract supersedes earlier Archive/Restore lifecycle proposals for the cur
 - Any temporary non-PII tombstone needed for offline synchronization is technical deletion metadata, not an archived business record, and requires explicit retention.
 
 See [HMP-SPEC-06](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md) §§5–7 and [PCR-01](./PCR01_DATA_ARCHITECTURE.md) for detailed invariants and acceptance tests.
+
+## 17. Current runtime handoff — 2026-12-26
+
+This architecture record retains historical decision provenance. Its original source-audit baseline is not the current Runtime baseline.
+
+- Current DEV `main`: `385c0abb7311d5b71f1c0f819bfee444796463bf` (PR #428 merge).
+- Exact post-merge CI: RetailOS CI run `51861712666` — SUCCESS.
+- Current runtime sequence/status: [HMP-RUNTIME-IMPLEMENTATION-PLAN.md](./HMP-RUNTIME-IMPLEMENTATION-PLAN.md) and [IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md).
+- R0 CI stability is closed. R1 is Review stock acknowledgement integration, reusing the merged Context Review and stock-assessment domain models.
+- The source and provider facts in older sections must be revalidated against current main before they are used to justify a code/schema/provider change.
+- No provider schema, RPC, RLS, Worker, Realtime or Production change is authorized by this status update.
+
+
+## Owner clarification — stock exception does not gate Pick (2026-12-26)
+
+The owner confirms that Pick can proceed immediately after an employee acknowledges a stock exception; the employee must record the order-follow-up status when choosing to Pick an affected code; Pick may proceed immediately without waiting for outside order processing or replenishment.
+
+- For zero and positive-but-insufficient stock, the employee must mark the affected product code for order follow-up if they still intend to Pick. Employees/managers see the same shared committed status and handle replenishment coordination outside the Hamper workflow.
+- Keep stock assessment, acknowledgement, order-follow-up indication and Pick status independent. Do not turn order follow-up into a supplier-order integration or stock reservation.
+- Unknown/invalid stock remains an explicit verification state; do not create a false shortage or inferred order quantity.
+- Architecture must support one authoritative committed projection for the shared statuses. Realtime is only an invalidation signal; each client reconciles to the latest authoritative revision.
+- This clarification does not authorize provider/schema changes, stock reservation/decrement, external ordering integration or Production work.
+
+Update implementation slices and acceptance tests so Pick is not blocked by shortage once the required acknowledgement has been recorded.

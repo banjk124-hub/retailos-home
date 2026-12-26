@@ -391,3 +391,15 @@ Execution requirements:
 - Provider/schema/RPC/RLS/Realtime changes remain gated by the read-only source/provider audit and approved technical contracts. No Production changes.
 
 This authorization supersedes historical stop wording that prohibited all Runtime implementation before the documentation branch was merged. It does not waive the remaining technical gates in §§10–11.
+
+
+## Owner correction — shared stock exception and Pick status contract (2026-12-26)
+
+The shared committed Context/Picked Hamper projection must keep these independent operational facts:
+
+1. **Stock assessment:** current snapshot-derived state and provenance; zero/positive-insufficient are known shortage, while negative/null/malformed/missing/stale/unverified remains unknown or verification-required.
+2. **Employee acknowledgement:** explicit acknowledgement bound to the exact stock assessment and committed revision. Changed source, snapshot or demand invalidates the current acknowledgement for a new assessment.
+3. **Order follow-up:** if the employee intends to Pick an affected zero/shortage product code, they must record its order-follow-up status before or as part of initiating Pick. This is a shared coordination signal for employees/managers, handled outside this workflow; no wait for manager processing, supplier action or replenishment is required.
+4. **Pick progress:** independent operational status visible to the acting employee and observers. Pick status is not proof of physical collection, fulfilment, stock reservation or inventory movement. Physical collection, if tracked, is a separate explicit fact.
+
+Realtime remains an invalidation hint only. Devices reconcile to the latest authoritative committed Context revision; event payloads do not become business data or write authority. This logical contract does not authorize supplier integration, stock reservation/decrement, new provider schema or Production changes.
