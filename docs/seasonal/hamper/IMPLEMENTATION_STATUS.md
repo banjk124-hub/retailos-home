@@ -1031,7 +1031,7 @@ R1 begins from a fresh isolated branch created from the then-current DEV `main` 
 
 ## 2026-12-26 — Owner clarification: shortage does not block Pick
 
-The owner confirmed that an employee may Pick immediately even when stock is zero or positive-but-insufficient. For affected product codes, the employee acknowledges the shortage and may mark that an order follow-up is needed if they still intend to Pick. This is a shared operational status for employees and managers to coordinate and handle outside the Hamper workflow; it is not a purchase order or stock reservation.
+The owner confirmed that an employee may Pick immediately even when stock is zero or positive-but-insufficient. For affected product codes, the employee acknowledges the shortage and must mark that an order follow-up is needed if they still intend to Pick. This is a shared operational status for employees and managers to coordinate and handle outside the Hamper workflow; it is not a purchase order or stock reservation.
 
 Track separately:
 - Stock assessment (known sufficient / known shortage / unknown or invalid / not attributable).
