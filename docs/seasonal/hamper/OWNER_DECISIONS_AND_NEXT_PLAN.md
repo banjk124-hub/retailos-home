@@ -617,7 +617,7 @@ Binding execution instructions:
 This is the latest binding stock/Pick decision and supersedes the older §414 sentence that blocked confirmation for any shortage, as well as any interpretation that an order report must be completed before Pick. The later §428 acknowledgement rule remains in force for Hamper confirmation.
 
 - For zero stock and positive-but-insufficient stock, Review shows the exact product demand, available snapshot quantity and shortage; the employee explicitly acknowledges the assessment.
-- The employee may mark the affected product code as needing order follow-up when they still intend to Pick. Pick may proceed immediately; neither creating nor completing that follow-up is a Pick prerequisite.
+- The employee must mark the affected product code as needing order follow-up when they still intend to Pick. Pick may proceed immediately; neither creating nor completing that follow-up is a Pick prerequisite.
 - Order follow-up is a shared operational coordination signal for employees and managers. It is handled outside this Hamper workflow and does not create a supplier purchase order, reserve/decrement inventory, or assert replenishment.
 - Keep four independent facts: current stock assessment, employee acknowledgement, order-follow-up indication and Pick progress/status. The acting employee and observers must see the same committed state.
 - Negative, malformed, missing, stale or otherwise unverified stock remains unknown/verification-required. Do not turn it into a known shortage or invent an order quantity. Ambiguous product identity remains a data-integrity blocker.
