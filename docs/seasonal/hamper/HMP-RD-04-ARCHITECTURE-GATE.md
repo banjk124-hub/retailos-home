@@ -672,7 +672,7 @@ This architecture record retains historical decision provenance. Its original so
 
 ## Owner clarification — stock exception does not gate Pick (2026-12-26)
 
-The owner confirms that Pick can proceed immediately after an employee acknowledges a stock exception; an order follow-up indication is not a prerequisite to Pick.
+The owner confirms that Pick can proceed immediately after an employee acknowledges a stock exception; the employee must record the order-follow-up status when choosing to Pick an affected code; Pick may proceed immediately without waiting for outside order processing or replenishment.
 
 - For zero and positive-but-insufficient stock, the employee must mark the affected product code for order follow-up if they still intend to Pick. Employees/managers see the same shared committed status and handle replenishment coordination outside the Hamper workflow.
 - Keep stock assessment, acknowledgement, order-follow-up indication and Pick status independent. Do not turn order follow-up into a supplier-order integration or stock reservation.
