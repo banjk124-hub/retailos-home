@@ -674,7 +674,7 @@ This architecture record retains historical decision provenance. Its original so
 
 The owner confirms that Pick can proceed immediately after an employee acknowledges a stock exception; an order follow-up indication is not a prerequisite to Pick.
 
-- For zero and positive-but-insufficient stock, the employee may mark the affected product code for order follow-up if they still intend to Pick. Employees/managers see the same shared committed status and handle replenishment coordination outside the Hamper workflow.
+- For zero and positive-but-insufficient stock, the employee must mark the affected product code for order follow-up if they still intend to Pick. Employees/managers see the same shared committed status and handle replenishment coordination outside the Hamper workflow.
 - Keep stock assessment, acknowledgement, order-follow-up indication and Pick status independent. Do not turn order follow-up into a supplier-order integration or stock reservation.
 - Unknown/invalid stock remains an explicit verification state; do not create a false shortage or inferred order quantity.
 - Architecture must support one authoritative committed projection for the shared statuses. Realtime is only an invalidation signal; each client reconciles to the latest authoritative revision.
