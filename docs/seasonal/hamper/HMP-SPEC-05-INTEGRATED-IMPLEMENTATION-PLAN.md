@@ -386,3 +386,17 @@ Current verified baseline: DEV `main` `385c0abb7311d5b71f1c0f819bfee444796463bf`
 - The older S0–S7 stages remain the broader implementation structure. R0–R9 in the runtime plan are the finer-grained executable sequence; their relationship is defined in that plan.
 
 Do not treat the existence of a pure model as UI/runtime acceptance. Do not enable Commit until the authoritative transaction/security contract is approved and implemented.
+
+
+## Owner clarification — Pick may proceed with stock exceptions (2026-12-26)
+
+This correction supersedes any implication that order follow-up must be completed before Pick, while retaining the existing rule that known shortage/unknown stock requires explicit acknowledgement before Hamper confirmation.
+
+1. A zero-stock or positive-but-insufficient product remains a visible stock exception. The employee acknowledges the assessment and may mark the product code for order follow-up when they still intend to Pick.
+2. Pick may proceed immediately. Order follow-up is a shared operational signal for employees/managers to coordinate and handle outside the Hamper workflow; it is not a Pick eligibility gate.
+3. Stock assessment, acknowledgement, order-follow-up indication and Pick progress are distinct statuses. The same committed state must be visible to the acting employee and observers.
+4. Unknown/negative/malformed/unverified stock remains unknown or requires source verification. Do not infer a reliable order quantity from it.
+5. No stock reservation/decrement, supplier purchase order, replenishment integration or guarantee of physical availability is implied. The snapshot remains an observation, not a lock on inventory.
+6. Confirmation/Save, Pick and order follow-up are distinct actions. The acknowledgement gate must not be misrepresented as a Pick gate.
+
+R1 remains Review assessment/acknowledgement integration. The independent shared Pick/order-follow-up status belongs to the later operational/Picked List slice and must be reflected in PCR-01 and ED before that slice is implemented.
