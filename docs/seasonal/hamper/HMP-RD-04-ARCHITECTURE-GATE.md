@@ -668,3 +668,16 @@ This architecture record retains historical decision provenance. Its original so
 - R0 CI stability is closed. R1 is Review stock acknowledgement integration, reusing the merged Context Review and stock-assessment domain models.
 - The source and provider facts in older sections must be revalidated against current main before they are used to justify a code/schema/provider change.
 - No provider schema, RPC, RLS, Worker, Realtime or Production change is authorized by this status update.
+
+
+## Owner clarification — stock exception does not gate Pick (2026-12-26)
+
+The owner confirms that Pick can proceed immediately after an employee acknowledges a stock exception; an order follow-up indication is not a prerequisite to Pick.
+
+- For zero and positive-but-insufficient stock, the employee may mark the affected product code for order follow-up if they still intend to Pick. Employees/managers see the same shared committed status and handle replenishment coordination outside the Hamper workflow.
+- Keep stock assessment, acknowledgement, order-follow-up indication and Pick status independent. Do not turn order follow-up into a supplier-order integration or stock reservation.
+- Unknown/invalid stock remains an explicit verification state; do not create a false shortage or inferred order quantity.
+- Architecture must support one authoritative committed projection for the shared statuses. Realtime is only an invalidation signal; each client reconciles to the latest authoritative revision.
+- This clarification does not authorize provider/schema changes, stock reservation/decrement, external ordering integration or Production work.
+
+Update implementation slices and acceptance tests so Pick is not blocked by shortage once the required acknowledgement has been recorded.
