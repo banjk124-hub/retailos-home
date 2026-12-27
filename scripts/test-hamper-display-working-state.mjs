@@ -32,19 +32,23 @@ const missing = reconcileWorkingLine(baseLine);
 assert.equal(missing.sourceMissing, true);
 assert.equal(missing.quantity, 3);
 assert.equal(missing.appliedUnitPrice, 10000);
+assert.equal(Object.hasOwn(missing, 'collectionState'), false, 'Legacy collection state is stripped even when the latest source row is unavailable.');
 
 const priceAndStockChanged = reconcileWorkingLine(baseLine, product({ stock: 0, stockRaw: '0' }));
-assert.equal(priceAndStockChanged.collectionState, 'needs-resolution');
+assert.equal(Object.hasOwn(priceAndStockChanged, 'collectionState'), false, 'Zero stock must not create a physical-collection decision.');
 assert.equal(priceAndStockChanged.appliedUnitPrice, 9000);
 assert.equal(priceAndStockChanged.regularUnitPrice, 12000);
 assert.equal(priceAndStockChanged.discountPercentage, 25);
 assert.equal(priceAndStockChanged.quantity, 3);
 
-const collected = reconcileWorkingLine({ ...baseLine, collectionState: 'collected' }, product({ stock: 0, stockRaw: '0' }));
-assert.equal(collected.collectionState, 'collected');
+const legacyCollected = reconcileWorkingLine({ ...baseLine, collectionState: 'collected' }, product({ stock: 0, stockRaw: '0' }));
+assert.equal(Object.hasOwn(legacyCollected, 'collectionState'), false, 'Legacy collected state is not treated as physical evidence.');
 
-const resolvedAgain = reconcileWorkingLine({ ...baseLine, collectionState: 'needs-resolution' }, product({ stock: 4 }));
-assert.equal(resolvedAgain.collectionState, 'not-collected');
+const legacyNeedsResolution = reconcileWorkingLine({ ...baseLine, collectionState: 'needs-resolution' }, product({ stock: 0, stockRaw: '0' }));
+assert.equal(Object.hasOwn(legacyNeedsResolution, 'collectionState'), false, 'Legacy needs-resolution state cannot block current stock Review.');
+
+const cleanBaseLine = { ...baseLine };
+delete cleanBaseLine.collectionState;
 
 const ambiguous = reconcileWorkingLine(baseLine, product({ identityAmbiguous: true }));
 assert.equal(ambiguous.sourceMissing, true);
@@ -59,7 +63,7 @@ assert.equal(parserReprocessed.appliedUnitPrice, 9000);
 assert.equal(parserReprocessed.discountPercentage, 25);
 assert.equal(parserReprocessed.quantity, 3);
 
-const unchanged = reconcileWorkingLine(baseLine, product({
+const unchanged = reconcileWorkingLine(cleanBaseLine, product({
   sourceFingerprint: 'source-v1',
   name: baseLine.name,
   displayPrice: { raw: baseLine.rawDisplayPrice, effectiveUnitPrice: baseLine.appliedUnitPrice,
@@ -67,7 +71,7 @@ const unchanged = reconcileWorkingLine(baseLine, product({
     promotionNote: null, presentation: 'discount', status: 'resolved', parserVersion: 6 },
   identityAmbiguous: false,
 }));
-assert.equal(unchanged, baseLine);
+assert.equal(unchanged, cleanBaseLine);
 
 const composition = calculateDisplayComposition([
   { ...baseLine, quantity: 2, appliedUnitPrice: 10000, collectionState: 'needs-resolution' },
