@@ -415,6 +415,17 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       dialog.setAttribute('aria-hidden', 'true');
     }
 
+    // Mobile browsers may drop programmatic input focus after an awaited
+    // exit animation. Move focus synchronously in the Escape/backdrop event,
+    // after the Detail dialog becomes inert and before the async boundary.
+    if (platform === 'mobile') {
+      const searchTarget = searchInputRef.current;
+      const canRestoreSearch = searchTarget?.isConnected
+        && !searchTarget.closest('[inert], [hidden]')
+        && searchTarget.tabIndex >= 0;
+      if (canRestoreSearch) searchTarget.focus({ preventScroll: true });
+    }
+
     if (!prefersReducedMotion && dialog && backdrop && typeof dialog.animate === 'function') {
       // Surface exit owns the entire Detail subtree. Stop semantic child motion
       // at its current frame before animating the shell exactly once.
