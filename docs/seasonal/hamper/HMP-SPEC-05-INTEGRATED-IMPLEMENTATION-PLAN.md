@@ -1,9 +1,9 @@
 # HMP-SPEC-05 — Integrated Implementation Plan
 
-**Status:** Drafted for owner review; not implementation authorization.  
+**Status:** Owner-confirmed integrated specification; DEV Runtime is authorized through dependency-ordered vertical slices. Provider/schema/security decisions remain separately gated.  
 **Scope:** One internal store, one Hamper workflow, optional Customer association resolved at Review; no separate Customer workflow or cache.  
 **Authority:** HMP-SPEC-01 business contract, HMP-SPEC-02 ED/View contracts, HMP-SPEC-03 PCR-01 data/cache contract and HMP-SPEC-04 commit/security contract.  
-**PR change boundary:** This pull request changes documentation only. After it is merged and main is re-audited, DEV Runtime implementation proceeds under the staged plan below; Production remains excluded.
+**Runtime boundary:** DEV Runtime proceeds from the verified merged main in isolated vertical slices. Production remains excluded; no prototype approval gate is inserted between owner-confirmed specifications and source implementation.
 
 ## 1. Delivery objective
 
@@ -26,7 +26,7 @@ The implementation must preserve local-first composition, explicit Save/Commit, 
 - Accessible responsive UI, tests, CI, device acceptance and rollback.
 
 ### Excluded from this release
-- Customer profile, phone matching, PII, Customer Context, customer-specific cache/UI/deletion.
+- Customer association, Review-time identity resolution and Context destination routing are in scope. Customer PII persistence/matching remains gated by the actual data/privacy audit; anonymous Contexts remain valid.
 - Branch/site selection, branch partitioning, cross-branch inventory or transfers.
 - Stock reservation, stock decrement, POS bundle behavior or inventory posting.
 - Ready-made catalog until its upstream feed is approved.
@@ -53,7 +53,7 @@ Unknown, malformed, negative or stale-beyond-approved-policy stock is an unresol
 |---|---|---|---|
 | S0 — Audit | Verify Seasonal source identity/stock freshness, current auth/roles, existing UI/data consumers and current runtime baseline | Source audit and gap register | No assumptions carried forward |
 | S1 — Domain calculations | Pure functions for per-Hamper totals, extended totals, Context totals, aggregate demand and shortage | Unit tests and property/invariant tests | Exact arithmetic and no double multiplication |
-| S2 — Review UX | Hamper count, per-Hamper vs aggregate demand, available/shortage/unknown state | ED spec, interactive prototype, Desktop/Mobile review | Employee can understand and resolve shortage |
+| S2 — Review UX | Hamper count, per-Hamper vs aggregate demand, available/shortage/unknown state | ED View contract, implementation, Desktop/Mobile browser/device acceptance | Employee can understand and resolve shortage without a prototype gate |
 | S3 — Confirmation gate | Last-moment revalidation; require explicit acknowledgement for insufficient/unknown stock; block invalid identity/composition; preserve local work | Domain/integration tests, source-refresh race tests | No silent shortage acceptance; no false availability claim |
 | S4 — Local state/recovery | Working State persistence, source snapshot provenance, refresh/reconnect recovery | IndexedDB audit, migration/recovery tests if needed | No lost local intent |
 | S5 — Authoritative commit | Atomic idempotent Save, expected revision, read-back and Picked List update | SPEC-04 approval, integration/security tests | Server authority verified |
@@ -75,7 +75,7 @@ Each slice must be independently reviewable. Do not combine unrelated refactors 
 9. Reconciliation preserves local intent and flags overlapping conflicts.
 10. Derived totals and stock demand are recomputed after composition/count reconciliation.
 11. No stock reservation/decrement/POS side effect.
-12. Customer and branch/site data are not introduced in the current release.
+12. Customer is an optional Context association resolved at Review; do not create a second workflow/cache. Branch/site partitioning and cross-branch inventory remain out of scope.
 
 ## 6. Minimum test matrix
 
@@ -133,7 +133,7 @@ Each slice must be independently reviewable. Do not combine unrelated refactors 
 - Confirm trusted employee identity and server-side Owner/employee operation checks from current DEV AUTH. Current business permission decision: all active employees may view/create/edit and perform Gỡ/Xóa operations. Destructive actions require explicit confirmation; server-side authorization, atomicity and recovery must be verified before implementation. No branch/site claim is needed.
 - Verify the Hamper-owned parser against the already approved rules in `OWNER_DECISIONS_AND_NEXT_PLAN.md` §2.2 using real source fixtures. Do not reopen or reinterpret the price policy. If a source example cannot be classified by that contract, record the exact example and raise only that uncovered case for Owner decision; do not invent a price. Keep implementation precision/rounding consistent with the already accepted contract and identify any genuinely unspecified technical representation separately.
 - Confirm current IndexedDB/runtime contracts and migration hazards.
-- Confirm exact Review and confirmation surfaces/prototype acceptance.
+- Confirm exact Review and confirmation View contracts, state transitions, accessibility and interaction acceptance. An interactive prototype is not an approval gate.
 - Close SPEC-04 atomic commit/security contract without Customer or branch dependencies. It must support shared Picked Hamper List, revision checks at the authoritative write boundary, preserving a second employee's unsaved work, overlap conflict resolution, recalculation after remote changes, Customer detach, cascading Customer delete and one-Hamper delete, each with explicit UI scope, server authorization, atomicity and offline reconciliation.
 
 ## 10. Approval gate
@@ -371,3 +371,10 @@ The implementation owner must report, for each slice:
 - unverified assumptions and remaining blockers.
 
 No speculative schema or provider choice. Cloudflare and Supabase must be compared against the full RetailOS workload and free-tier headroom before remote persistence is selected. No dual-write for one business record.
+
+
+## Runtime execution reconciliation — 2026-12-26
+
+PR #428 is merged at `385c0abb7311d5b71f1c0f819bfee444796463bf`; exact post-merge CI #4960 passed. The merged source introduced the pure stock assessment model but did not wire it to Review. R1 connects it to the existing Review surface: exact-snapshot stock states, per-product acknowledgement, evidence-key invalidation and duplicate source identity protection. ED, PCR-01, runtime source and executable tests are updated together. The acknowledgement remains ephemeral and Commit stays unavailable until authoritative Save exists.
+
+The sequence proceeds directly from the approved specification into implementation. No interactive prototype approval gate is inserted. Exact-head CI, source review and physical-device acceptance remain mandatory evidence and are not interchangeable.

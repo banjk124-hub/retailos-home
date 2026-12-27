@@ -319,3 +319,8 @@ This section supersedes earlier Archive/Restore proposals and any conflicting de
 - Customer is selected or entered at final Review, not before product composition. Skipping Customer is valid.
 - Customer records are created/matched from employee-entered consultation information within the Hamper workflow; no external Customer master is assumed.
 - The common reference budget belongs to the Context/request. A Hamper configuration may override it; configurations without an override inherit the Context value. This remains a reference, not an automatic hard cap.
+
+
+## 2026-12-26 — Runtime alignment note
+
+The owner-confirmed model is one Hamper tự chọn workflow and one Context aggregate with an optional Customer association. Landing contains Ready-made (deferred) and Hamper tự chọn (current); Picked List is committed output. The active runtime is not yet the complete model: it still persists one flat Basket/Working Session. The multi-Gift-Set review projection and snapshot-bound stock assessment exist as domain models; R1 connects stock assessment to local Review with ephemeral acknowledgement. Multi-Gift-Set editing/persistence, Customer routing, authoritative Save and Picked List remain later slices.

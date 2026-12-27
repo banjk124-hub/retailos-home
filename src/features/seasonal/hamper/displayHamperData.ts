@@ -78,7 +78,8 @@ export type DisplayWorkingLine = {
   pricePresentation?: DisplayPrice['presentation'];
   sourceFingerprint: string;
   stockAtSelection: number | null;
-  collectionState: 'not-collected' | 'collected' | 'needs-resolution';
+  /** @deprecated Legacy persisted field; current stock Review ignores it. Kept optional for old IndexedDB records. */
+  collectionState?: 'not-collected' | 'collected' | 'needs-resolution';
   sourceMissing: boolean;
   /** Sticky provenance marker: reconciliation updated source facts after selection. */
   sourceChanged?: boolean;

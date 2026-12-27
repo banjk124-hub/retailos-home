@@ -163,6 +163,10 @@ const workspace = fs.readFileSync('src/features/seasonal/hamper/DisplayHamperWor
 assert.match(presentation, /DisplayHamperDecisionPresentation platform=\{platform\} kind="review"/);
 assert.match(presentation, /reviewProjection\.summary/);
 assert.match(presentation, /reviewProjection\.issues\.map/);
+assert.match(presentation, /stockReview\.assessments\.map/);
+assert.match(presentation, /onAcknowledgeStockException/);
+assert.match(workspace, /assessContextStock/);
+
 assert.match(presentation, /onBackdropDismiss=\{\(\) => void closeReview\(\)\}/);
 assert.match(workspace, /buildSingleGiftSetWorkingDraftReview\(adaptDisplayWorkingLines\(lines, productById\)\)/);
 assert.match(workspace, /reviewProjection=\{reviewProjection\}/);
@@ -177,8 +181,18 @@ assert.equal(overflowReview.isLocallyReviewable, false);
 
 const demand = contextReview.productDemand;
 const stockSnapshot = {
-  releaseId: 'release-2026-12-25',
-  snapshotDate: '2026-12-25',
+  provenance: {
+    sourceReleaseId: 'release-2026-12-25',
+    sourceSnapshotDate: '2026-12-25',
+    sourceCommitId: 'seasonal-commit-2026-12-25',
+    sourceSchemaVersion: '1',
+    sourceProcessorVersion: 1,
+    sourceRowSetFingerprint: 'seasonal-rowset-fingerprint',
+    parserVersion: 1,
+    processedAt: '2026-12-25T08:00:00.000Z',
+    rowCount: 2,
+    projectionFingerprint: 'display-projection-fingerprint',
+  },
   rows: [
     { rowId: 'p1', sourceFingerprint: 'fp-1', stock: 8 },
     { rowId: 'p2', sourceFingerprint: 'fp-1', stock: 0 },
@@ -186,6 +200,7 @@ const stockSnapshot = {
 };
 const stockBeforeAck = model.assessContextStock(demand, stockSnapshot);
 assert.equal(stockBeforeAck.assessments.find((item) => item.rowId === 'p1')?.state, 'sufficient');
+assert.equal(stockBeforeAck.assessments.find((item) => item.rowId === 'p1')?.snapshotSourceFingerprint, 'fp-1');
 assert.equal(stockBeforeAck.assessments.find((item) => item.rowId === 'p2')?.state, 'shortage');
 assert.equal(stockBeforeAck.assessments.find((item) => item.rowId === 'p2')?.shortageQuantity, 3);
 assert.equal(stockBeforeAck.acknowledgementMissingCount, 1);
@@ -198,8 +213,40 @@ assert.equal(stockAfterAck.canProceed, true);
 // Any change in required demand, source identity or exact snapshot invalidates the acknowledgement.
 const changedDemand = demand.map((item) => item.rowId === 'p2' ? { ...item, requiredQuantity: 4 } : item);
 assert.equal(model.assessContextStock(changedDemand, stockSnapshot, [{ assessmentKey: shortageAssessment.assessmentKey }]).canProceed, false);
-const changedSnapshot = { ...stockSnapshot, releaseId: 'release-2026-12-26' };
+const changedSnapshot = {
+  ...stockSnapshot,
+  provenance: { ...stockSnapshot.provenance, sourceReleaseId: 'release-2026-12-26' },
+};
 assert.equal(model.assessContextStock(demand, changedSnapshot, [{ assessmentKey: shortageAssessment.assessmentKey }]).canProceed, false);
+const provenanceChanges = [
+  ['sourceSnapshotDate', '2026-12-26'],
+  ['sourceCommitId', 'seasonal-commit-2026-12-26'],
+  ['sourceSchemaVersion', '2'],
+  ['sourceProcessorVersion', 2],
+  ['sourceRowSetFingerprint', 'seasonal-rowset-fingerprint-v2'],
+  ['parserVersion', 2],
+  ['processedAt', '2026-12-26T08:00:00.000Z'],
+  ['projectionFingerprint', 'display-projection-fingerprint-v2'],
+];
+for (const [field, value] of provenanceChanges) {
+  const changed = {
+    ...stockSnapshot,
+    provenance: { ...stockSnapshot.provenance, [field]: value },
+  };
+  const reassessed = model.assessContextStock(demand, changed, [{ assessmentKey: shortageAssessment.assessmentKey }])
+    .assessments.find((item) => item.rowId === 'p2');
+  assert.notEqual(reassessed?.assessmentKey, shortageAssessment.assessmentKey, field + ' must invalidate stock acknowledgement');
+  assert.equal(reassessed?.acknowledged, false, field + ' must not retain stale stock acknowledgement');
+}
+const rowCountChanged = {
+  ...stockSnapshot,
+  provenance: { ...stockSnapshot.provenance, rowCount: 3, projectionFingerprint: 'display-projection-with-third-row' },
+  rows: [...stockSnapshot.rows, { rowId: 'p3', sourceFingerprint: 'fp-3', stock: 5 }],
+};
+const rowCountReassessment = model.assessContextStock(demand, rowCountChanged, [{ assessmentKey: shortageAssessment.assessmentKey }])
+  .assessments.find((item) => item.rowId === 'p2');
+assert.notEqual(rowCountReassessment?.assessmentKey, shortageAssessment.assessmentKey, 'rowCount/projection identity must invalidate stock acknowledgement');
+assert.equal(rowCountReassessment?.acknowledged, false);
 const changedSource = stockSnapshot.rows.map((row) => row.rowId === 'p2' ? { ...row, sourceFingerprint: 'fp-stale' } : row);
 assert.equal(model.assessContextStock(demand, { ...stockSnapshot, rows: changedSource }, [{ assessmentKey: shortageAssessment.assessmentKey }]).canProceed, false);
 const unknownSnapshot = { ...stockSnapshot, rows: stockSnapshot.rows.map((row) => row.rowId === 'p2' ? { ...row, stock: null } : row) };
@@ -210,5 +257,49 @@ const noSnapshot = model.assessContextStock(demand, null);
 assert.equal(noSnapshot.canProceed, false, 'No exact snapshot means no acknowledgement can be accepted.');
 assert.equal(noSnapshot.assessments.find((item) => item.rowId === 'p2')?.acknowledgeable, false);
 const identityConflictDemand = identityConflict.productDemand;
+const duplicateIdentitySnapshot = {
+  ...stockSnapshot,
+  provenance: { ...stockSnapshot.provenance, rowCount: 3, projectionFingerprint: 'display-projection-with-duplicate-row' },
+  rows: [...stockSnapshot.rows, { ...stockSnapshot.rows[0] }],
+};
+const duplicateIdentityReview = model.assessContextStock(demand, duplicateIdentitySnapshot);
+assert.equal(duplicateIdentityReview.assessments.find((item) => item.rowId === 'p1')?.state, 'not-attributable');
+assert.equal(duplicateIdentityReview.assessments.find((item) => item.rowId === 'p1')?.acknowledgeable, false);
+assert.equal(duplicateIdentityReview.canProceed, false, 'Duplicate source row identity cannot be acknowledged as a stock exception.');
+
+// The actual source fingerprint in the evaluated snapshot is part of the acknowledgement identity.
+const mismatchA = { ...stockSnapshot, rows: stockSnapshot.rows.map((row) => row.rowId === 'p2'
+  ? { ...row, sourceFingerprint: 'fp-observed-A', stock: null } : row) };
+const mismatchAssessmentA = model.assessContextStock(demand, mismatchA).assessments.find((item) => item.rowId === 'p2');
+assert.equal(mismatchAssessmentA?.state, 'unknown');
+assert.ok(mismatchAssessmentA?.assessmentKey);
+const mismatchAcceptedKey = mismatchAssessmentA?.assessmentKey;
+assert.ok(mismatchAcceptedKey);
+const mismatchAccepted = [{ assessmentKey: mismatchAcceptedKey }];
+assert.equal(model.assessContextStock(demand, mismatchA, mismatchAccepted).assessments.find((item) => item.rowId === 'p2')?.acknowledged, true);
+const mismatchB = { ...mismatchA, rows: mismatchA.rows.map((row) => row.rowId === 'p2'
+  ? { ...row, sourceFingerprint: 'fp-observed-B' } : row) };
+const mismatchAssessmentB = model.assessContextStock(demand, mismatchB, mismatchAccepted).assessments.find((item) => item.rowId === 'p2');
+assert.notEqual(mismatchAssessmentB?.assessmentKey, mismatchAssessmentA?.assessmentKey);
+assert.equal(mismatchAssessmentB?.acknowledged, false);
+
+// Null and negative stock are distinct pieces of evidence, not one generic unknown.
+const nullStockSnapshot = { ...stockSnapshot, rows: stockSnapshot.rows.map((row) => row.rowId === 'p2' ? { ...row, stock: null } : row) };
+const nullStockAssessment = model.assessContextStock(demand, nullStockSnapshot).assessments.find((item) => item.rowId === 'p2');
+const nullStockAcceptedKey = nullStockAssessment?.assessmentKey;
+assert.ok(nullStockAcceptedKey);
+const nullStockAccepted = [{ assessmentKey: nullStockAcceptedKey }];
+assert.equal(model.assessContextStock(demand, nullStockSnapshot, nullStockAccepted).assessments.find((item) => item.rowId === 'p2')?.acknowledged, true);
+const negativeStockSnapshot = { ...stockSnapshot, rows: stockSnapshot.rows.map((row) => row.rowId === 'p2' ? { ...row, stock: -1 } : row) };
+const negativeStockAssessment = model.assessContextStock(demand, negativeStockSnapshot, nullStockAccepted).assessments.find((item) => item.rowId === 'p2');
+assert.notEqual(negativeStockAssessment?.assessmentKey, nullStockAssessment?.assessmentKey);
+assert.equal(negativeStockAssessment?.acknowledged, false);
+
+// An identified row with no usable snapshot fingerprint cannot be acknowledged.
+const blankFingerprintSnapshot = { ...stockSnapshot, rows: stockSnapshot.rows.map((row) => row.rowId === 'p2' ? { ...row, sourceFingerprint: '   ' } : row) };
+const blankFingerprintAssessment = model.assessContextStock(demand, blankFingerprintSnapshot).assessments.find((item) => item.rowId === 'p2');
+assert.equal(blankFingerprintAssessment?.state, 'not-attributable');
+assert.equal(blankFingerprintAssessment?.acknowledgeable, false);
+
 assert.equal(model.assessContextStock(identityConflictDemand, stockSnapshot).canProceed, false);
 console.log('HMP Context stock assessment and exact-snapshot acknowledgement matrix passed.');

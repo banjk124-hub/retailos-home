@@ -14,6 +14,7 @@ import {
   saveDisplayWorkingSession,
   searchDisplayProducts,
   DISPLAY_CATALOG_UPDATED_EVENT,
+  type DisplayCatalogMeta,
   type DisplayProduct,
   type DisplayWorkingLine,
   type DisplayWorkingSession,
@@ -29,6 +30,7 @@ import { DisplayHamperPresentationRoot } from './DisplayHamperPresentation';
 import { reconcileWorkingLine } from './displayWorkingState';
 import { adaptDisplayWorkingLines } from './compositionModel';
 import { buildSingleGiftSetWorkingDraftReview } from './contextReviewModel';
+import { assessContextStock, type ContextStockSnapshot } from './contextStockReviewModel';
 import { useBodyScrollLock } from '../../../shared/hooks/useBodyScrollLock';
 import { useMotionState } from '../../../shared/motion';
 import { notifyPwaUpdateSafetyChanged, registerPwaUpdateBlocker } from '../../../shared/pwa/updateSafety';
@@ -53,6 +55,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const { prefersReducedMotion } = useMotionState();
   const [products, setProducts] = useState<DisplayProduct[]>([]);
   const [catalogMeta, setCatalogMeta] = useState<{ releaseId: string; snapshotDate: string } | null>(null);
+  const [catalogSourceMeta, setCatalogSourceMeta] = useState<DisplayCatalogMeta | null>(null);
   const [catalogState, setCatalogState] = useState<'loading' | 'ready' | 'unavailable' | 'error'>('loading');
   const [catalogError, setCatalogError] = useState('');
   const [query, setQuery] = useState('');
@@ -72,6 +75,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const [exitPrompt, setExitPrompt] = useState(false);
   const [exitPromptMode, setExitPromptMode] = useState<ExitPromptMode>('exit');
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [stockAcknowledgementKeys, setStockAcknowledgementKeys] = useState<string[]>([]);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [scannerNotice, setScannerNotice] = useState('');
   const [cameraLeaseRequest, setCameraLeaseRequest] = useState<CameraLeaseRequest | null>(null);
@@ -91,10 +95,10 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const detailClosingRef = useRef(false);
   const overlayClosingRef = useRef(new Set<string>());
   const activeModalRef = useRef<string | null>(null);
+  const previousActiveModalRef = useRef<string | null>(null);
   const modalFocusInitializedRef = useRef(new Set<string>());
   const modalReturnFocusRef = useRef(new Map<string, HTMLElement | null>());
   const modalReturnFocusRowIdRef = useRef(new Map<string, string>());
-  const previousActiveModalRef = useRef<string | null>(null);
   const addButtonRef = useRef<HTMLButtonElement | null>(null);
   const resultsRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -125,11 +129,13 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       if (!snapshot) {
         setProducts([]);
         setCatalogMeta(null);
+        setCatalogSourceMeta(null);
         setCatalogState('unavailable');
         return;
       }
       setProducts(snapshot.products);
       setCatalogMeta({ releaseId: snapshot.meta.sourceReleaseId, snapshotDate: snapshot.meta.sourceSnapshotDate });
+      setCatalogSourceMeta(snapshot.meta);
       setCatalogState('ready');
       setCatalogError('');
     } catch (error) {
@@ -297,6 +303,54 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     () => buildSingleGiftSetWorkingDraftReview(adaptDisplayWorkingLines(lines, productById)),
     [lines, productById],
   );
+  // Evaluate only against the ready feature-owned projection of one Seasonal release.
+  // Selection-time stock is provenance and is deliberately never consulted here.
+  const stockSnapshot = useMemo<ContextStockSnapshot | null>(() => {
+    if (!catalogSourceMeta || catalogState !== 'ready') return null;
+    return {
+      provenance: {
+        sourceReleaseId: catalogSourceMeta.sourceReleaseId,
+        sourceSnapshotDate: catalogSourceMeta.sourceSnapshotDate,
+        sourceCommitId: catalogSourceMeta.sourceCommitId,
+        sourceSchemaVersion: catalogSourceMeta.sourceSchemaVersion,
+        sourceProcessorVersion: catalogSourceMeta.sourceProcessorVersion,
+        sourceRowSetFingerprint: catalogSourceMeta.sourceRowSetFingerprint,
+        parserVersion: catalogSourceMeta.parserVersion,
+        processedAt: catalogSourceMeta.processedAt,
+        rowCount: catalogSourceMeta.rowCount,
+        projectionFingerprint: catalogSourceMeta.projectionFingerprint,
+      },
+      rows: products.map((product) => ({
+        rowId: product.rowId,
+        sourceFingerprint: product.sourceFingerprint,
+        stock: product.stock,
+      })),
+    };
+  }, [catalogSourceMeta, catalogState, products]);
+  const stockReview = useMemo(
+    () => assessContextStock(
+      reviewProjection.productDemand,
+      stockSnapshot,
+      stockAcknowledgementKeys.map((assessmentKey) => ({ assessmentKey })),
+    ),
+    [reviewProjection.productDemand, stockSnapshot, stockAcknowledgementKeys],
+  );
+  const stockAssessmentIdentity = useMemo(
+    () => JSON.stringify(stockReview.assessments.map((entry) => [
+      entry.rowId, entry.sourceFingerprint, entry.snapshotReleaseId, entry.snapshotDate,
+      entry.requiredQuantity, entry.availableStock, entry.state, entry.assessmentKey,
+    ])),
+    [stockReview.assessments],
+  );
+  useEffect(() => {
+    // Any source, stock, demand or release change starts a new acknowledgement cycle.
+    setStockAcknowledgementKeys([]);
+  }, [stockAssessmentIdentity]);
+  const acknowledgeStockException = (assessmentKey: string, acknowledged: boolean) => {
+    setStockAcknowledgementKeys((current) => acknowledged
+      ? (current.includes(assessmentKey) ? current : [...current, assessmentKey])
+      : current.filter((key) => key !== assessmentKey));
+  };
   const { itemCount, total, unresolvedCount } = reviewProjection.summary;
   const issueCount = reviewProjection.blockingCount + reviewProjection.warningCount;
   const detailUnavailable = Boolean(detail && !productById.has(detail.rowId));
@@ -306,11 +360,8 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
         : detail ? 'detail' : null;
 
   // Restore Detail focus only after React has committed the Search surface.
-  // Search results can be reconciled while Detail is open, so resolve by stable
-  // rowId and retry across frames while the closing sheet releases its modal state.
+  // Resolve the invoking result by stable rowId because Search may reconcile while Detail is open.
   useLayoutEffect(() => {
-    // Keep the ref aligned with committed modal state. Mutating it during render
-    // can leave an abandoned render's value visible to the delayed focus guard.
     activeModalRef.current = activeModal;
     const previousModal = previousActiveModalRef.current;
     if (previousModal === 'detail' && activeModal === null) {
@@ -321,31 +372,24 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
         modalReturnFocusRef.current.delete('detail');
         modalReturnFocusRowIdRef.current.delete('detail');
       };
-      // Mobile Search is touch-first: return keyboard focus to its persistent
-      // search field rather than the non-interactive result article. Desktop
-      // returns to the exact result card that opened Detail.
-      if (activeModalRef.current === null) {
-        const latestResult = rowId
-          ? Array.from(document.querySelectorAll<HTMLElement>('[data-display-result-id]'))
-            .find((row) => row.dataset.displayResultId === rowId)
-          : null;
-        // Prefer the exact invoking result on Desktop while it still exists.
-      // A catalog refresh can remove that row before Detail closes; in that case
-      // the persistent Search field is the stable, connected fallback on both platforms.
+      const latestResult = rowId
+        ? Array.from(document.querySelectorAll<HTMLElement>('[data-display-result-id]'))
+          .find((row) => row.dataset.displayResultId === rowId)
+        : null;
+      // Mobile is touch-first: return keyboard focus to Search. Desktop returns
+      // to the exact result card, with Search as the stable fallback.
       const target = platform === 'mobile'
         ? searchInputRef.current
         : latestResult ?? (returnFocus?.isConnected ? returnFocus : searchInputRef.current);
-        const canRestoreTarget = target?.isConnected
-          && !target.closest('[inert], [hidden]')
-          && !(target instanceof HTMLButtonElement && target.disabled)
-          && target.tabIndex >= 0;
-        if (canRestoreTarget) target.focus();
-      }
+      const canRestoreTarget = target?.isConnected
+        && !target.closest('[inert], [hidden]')
+        && !(target instanceof HTMLButtonElement && target.disabled)
+        && target.tabIndex >= 0;
+      if (canRestoreTarget) target.focus();
       clearReturnFocus();
     }
     previousActiveModalRef.current = activeModal;
-  }, [activeModal]);
-
+  }, [activeModal, platform]);
   const captureModalReturnFocus = (modal: string) => {
     const activeElement = document.activeElement;
     if (activeElement instanceof HTMLElement) modalReturnFocusRef.current.set(modal, activeElement);
@@ -369,6 +413,17 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       dialog.dataset.detailClosing = 'true';
       dialog.inert = true;
       dialog.setAttribute('aria-hidden', 'true');
+    }
+
+    // Mobile browsers may drop programmatic input focus after an awaited
+    // exit animation. Move focus synchronously in the Escape/backdrop event,
+    // after the Detail dialog becomes inert and before the async boundary.
+    if (platform === 'mobile') {
+      const searchTarget = searchInputRef.current;
+      const canRestoreSearch = searchTarget?.isConnected
+        && !searchTarget.closest('[inert], [hidden]')
+        && searchTarget.tabIndex >= 0;
+      if (canRestoreSearch) searchTarget.focus({ preventScroll: true });
     }
 
     if (!prefersReducedMotion && dialog && backdrop && typeof dialog.animate === 'function') {
@@ -429,7 +484,10 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   };
 
   const closeSessionSwitcher = () => closeDisplayOverlay('sessions', sessionSwitcherRef, () => setSessionSwitcherOpen(false));
-  const closeReview = () => closeDisplayOverlay('review', reviewDialogRef, () => setReviewOpen(false));
+  const closeReview = () => closeDisplayOverlay('review', reviewDialogRef, () => {
+    setReviewOpen(false);
+    setStockAcknowledgementKeys([]);
+  });
   const closeExitPrompt = () => closeDisplayOverlay('exit', exitDialogRef, () => setExitPrompt(false));
 
   const openProductDetail = (product: DisplayProduct) => {
@@ -834,7 +892,6 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
           pricePresentation: product.displayPrice.presentation,
           sourceFingerprint: product.sourceFingerprint,
           stockAtSelection: product.stock,
-          collectionState: 'not-collected',
           sourceMissing: false,
         };
         return [...current, line];
@@ -878,16 +935,6 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   };
 
   const removeLine = (rowId: string) => setLines((current) => current.filter((line) => line.rowId !== rowId));
-
-  const resolveCollection = (rowId: string, collected: boolean) => {
-    if (!collected) {
-      removeLine(rowId);
-      return;
-    }
-    setLines((current) => current.map((line) => line.rowId === rowId
-      ? { ...line, collectionState: 'collected', stockAtSelection: 0 }
-      : line));
-  };
 
   const requestBack = () => {
     if (lines.length > 0) {
@@ -970,8 +1017,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       onExpandedChange={handleBasketExpandedChange}
       onQuantityChange={changeQuantity}
       onRemove={removeLine}
-      onResolveCollection={resolveCollection}
-      onReview={() => { captureModalReturnFocus('review'); setReviewOpen(true); }}
+      onReview={() => { captureModalReturnFocus('review'); setStockAcknowledgementKeys([]); setReviewOpen(true); }}
     />
   ) : null;
 
@@ -1024,6 +1070,8 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       addToHamper={addToHamper}
       reviewOpen={reviewOpen}
       reviewProjection={reviewProjection}
+      stockReview={stockReview}
+      onAcknowledgeStockException={acknowledgeStockException}
       closeReview={closeReview}
       exitPrompt={exitPrompt}
       exitPromptMode={exitPromptMode}

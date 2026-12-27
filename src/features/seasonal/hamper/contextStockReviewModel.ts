@@ -1,4 +1,5 @@
 import type { ProductDemandProjection } from './contextReviewModel';
+import type { DisplayCatalogMeta } from './displayHamperData';
 
 export type ContextStockSnapshotRow = {
   rowId: string;
@@ -6,9 +7,21 @@ export type ContextStockSnapshotRow = {
   stock: number | null;
 };
 
+export type ContextStockSnapshotProvenance = Pick<DisplayCatalogMeta,
+  | 'sourceReleaseId'
+  | 'sourceSnapshotDate'
+  | 'sourceCommitId'
+  | 'sourceSchemaVersion'
+  | 'sourceProcessorVersion'
+  | 'sourceRowSetFingerprint'
+  | 'parserVersion'
+  | 'processedAt'
+  | 'rowCount'
+  | 'projectionFingerprint'
+>;
+
 export type ContextStockSnapshot = {
-  releaseId: string;
-  snapshotDate: string;
+  provenance: ContextStockSnapshotProvenance;
   rows: readonly ContextStockSnapshotRow[];
 };
 
@@ -29,6 +42,7 @@ export type ContextStockAssessment = {
   snapshotReleaseId: string | null;
   snapshotDate: string | null;
   sourceFingerprint: string;
+  snapshotSourceFingerprint: string | null;
   assessmentKey: string | null;
   acknowledgeable: boolean;
   acknowledged: boolean;
@@ -44,27 +58,61 @@ export type ContextStockReview = {
 };
 
 function validSnapshot(snapshot: ContextStockSnapshot | null | undefined): snapshot is ContextStockSnapshot {
+  const provenance = snapshot?.provenance;
   return Boolean(snapshot
-    && typeof snapshot.releaseId === 'string' && snapshot.releaseId.trim()
-    && typeof snapshot.snapshotDate === 'string' && snapshot.snapshotDate.trim());
+    && provenance
+    && typeof provenance.sourceReleaseId === 'string' && provenance.sourceReleaseId.trim()
+    && typeof provenance.sourceSnapshotDate === 'string' && provenance.sourceSnapshotDate.trim()
+    && typeof provenance.sourceCommitId === 'string' && provenance.sourceCommitId.trim()
+    && (provenance.sourceSchemaVersion === undefined
+      || (typeof provenance.sourceSchemaVersion === 'string' && provenance.sourceSchemaVersion.trim()))
+    && Number.isSafeInteger(provenance.sourceProcessorVersion) && provenance.sourceProcessorVersion > 0
+    && typeof provenance.sourceRowSetFingerprint === 'string' && provenance.sourceRowSetFingerprint.trim()
+    && Number.isSafeInteger(provenance.parserVersion) && provenance.parserVersion > 0
+    && typeof provenance.processedAt === 'string' && provenance.processedAt.trim()
+    && Array.isArray(snapshot.rows)
+    && Number.isSafeInteger(provenance.rowCount) && provenance.rowCount >= 0
+    && provenance.rowCount === snapshot.rows.length
+    && typeof provenance.projectionFingerprint === 'string' && provenance.projectionFingerprint.trim());
+}
+
+function makeSnapshotIdentity(provenance: ContextStockSnapshotProvenance): string {
+  return JSON.stringify([
+    provenance.sourceReleaseId,
+    provenance.sourceSnapshotDate,
+    provenance.sourceCommitId,
+    provenance.sourceSchemaVersion ?? null,
+    provenance.sourceProcessorVersion,
+    provenance.sourceRowSetFingerprint,
+    provenance.parserVersion,
+    provenance.processedAt,
+    provenance.rowCount,
+    provenance.projectionFingerprint,
+  ]);
+}
+
+function normalizeObservedStockForKey(stock: unknown): number | string | null {
+  if (stock === null) return null;
+  if (typeof stock === 'number') return Number.isFinite(stock) ? stock : 'non-finite:' + String(stock);
+  return 'invalid-type:' + typeof stock;
 }
 
 function makeAssessmentKey(input: {
   rowId: string;
-  sourceFingerprint: string;
-  releaseId: string;
-  snapshotDate: string;
+  expectedSourceFingerprint: string;
+  snapshotSourceFingerprint: string | null;
+  snapshotIdentity: string;
   requiredQuantity: number;
-  stock: number | null;
+  observedStock: number | string | null;
   state: 'shortage' | 'unknown';
 }): string {
   return JSON.stringify([
     input.rowId,
-    input.sourceFingerprint,
-    input.releaseId,
-    input.snapshotDate,
+    input.expectedSourceFingerprint,
+    input.snapshotSourceFingerprint,
+    input.snapshotIdentity,
     input.requiredQuantity,
-    input.stock,
+    input.observedStock,
     input.state,
   ]);
 }
@@ -80,9 +128,15 @@ export function assessContextStock(
 ): ContextStockReview {
   const snapshotValid = validSnapshot(snapshot);
   const rowsById = new Map<string, ContextStockSnapshotRow>();
+  const duplicateRowIds = new Set<string>();
   if (snapshotValid) {
     for (const row of snapshot.rows) {
-      if (!rowsById.has(row.rowId)) rowsById.set(row.rowId, row);
+      if (typeof row.rowId !== 'string' || !row.rowId.trim()) continue;
+      if (rowsById.has(row.rowId)) {
+        duplicateRowIds.add(row.rowId);
+        continue;
+      }
+      rowsById.set(row.rowId, row);
     }
   }
   const accepted = new Set(acknowledgements.map((entry) => entry.assessmentKey));
@@ -93,47 +147,98 @@ export function assessContextStock(
       requiredQuantity: item.requiredQuantity,
       availableStock: null as number | null,
       shortageQuantity: null as number | null,
-      snapshotReleaseId: snapshotValid ? snapshot.releaseId : null,
-      snapshotDate: snapshotValid ? snapshot.snapshotDate : null,
+      snapshotReleaseId: snapshotValid ? snapshot.provenance.sourceReleaseId : null,
+      snapshotDate: snapshotValid ? snapshot.provenance.sourceSnapshotDate : null,
       sourceFingerprint: item.sourceFingerprint,
+      snapshotSourceFingerprint: null as string | null,
       assessmentKey: null as string | null,
       acknowledgeable: false,
       acknowledged: false,
       giftSetIds: [...item.giftSetIds],
     };
-    if (!item.sourceResolved || item.identityConflict || !Number.isSafeInteger(item.requiredQuantity) || (item.requiredQuantity ?? 0) <= 0) {
+    if (!item.sourceResolved || item.identityConflict || duplicateRowIds.has(item.rowId)
+      || typeof item.sourceFingerprint !== 'string' || !item.sourceFingerprint.trim()
+      || !Number.isSafeInteger(item.requiredQuantity) || (item.requiredQuantity ?? 0) <= 0) {
       return { ...base, state: 'not-attributable' as const };
     }
     if (!snapshotValid) return { ...base, state: 'unknown' as const };
     const sourceRow = rowsById.get(item.rowId);
-    if (!sourceRow || sourceRow.sourceFingerprint !== item.sourceFingerprint) {
+    if (!sourceRow) {
       const key = makeAssessmentKey({
-        rowId: item.rowId, sourceFingerprint: item.sourceFingerprint,
-        releaseId: snapshot.releaseId, snapshotDate: snapshot.snapshotDate,
-        requiredQuantity: item.requiredQuantity!, stock: null, state: 'unknown',
+        rowId: item.rowId,
+        expectedSourceFingerprint: item.sourceFingerprint,
+        snapshotSourceFingerprint: null,
+        snapshotIdentity: makeSnapshotIdentity(snapshot.provenance),
+        requiredQuantity: item.requiredQuantity!,
+        observedStock: null,
+        state: 'unknown',
       });
       return { ...base, state: 'unknown' as const, assessmentKey: key, acknowledgeable: true, acknowledged: accepted.has(key) };
+    }
+    const observedFingerprint = typeof sourceRow.sourceFingerprint === 'string'
+      ? sourceRow.sourceFingerprint
+      : '';
+    if (!observedFingerprint.trim()) {
+      return { ...base, state: 'not-attributable' as const };
+    }
+    const observedStockKey = normalizeObservedStockForKey(sourceRow.stock);
+    if (observedFingerprint !== item.sourceFingerprint) {
+      const key = makeAssessmentKey({
+        rowId: item.rowId,
+        expectedSourceFingerprint: item.sourceFingerprint,
+        snapshotSourceFingerprint: observedFingerprint,
+        snapshotIdentity: makeSnapshotIdentity(snapshot.provenance),
+        requiredQuantity: item.requiredQuantity!,
+        observedStock: observedStockKey,
+        state: 'unknown',
+      });
+      return {
+        ...base,
+        snapshotSourceFingerprint: observedFingerprint,
+        availableStock: sourceRow.stock,
+        state: 'unknown' as const,
+        assessmentKey: key,
+        acknowledgeable: true,
+        acknowledged: accepted.has(key),
+      };
     }
     const stock = sourceRow.stock;
     if (!Number.isSafeInteger(stock) || (stock ?? -1) < 0) {
       const key = makeAssessmentKey({
-        rowId: item.rowId, sourceFingerprint: item.sourceFingerprint,
-        releaseId: snapshot.releaseId, snapshotDate: snapshot.snapshotDate,
-        requiredQuantity: item.requiredQuantity!, stock: null, state: 'unknown',
+        rowId: item.rowId,
+        expectedSourceFingerprint: item.sourceFingerprint,
+        snapshotSourceFingerprint: observedFingerprint,
+        snapshotIdentity: makeSnapshotIdentity(snapshot.provenance),
+        requiredQuantity: item.requiredQuantity!,
+        observedStock: observedStockKey,
+        state: 'unknown',
       });
-      return { ...base, availableStock: stock, state: 'unknown' as const, assessmentKey: key, acknowledgeable: true, acknowledged: accepted.has(key) };
+      return {
+        ...base,
+        snapshotSourceFingerprint: observedFingerprint,
+        availableStock: stock,
+        state: 'unknown' as const,
+        assessmentKey: key,
+        acknowledgeable: true,
+        acknowledged: accepted.has(key),
+      };
     }
     if (stock! >= item.requiredQuantity!) {
-      return { ...base, availableStock: stock, state: 'sufficient' as const };
+      return { ...base, snapshotSourceFingerprint: observedFingerprint, availableStock: stock, state: 'sufficient' as const };
     }
     const key = makeAssessmentKey({
-      rowId: item.rowId, sourceFingerprint: item.sourceFingerprint,
-      releaseId: snapshot.releaseId, snapshotDate: snapshot.snapshotDate,
-      requiredQuantity: item.requiredQuantity!, stock, state: 'shortage',
+      rowId: item.rowId,
+      expectedSourceFingerprint: item.sourceFingerprint,
+      snapshotSourceFingerprint: observedFingerprint,
+      snapshotIdentity: makeSnapshotIdentity(snapshot.provenance),
+      requiredQuantity: item.requiredQuantity!,
+      observedStock: stock,
+      state: 'shortage',
     });
     return {
       ...base,
       availableStock: stock,
+      snapshotSourceFingerprint: observedFingerprint,
       shortageQuantity: item.requiredQuantity! - stock!,
       state: 'shortage' as const,
       assessmentKey: key,

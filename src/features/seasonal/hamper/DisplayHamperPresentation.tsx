@@ -13,6 +13,7 @@ import { DisplayHamperSessionPresentation } from './DisplayHamperSessionPresenta
 import { DisplayHamperDecisionPresentation } from './DisplayHamperDecisionPresentation';
 import { calculateDisplayComposition } from './displayWorkingState';
 import type { ContextReviewProjection } from './contextReviewModel';
+import type { ContextStockReview } from './contextStockReviewModel';
 import type {
   DisplayProduct,
   DisplayWorkingLine,
@@ -74,6 +75,8 @@ export interface DisplayHamperPresentationProps {
   addToHamper: () => void | Promise<void>;
   reviewOpen: boolean;
   reviewProjection: ContextReviewProjection;
+  stockReview: ContextStockReview;
+  onAcknowledgeStockException: (assessmentKey: string, acknowledged: boolean) => void;
   closeReview: () => void | Promise<void>;
   exitPrompt: boolean;
   exitPromptMode: 'exit' | 'switch';
@@ -114,7 +117,7 @@ function DisplayHamperExperienceView({
   resumeSavedSession, discardInterruptedWorking, deleteSavedSession, deleteAllSavedSessions,
   detail, detailBackdropRef, detailDialogRef, closeProductDetail, detailQuantity,
   setDetailQuantity, addButtonRef, addAccepted, detailUnavailable, addToHamper,
-  reviewOpen, reviewProjection, closeReview, exitPrompt, exitPromptMode, scopeId, resolveExitPrompt,
+  reviewOpen, reviewProjection, stockReview, onAcknowledgeStockException, closeReview, exitPrompt, exitPromptMode, scopeId, resolveExitPrompt,
   scannerOpen, cameraLeaseRequest, handleScannerDetected, closeScanner,
 }: DisplayHamperPresentationProps) {
   // Every Detail exit trigger delegates to the Workspace lifecycle coordinator.
@@ -272,7 +275,7 @@ function DisplayHamperExperienceView({
           {reviewProjection.summary.requestedHamperQuantity !== null && reviewProjection.summary.quantityVariance !== null && <p>
             Yêu cầu {reviewProjection.summary.requestedHamperQuantity} Hamper · Đang cấu hình {reviewProjection.summary.physicalHamperCount} · {reviewProjection.summary.quantityVariance < 0 ? 'Thiếu ' + Math.abs(reviewProjection.summary.quantityVariance) : reviewProjection.summary.quantityVariance > 0 ? 'Vượt ' + reviewProjection.summary.quantityVariance : 'Đúng số lượng yêu cầu'}.
           </p>}
-          <p>{reviewProjection.blockingCount} vấn đề cần xử lý · {reviewProjection.warningCount} cảnh báo.</p>
+          <p>{reviewProjection.blockingCount} vấn đề cấu hình · {reviewProjection.warningCount} cảnh báo · {stockReview.acknowledgementMissingCount} ngoại lệ tồn chưa xác nhận.</p>
           <div className="display-hamper__review-lines">
             {reviewProjection.giftSets.map((giftSet) => <section className="display-hamper__review-gift-set" key={giftSet.id}>
               <header className="display-hamper__review-gift-set-heading">
@@ -290,6 +293,63 @@ function DisplayHamperExperienceView({
               </div>
             </section>)}
           </div>
+          <section className="display-hamper__stock-review" aria-labelledby="display-stock-review-title">
+            <header className="display-hamper__stock-review-heading">
+              <div>
+                <h3 id="display-stock-review-title">Đối chiếu tồn theo snapshot</h3>
+                <p>{stockReview.assessments[0]?.snapshotReleaseId
+                  ? 'Snapshot ' + stockReview.assessments[0].snapshotReleaseId + ' · ngày ' + stockReview.assessments[0].snapshotDate
+                  : 'Chưa có snapshot tồn hợp lệ để đối chiếu.'}</p>
+              </div>
+              <span>{stockReview.assessments.filter((entry) => entry.state !== 'sufficient').length} ngoại lệ</span>
+            </header>
+            {stockReview.assessments.length === 0
+              ? <p className="display-hamper__stock-review-empty">Chưa có nhu cầu sản phẩm để đối chiếu tồn.</p>
+              : <div className="display-hamper__stock-review-list">
+                {stockReview.assessments.map((entry) => (
+                  <article
+                    key={entry.rowId}
+                    className="display-hamper__stock-review-item"
+                    data-review-stock-state={entry.state}
+                    data-review-stock-release={entry.snapshotReleaseId ?? ''}
+                  >
+                    <div className="display-hamper__stock-review-item-heading">
+                      <strong>{entry.name}</strong>
+                      <span>{entry.state === 'sufficient' ? 'Đủ theo snapshot'
+                        : entry.state === 'shortage' ? 'Thiếu tồn'
+                          : entry.state === 'unknown' ? 'Tồn chưa rõ' : 'Không thể quy chiếu'}</span>
+                    </div>
+                    <p>
+                      {entry.state === 'sufficient'
+                        ? 'Có ' + entry.availableStock + ' · Cần ' + entry.requiredQuantity
+                        : entry.state === 'shortage'
+                          ? 'Có ' + entry.availableStock + ' · Cần ' + entry.requiredQuantity + ' · Thiếu ' + entry.shortageQuantity
+                          : entry.state === 'unknown'
+                            ? 'Cần ' + (entry.requiredQuantity ?? '—') + ' · Không có số tồn khớp với định danh và snapshot hiện tại.'
+                            : 'Nhu cầu hoặc định danh nguồn chưa đủ căn cứ. Cần xử lý dữ liệu trước khi tiếp tục.'}
+                    </p>
+                    {entry.acknowledgeable && entry.assessmentKey
+                      ? <label className="display-hamper__stock-review-ack">
+                          <input
+                            type="checkbox"
+                            checked={entry.acknowledged}
+                            onChange={(event) => onAcknowledgeStockException(entry.assessmentKey!, event.currentTarget.checked)}
+                          />
+                          <span>Tôi đã xem và chấp nhận ngoại lệ tồn cho sản phẩm này.</span>
+                        </label>
+                      : entry.state !== 'sufficient'
+                        ? <small className="display-hamper__stock-review-blocked">
+                            {entry.state === 'unknown'
+                              ? 'Không thể xác nhận khi chưa có snapshot hợp lệ.'
+                              : 'Không thể xác nhận vì định danh hoặc nhu cầu chưa an toàn.'}
+                          </small>
+                        : null}
+                  </article>
+                ))}
+              </div>}
+            {stockReview.acknowledgementMissingCount > 0
+              && <p className="display-hamper__stock-review-guidance">Cần xác nhận riêng từng ngoại lệ trước khi Review có thể thông qua phần kiểm tra tồn.</p>}
+          </section>
           {reviewProjection.issues.length > 0 && <div className="display-hamper__review-issues" aria-label="Kết quả kiểm tra">
             {reviewProjection.issues.map((entry, index) => <p key={entry.code + ':' + (entry.giftSetId ?? 'context') + ':' + (entry.rowId ?? 'composition') + ':' + index} data-review-severity={entry.severity}>
               <strong>{entry.severity === 'blocking' ? 'Cần xử lý' : entry.severity === 'warning' ? 'Cảnh báo' : 'Thông tin'}</strong>
@@ -298,7 +358,7 @@ function DisplayHamperExperienceView({
           </div>}
           <button type="button" className="display-hamper__secondary" onClick={() => void closeReview()}>Quay lại Giỏ Hamper</button>
           <button type="button" className="display-hamper__commit" disabled>Commit chưa khả dụng</button>
-          <small>Đây là kết quả rà soát cục bộ, chưa phải phê duyệt nghiệp vụ hoặc xác nhận lưu/chia sẻ.</small>
+          <small>Xác nhận ngoại lệ tồn chỉ thuộc phiên Review hiện tại và chưa được lưu thành bằng chứng của Context. Đây vẫn là rà soát cục bộ; Commit nghiệp vụ chưa khả dụng.</small>
         </DisplayHamperDecisionPresentation>}
 
       {exitPrompt && <DisplayHamperDecisionPresentation platform={platform} kind="exit" dialogRef={exitDialogRef} labelledBy="display-exit-title">
