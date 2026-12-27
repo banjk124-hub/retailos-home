@@ -375,3 +375,17 @@ When a newer committed state arrives for the Context being edited, reconcile the
 Each successful Commit emits one final-state invalidation, never one event per local edit. Receivers coalesce missed notifications and fetch the latest authoritative state, applying only a proven affected scope. No continuous polling. On open, foreground return or network recovery, catch up before showing Picked List; if offline, identify cached data as unverified. Do not show stale online data and then visibly replace it.
 
 See [HMP-SPEC-06](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md) §5–7 for the authoritative technical contract.
+
+
+## 14. Owner correction — order follow-up and Pick status (2026-12-26)
+
+This section supersedes any older interpretation that a stock shortage or completion of replenishment must block the employee's Pick action.
+
+- Known zero or positive-but-insufficient stock remains an explicit Review exception. The employee must acknowledge the exact assessment.
+- If the employee intends to Pick an affected product code, they must record its order-follow-up status before or as part of initiating Pick. Pick may proceed immediately after these status actions; do not wait for outside manager handling, supplier ordering or replenishment.
+- Order follow-up is a shared coordination signal, not an actual supplier order, stock reservation, decrement or receipt confirmation.
+- Stock assessment, acknowledgement, order-follow-up and Pick progress are independent facts and must be projected consistently to the acting employee and observers.
+- Pick status is not proof that the goods were physically collected or fulfilled. Do not infer a collected quantity or inventory movement. If physical collection is tracked, record it separately with explicit employee confirmation and quantity.
+- Negative, null, malformed, missing, stale or otherwise unverified stock remains unknown/verification-required. Do not fabricate a known shortage or order quantity. Ambiguous product identity remains a hard data-integrity blocker.
+
+The Review acknowledgement gate remains intentional and snapshot-bound. It does not become a replenishment gate. No provider/schema, supplier integration, reservation or Production change is authorized by this correction.

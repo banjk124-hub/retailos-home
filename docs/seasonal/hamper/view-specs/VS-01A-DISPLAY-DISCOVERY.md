@@ -374,3 +374,16 @@ This decision supersedes every conflicting 2026-12-25 statement that Customer is
 - Update ED, PCR-01, RD-04 and SPEC-05 consistently. Do not initialize runtime or change schemas until the complete corrected specification and plan are approved.
 
 This is a binding correction to the business model, not implementation authorization.
+
+
+## Owner supersession — stock exception, Pick and physical collection (2026-12-26)
+
+This later owner decision supersedes the older physical-collection flow in §§7–8 and the table in §11 wherever they treat stock shortage as a reason to remove planned demand or treat Pick/Commit as proof that every product was physically collected.
+
+- Zero or positive-but-insufficient stock remains planned demand and is surfaced as a Review exception. The employee must acknowledge the exact assessment.
+- If the employee intends to Pick an affected product code, they must record the order-follow-up status before or as part of initiating Pick. Pick may proceed immediately without waiting for outside manager handling, supplier action or replenishment.
+- Pick status and a committed Picked Hamper record are operational workflow facts, not proof of physical collection, fulfilment, inventory movement or reservation.
+- Any actual physical collection evidence must be recorded separately and explicitly. Do not infer it from stock snapshots, acknowledgement, order-follow-up or Pick status.
+- Unknown/invalid stock remains a verification state; do not invent a shortage/order quantity.
+
+The older sections remain historical design evidence only where they do not conflict with this binding correction.

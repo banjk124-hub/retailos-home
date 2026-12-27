@@ -610,3 +610,30 @@ Binding execution instructions:
 - Implement in bounded vertical slices. After every commit, re-review the changed source, all related callers/readers/writers, data contracts, ED, PCR-01, tests and status documents; synchronize anything affected.
 - The technical implementation owner must identify hidden failure modes that ordinary device acceptance may not expose, especially transaction atomicity, concurrency, stale writes, deletion races, lost responses, duplicate/out-of-order events and multi-day offline recovery.
 - No Production changes. Provider allocation and remote schema/write changes still require the technical security, transaction, backup/recovery and quota gates in HMP-SPEC-06.
+
+
+## 2026-12-26 — Owner clarification: stock exception, order follow-up and Pick are separate
+
+This is the latest binding stock/Pick decision and supersedes the older §414 sentence that blocked confirmation for any shortage, as well as any interpretation that an order report must be completed before Pick. The later §428 acknowledgement rule remains in force for Hamper confirmation.
+
+- For zero stock and positive-but-insufficient stock, Review shows the exact product demand, available snapshot quantity and shortage; the employee explicitly acknowledges the assessment.
+- The employee must mark the affected product code as needing order follow-up when they still intend to Pick. The employee must record the order-follow-up status before or as part of initiating Pick; Pick may proceed immediately without waiting for the outside order process or replenishment.
+- Order follow-up is a shared operational coordination signal for employees and managers. It is handled outside this Hamper workflow and does not create a supplier purchase order, reserve/decrement inventory, or assert replenishment.
+- Keep four independent facts: current stock assessment, employee acknowledgement, order-follow-up indication and Pick progress/status. The acting employee and observers must see the same committed state.
+- Negative, malformed, missing, stale or otherwise unverified stock remains unknown/verification-required. Do not turn it into a known shortage or invent an order quantity. Ambiguous product identity remains a data-integrity blocker.
+- A newer snapshot may update the current assessment but must not silently erase historical acknowledgement/order-follow-up evidence already attached to a committed revision.
+- Realtime remains an invalidation hint; clients reconcile against the latest authoritative committed revision.
+
+This decision authorizes the business semantics only. It does not authorize stock reservation/decrement, supplier integration, provider/schema changes or Production work.
+
+
+## 2026-12-26 — Owner correction: direct vertical-slice implementation without mandatory prototype
+
+This latest execution direction supersedes older planning statements that made an accepted interactive prototype a mandatory gate before runtime UI implementation.
+
+- After the documentation alignment PR merges and the exact DEV `main` is re-audited with green post-merge CI, proceed directly with bounded implementation slices on isolated branches from that verified `main`.
+- ED and PCR-01 remain mandatory and must evolve alongside each slice. They define business semantics, data ownership, platform behavior, accessibility, motion and acceptance evidence.
+- A separate interactive prototype is optional, not a release gate. Use one only when a concrete unresolved interaction/visual risk cannot be responsibly resolved through the existing runtime, specification and direct browser/device evidence.
+- Do not pause or split a slice solely to create a prototype. Do not bypass source audit, tests, ED/PCR-01 alignment, CI or explicit approval gates for persistence/provider/Production work.
+- Implement, test and review one coherent vertical slice at a time; replace obsolete behavior where the new contract is ready, rather than preserving parallel old/new paths.
+

@@ -319,3 +319,12 @@ This section supersedes earlier Archive/Restore proposals and any conflicting de
 - Customer is selected or entered at final Review, not before product composition. Skipping Customer is valid.
 - Customer records are created/matched from employee-entered consultation information within the Hamper workflow; no external Customer master is assumed.
 - The common reference budget belongs to the Context/request. A Hamper configuration may override it; configurations without an override inherit the Context value. This remains a reference, not an automatic hard cap.
+
+
+## Owner clarification — stock exception and Pick workflow (2026-12-26)
+
+For zero stock and positive-but-insufficient stock, the employee must acknowledge the exact Review exception. If they intend to Pick an affected product code, they must record the order-follow-up status before or as part of initiating Pick. Pick may proceed immediately; the employee does not wait for manager handling, supplier action or replenishment.
+
+The order-follow-up status is a shared coordination fact for employees and managers to handle outside this Hamper workflow. It is not a purchase order, stock reservation, stock decrement or evidence that goods have arrived. Keep stock assessment, acknowledgement, order-follow-up and Pick progress as separate facts.
+
+**Pick status is not proof of physical collection or fulfilment.** Do not infer collected quantity, inventory movement or shelf availability from a Pick action or from the shared Picked Hamper List entry. If physical collection needs to be recorded, it must be an explicit separate fact with its own actor/time/quantity evidence. Unknown or invalid stock remains a verification state; do not invent a shortage or order quantity.

@@ -1,9 +1,9 @@
 # HMP Runtime Implementation Plan
 
-**Status:** Execution plan opened from the verified DEV `main`; initial source scan completed, full forensic audit and implementation remain in progress.  
-**Baseline:** `a79b601440e411267402ea21d31bb331239633e7` (merge of PR #426).  
-**Baseline CI:** RetailOS CI run `51735476889` — SUCCESS on the exact main commit.  
-**Execution branch:** `feat/hamper-context-runtime-foundation`.  
+**Status:** R0 CI-stability gate closed on the merged baseline. R1 — Review stock acknowledgement integration — is the next runtime slice; its pure domain foundation is already merged, while Review UI wiring and acknowledgement interaction are not yet implemented.  
+**Baseline:** DEV `main` `385c0abb7311d5b71f1c0f819bfee444796463bf` (merge of PR #428; includes Context Review and snapshot-bound stock-assessment domain foundations).  
+**Baseline CI:** RetailOS CI run `51861712666` — SUCCESS on the exact main commit `385c0abb7311d5b71f1c0f819bfee444796463bf`.  
+**Documentation alignment branch:** `docs/hamper-runtime-slice-alignment`. The next R1 runtime branch must be created from the then-current verified DEV `main` after this documentation change is merged.  
 **Environment boundary:** DEV only. No Production deployment, data, schema or configuration changes.
 
 ## 1. Objective and governing decisions
@@ -287,18 +287,18 @@ The roadmap is dependency ordered. Each slice must update domain model, runtime/
 
 | Stage | Scope | Acceptance gate |
 |---|---|---|
-| R0 — CI stability (current) | Resolve the Mobile Detail → Search focus-return failure; verify all existing Desktop/Mobile, IndexedDB/recovery, responsive, security and build checks on the exact PR head. | Exact-head CI green; unchanged business and accessibility assertions; no flaky rerun presented as a code fix. |
+| R0 — CI stability (closed on PR #428 baseline) | Preserve the verified Desktop/Mobile, IndexedDB/recovery, responsive, security and build baseline. Re-open only if new evidence shows a regression. | PR #428 merged; exact post-merge CI run 51861712666 succeeded on 385c0abb7311d5b71f1c0f819bfee444796463bf. |
 | R1 — Review stock acknowledgement | Bind `contextStockReviewModel` to the live Review projection and exact currently committed Seasonal snapshot. Show sufficient/shortage/unknown/not-attributable states, shortage quantity and explicit acknowledgement. Invalidate acknowledgement when source, snapshot or aggregate demand changes. | Browser tests cover snapshot replacement, stock changes, demand changes, missing snapshot, unknown stock and unresolvable identity. No legacy `collectionState` migration until all consumers are moved. |
 | R2 — Context and multi-Gift-Set Working State | Replace the one-flat-Basket runtime adapter with a Context-owned composition containing distinct Gift Sets, stable local identities, physical Hamper counts and per-Hamper Product Lines. Retain Product Discovery/Add where valid; replace flat-only ownership. Upgrade retained-session checkpoint and IndexedDB with a versioned, loss-safe migration and multi-tab writer ownership. | Round-trip/restart/resume tests prove exact composition recovery, no auto-resume, no data loss, aggregate demand/totals and concurrent-tab isolation. |
 | R3 — Final Review routing | Add optional Customer resolution at final Review; anonymous Context remains valid. Allow explicit new Context or explicit supplement of an eligible existing Context for the selected Customer. Supplement appends new distinct Gift Set configurations; editing an existing committed configuration remains a separate local Edit Working State flow. | Customer partial/ambiguous input cannot silently become anonymous or create a record; changing Customer/destination preserves composition; existing configurations remain unchanged on supplement. |
 | R4 — Authoritative Save design and provider proof | Prove the single write owner and provider allocation across Cloudflare/Supabase against whole-RetailOS Free quota, authorization, atomic aggregate transaction, expected-revision/CAS, idempotency, timeout/unknown outcome, read-back, backup/export/restore and failure degradation. | Owner approval of completed data/provider contract; no dual-write; no remote schema/API implementation before this gate. |
-| R5 — Commit and Picked Hamper List | Implement authoritative Context Save and committed projection; anonymous Hampers display directly, Customer Contexts group by Customer/pick date with drill-down. Keep local Working/Edit State separate from committed cache. | Atomic Save + read-back + idempotency tests; stale revision and uncertain outcome preserve local intent; cache never presents unverified data as synchronized. |
+| R5 — Commit and Picked Hamper List | Implement authoritative Context Save and committed projection; anonymous Hampers display directly, Customer Contexts group by Customer/pick date with drill-down. Project independent stock acknowledgement, required order-follow-up indication for affected codes being Picked, and Pick progress to the acting employee and observers. Pick status is not physical-collection evidence. Keep local Working/Edit State separate from committed cache. | Atomic Save + read-back + idempotency tests; stock/order/Pick states are consistent across devices; stale revision and uncertain outcome preserve local intent; cache never presents unverified data as synchronized. |
 | R6 — Multi-device reconciliation | Emit one final-state invalidation after successful commit only. Reconcile latest authoritative revision; preserve active Edit Working State, resolve overlapping conflicts, use catch-up on list open/foreground/reconnect and cursor/full-snapshot fallback. No continuous polling. | Two-device and multi-tab tests, missed-event coalescing, reconnect/offline recovery, stale/deleted-target protection and no event for local intermediate edits or failed commits. |
 | R7 — Removal and lifecycle operations | Implement confirmed Customer detach, Customer cascade delete and single-Hamper delete as distinct authorized atomic operations; preserve unaffected sibling data and use non-PII tombstones only where required for stale-client protection. | Authorization, atomicity, cascade scope, cache invalidation and stale-write tests. |
 | R8 — Operational acceptance | Validate on real iOS/Android devices and desktop, low/medium devices, online/offline, reload/resume, scanner, focus/keyboard, long-running sessions and realistic employee concurrency. | Evidence-based runtime acceptance; physical-device acceptance is separate from Playwright. |
 | R9 — Production readiness (separately gated) | Review security, data migration, quota headroom, backup/restore, monitoring, rollback, ownership transfer and release procedure. | Explicit Owner approval. DEV green does not authorize PROD deployment. |
 
-**Current execution pointer:** R0 is active. R1 must not begin until CI is green and PR #428 has been reviewed/merged with a post-merge `main` audit. Work may proceed in bounded vertical slices; do not bundle R1–R3 into one oversized branch.
+**Current execution pointer:** R0 is closed on the verified PR #428 baseline. PR #430 is the documentation alignment gate; after it merges, re-audit the exact DEV `main` and its post-merge CI. R1 is next and may begin only from that verified main. Work proceeds in bounded vertical slices; do not bundle R1–R3 into one oversized branch.
 ## 7.16 Focus-test stabilization — platform-specific return target
 
 - CI #4955 showed that the Mobile failure is isolated to the final exact-card focus assertion; the Detail opens, its initial focus is correct, Escape closes it, and all other 30 Data Platform tests pass. The failure screenshot shows Search restored and usable, while the result article remains inactive.
@@ -308,3 +308,165 @@ The roadmap is dependency ordered. Each slice must update domain model, runtime/
 ## 7.17 Detail focus restoration after source-row removal
 
 A catalog refresh may remove the result row that originally opened Product Detail while the dialog remains open. On Desktop, closing Detail must restore focus to the exact invoking result when that result still exists; if the refreshed catalog removed it, fall back to the persistent Search input. Mobile continues to return focus to Search. This keeps normal Desktop return behavior while preventing focus from being lost when source reconciliation removes the trigger node.
+
+## 9. Slice governance — flexible execution with controlled change
+
+### 9.1 Purpose and authority
+
+This plan is the operational execution map. It is intentionally dependency-aware, not a rigid waterfall. The owner may challenge an assumption, split a slice, reorder independent work or replace an implementation approach when source evidence shows a safer or simpler route.
+
+The following authority order applies:
+1. Latest explicit Owner Decisions for business intent and accepted interaction rules.
+2. HMP-SPEC-01 / Business Model and HMP-SPEC-06 for lifecycle, Context routing and committed-record behavior.
+3. HMP-SPEC-02 / ED View contracts for user journeys, state communication, responsive composition and motion.
+4. PCR-01 for source identity, cache ownership, local state, persistence, transaction, synchronization and recovery contracts.
+5. HMP-SPEC-04 for authoritative commit/security gates.
+6. This plan for delivery order, slice boundaries, evidence and current execution status.
+
+A lower-level implementation note cannot silently override a binding business or data decision. If evidence exposes a genuine conflict, record the exact source lines/behavior, impact and alternatives; pause only the affected decision, not unrelated safe work.
+
+### 9.2 Slice lifecycle and change control
+
+Use these statuses consistently: **Proposed → Ready → Active → Accepted**, with **Blocked**, **Deferred** and **Superseded** available where appropriate. “Domain model exists”, “UI wired”, “persisted”, “authoritatively committed” and “device accepted” are separate evidence states.
+
+A slice may be split when it reduces risk or makes evidence clearer. Adjacent slices may be combined only when they share the same owner, transaction boundary and acceptance surface, and the combined change remains independently reviewable. Never combine a local UI slice with an unapproved provider/schema change merely to reduce PR count.
+
+Before changing scope or order, record:
+- the invariant and user outcome being improved;
+- exact AS-IS source and all consumers/readers/writers;
+- dependencies and overlaps with adjacent slices;
+- KEEP / UPGRADE / REPLACE / REMOVE / ADD disposition;
+- data/cache ownership and transaction boundary;
+- failure, recovery and rollback behavior;
+- tests/evidence that prove the change;
+- affected Business, PCR-01, ED, SPEC-05/06, Roadmap and Status documents.
+
+Owner confirmation is required before changing business semantics, collected Customer/PII fields, deletion scope, user-visible stock interpretation, authoritative data ownership/provider, or a material journey/interaction rule. Engineering may choose a simpler internal implementation without reopening a settled business decision, provided the contract and observable behavior remain unchanged.
+
+### 9.3 Cross-slice non-negotiable principles
+
+- One source of truth per data domain and one authoritative writer per committed aggregate; no dual-write.
+- Seasonal Derived Cache remains the product/stock source. Hamper consumes its committed projection and does not duplicate the parser.
+- Snapshot facts are evidence, not live ATP, reservation, physical collection or a guarantee of shelf stock.
+- Local Working Session, Local Working Context, Edit Working State and committed Context projection are distinct ownership boundaries.
+- Employee intent is never silently replaced by source refresh, remote refresh or another employee's Save.
+- Only explicit Save changes staged micro-edits. Confirmed top-level detach/delete operations retain their separately approved immediate transaction semantics.
+- Realtime is post-commit invalidation only. It is not business payload, write authority, a calculation engine or a substitute for revision checks.
+- No fake success, optimistic “Saved” state, hidden partial totals, guessed identity, invented freshness TTL or silent conflict resolution.
+- Keep existing code where it is correct; upgrade only proven gaps; replace obsolete behavior only after consumer migration; remove legacy code only after search, replacement proof and regression coverage.
+- No speculative schema, RPC, RLS, Worker, Durable Object, D1, Supabase or Production change. Provider work remains gated by whole-RetailOS capacity, authorization, transaction, backup and recovery proof.
+- CI success proves only the checks actually run on that exact SHA. It does not prove physical-device, accessibility, source-business correctness or Owner acceptance.
+
+### 9.4 Relationship between the roadmaps
+
+R0–R9 below are the executable runtime workstream. HMP-SPEC-05 S0–S7 remain the broader implementation/acceptance structure; they are not a second competing numbering system:
+- R0 is a technical CI baseline gate, not SPEC-05 S0 forensic audit.
+- SPEC-05 S0 forensic source audit remains a continuing prerequisite for each affected boundary.
+- The Context/Gift Set calculation foundation from SPEC-05 S1 is partially implemented in the merged domain models.
+- R1 delivers the Review UX and confirmation/acknowledgement integration described by SPEC-05 S2–S3.
+- R2 delivers local state/recovery and migration work from SPEC-05 S4.
+- R4/R5 deliver the approved persistence design and authoritative commit portions of SPEC-05 S5.
+- R6 covers edit/concurrency and synchronization portions of SPEC-05 S6.
+- R8 is the integrated acceptance portion of SPEC-05 S7.
+- R9 is a separately authorized Production-readiness gate, not implied by DEV acceptance.
+
+### 9.5 Definition of Done for every slice
+
+A slice is not Accepted until all applicable items are complete:
+1. Business behavior and edge cases are explicit; no unresolved overlap is hidden.
+2. Source audit and intervention map are current against the exact base SHA.
+3. Domain/data/ED contracts and implementation agree.
+4. All affected consumers are migrated; legacy behavior is removed or explicitly retained with a named compatibility reason and removal gate.
+5. Targeted unit/invariant tests and affected browser/integration tests pass.
+6. Failure injection covers relevant stale, duplicate, partial, offline and unknown-outcome cases.
+7. Exact-head CI is green; no skipped/softened assertion is used to manufacture a pass.
+8. Documentation, roadmap, status and handoff point to the same current state.
+9. Remaining limitations and physical-device/Owner acceptance are stated truthfully.
+10. PR diff is reviewed; merge and post-merge main audit are recorded.
+
+### 9.6 Current slice register
+
+| Slice | Intent and boundary | Key dependencies | Completion evidence |
+|---|---|---|---|
+| R0 — CI stability | Establish a trustworthy exact-head baseline; preserve strict focus, keyboard, responsive, IndexedDB and recovery assertions. | Existing runtime/browser contracts. | **Accepted for current main:** PR #428 merged; exact post-merge CI run 51861712666 succeeded on 385c0abb. |
+| R1 — Review stock acknowledgement | Integrate the existing stock-assessment domain model into the live Review projection; render per-product demand/availability/shortage/unknown states; allow exact-key acknowledgement; recompute and invalidate on source/demand changes. No persistence/provider work. | Merged Context Review projection; Seasonal snapshot metadata; ED §18; PCR-01 stock contract. | Desktop/Mobile browser evidence, model/invariant tests, snapshot replacement and stale-ack tests; Review remains local-only and Commit remains unavailable. |
+| R2 — Context and multi-Gift-Set Working State | Replace the one-flat-Basket compatibility adapter with Context-owned multi-Gift-Set state; preserve explicit new/resume behavior; safe IndexedDB migration and per-tab writer ownership. | R1 Review contract; full source/store/migration audit. | Exact round-trip, restart/resume, account switch, multi-tab, interrupted-write and migration read-back tests. |
+| R3 — Final Review Customer and destination routing | Resolve optional Customer and request destination only at final Review; support anonymous Context, new Context and explicit supplement to an eligible existing Context. Supplement appends new configurations; edit remains separate. | Context model, SPEC-06, Customer privacy/matching audit. | Partial/ambiguous identity handling; destination eligibility; no composition loss; existing configurations unchanged on supplement. |
+| R4 — Authoritative Save/provider/security proof | Select one write authority for the aggregate after whole-RetailOS Cloudflare/Supabase comparison; prove trusted employee authorization, atomic Context write, CAS/revision, idempotency, read-back, backups and quota degradation. | SPEC-04, actual provider/Auth audit, whole-RetailOS capacity model. | Owner-approved provider/security/transaction contract. No schema or remote write before this gate. |
+| R5 — Commit and Picked Hamper List | Implement explicit create/update Save and committed-only Picked List projection; preserve local Working/Edit state separately. | R4 accepted. | Atomic commit, idempotency, expected revision, read-back, uncertain-outcome recovery and correct anonymous/Customer grouping. |
+| R6 — Multi-device reconciliation | Post-commit invalidation, durable cursor, coalescing, catch-up, snapshot fallback and base/local/latest reconciliation. | R5 authoritative records/revisions. | Two-employee/device tests, missed/out-of-order events, multi-day offline, cursor expiry, stale/deleted target and no lost local edits. |
+| R7 — Detach/delete and lifecycle operations | Implement separately confirmed Customer detach, Customer cascade delete and single-Hamper delete; preserve unaffected data. | R4/R5 transaction and authorization contracts; R6 stale-client protection. | Atomic scope, authorization, idempotency, tombstone/cache invalidation and deletion-race tests. |
+| R8 — Integrated operational acceptance | Full journey, Desktop/Mobile, accessibility, real devices, offline/reconnect, scanner, long sessions and realistic employee concurrency. | R1–R7 relevant slices accepted. | Evidence matrix with exact SHA; physical-device and Owner acceptance separate from CI. |
+| R9 — Production readiness | Security, migration, quota, backup/restore, monitoring, rollback, ownership transfer and release. | R8 and explicit deployment plan. | Separate explicit Owner approval. DEV merge/CI never authorizes Production. |
+
+### 9.7 R1 execution contract
+
+**Goal:** make the current local Review tell the truth about aggregate stock feasibility and collect explicit employee acknowledgement for shortage/unknown conditions, without pretending that a Hamper has been committed.
+
+**Verified AS-IS on baseline 385c0abb:**
+- `contextReviewModel.ts` already produces `productDemand` aggregated by stable Seasonal `rowId`, plus Gift Set and monetary projections.
+- `contextStockReviewModel.ts` already evaluates demand as `sufficient`, `shortage`, `unknown` or `not-attributable`, and binds acknowledgement to an assessment key.
+- `DisplayHamperWorkspace.tsx` builds the Context Review projection from the current flat Basket compatibility adapter and currently owns catalog state/meta.
+- `DisplayHamperPresentation.tsx` renders Review summary, Gift Set lines and existing issues; it does not yet render stock assessments or acknowledgement controls.
+- Review is local-only and the Commit control remains disabled. R1 must not enable Commit or display shared/saved success.
+
+**Required intervention:**
+1. Reuse `reviewProjection.productDemand`; do not aggregate demand a second time in the Workspace or presentation.
+2. Reuse the full committed `DisplayCatalogSnapshot.meta` and exact product projection. Audit whether release ID is globally unique enough; preserve source commit, schema, processor, row-set and parser identity in the assessment boundary where needed. Do not reduce the snapshot identity to date alone.
+3. Reconcile product rows by stable `rowId` and source fingerprint. Duplicate/contradictory snapshot identity must not silently select the first row.
+4. Treat a valid non-negative integer stock value >= required as sufficient. A valid non-negative integer below required is shortage with explicit shortage quantity. Null, malformed, negative, missing row or fingerprint mismatch is unknown only when a valid exact snapshot identity exists. Missing/invalid snapshot cannot be acknowledged. Unresolved identity, identity conflict, invalid/unsafe demand or unresolvable source remains not-attributable and blocking.
+5. Bind acknowledgement to every fact that changes the assessment: stable row identity, complete snapshot identity, source fingerprint, required quantity, observed stock and assessment state. Any changed fact invalidates the acknowledgement.
+6. Keep acknowledgement in the active Review interaction state for this slice. Do not persist Customer PII or stock acknowledgement into IndexedDB until the corresponding PCR-01/Working Context contract explicitly defines it.
+7. Recalculate when composition, quantity, physical Hamper count, source fingerprint, snapshot release or snapshot contents change, and immediately before any future confirmation boundary.
+8. Keep stock exception separate from price/composition/source-integrity blockers. Acknowledgement may resolve only the stock exception; it cannot bypass invalid price, ambiguous identity, unsafe arithmetic or invalid composition.
+9. Do not reserve/decrement stock, claim physical collection, create a purchase order or assert live availability.
+10. Keep the Commit control unavailable. R1 only makes local Review assessment and acknowledgement truthful.
+
+**ED requirements:** use one shared assessment result for Desktop and Mobile; Desktop may use a compact table/split summary, Mobile uses stacked product rows with required/available/shortage grouped together. Keep the primary Review return action reachable, avoid horizontal overflow, preserve focus/scroll when values change, announce state changes accessibly, and respect Reduced Motion. Persist shortage/unknown status inline; never use toast-only acknowledgement. Display the exact snapshot date/identity in a concise, understandable way without exposing internal hashes as primary copy.
+
+**Open decision before final ED acceptance:** existing VS-01B-02 §17.4 says zero or negative stock is displayed as “Hết hàng”, while the stock assessment contract treats negative stock as unknown/unusable data. Recommended distinction is zero = “Hết hàng”; negative/malformed = “Tồn không hợp lệ / Chưa xác định”. Do not silently change this user-visible semantic; obtain Owner confirmation before finalizing the copy and browser assertions.
+
+**R1 test matrix:** sufficient boundary; exact shortage and shortage quantity; zero stock; negative stock; null/malformed stock; missing row; fingerprint mismatch; absent/invalid snapshot; duplicate row IDs; ambiguous identity; invalid/overflow demand; multiple Gift Sets aggregating the same row; acknowledgement then changed demand; acknowledgement then changed stock; acknowledgement then changed snapshot release/commit/schema; close/reopen Review behavior; Desktop/Mobile layout; keyboard/screen-reader announcement; offline/failed snapshot refresh; and proof that no Commit/saved state is exposed.
+
+**R1 exit gate:** domain and UI consume one projection; all stock states are truthful; acknowledgements are exact-key and invalidated correctly; hard blockers remain hard blockers; existing price and identity validation is unchanged; all relevant tests and exact-head CI pass; no schema/provider/Production changes; ED, PCR-01, Status and this plan agree. Legacy `collectionState` behavior may be removed only after every active consumer and persisted-record compatibility path is enumerated, migrated or deliberately retired with regression evidence.
+
+**R1 does not include:** multi-Gift-Set persistence/editor, IndexedDB schema migration, Customer/destination routing, authoritative Save, Picked List, provider selection, remote schema/RPC/RLS, Realtime, archive/delete implementation or Production.
+
+
+## Owner clarification — shortage follow-up is informational; Pick remains available (2026-12-26)
+
+This owner clarification supersedes any interpretation in this plan that an order report/request must be completed, accepted or fulfilled before an employee can Pick a Hamper.
+
+- Stock assessment, employee acknowledgement, order follow-up indication and Pick progress are separate business facts. Do not collapse them into one stock or workflow status.
+- For zero stock or positive-but-insufficient stock, the employee must acknowledge the exact shortage. If they intend to Pick the affected code, they must record its order-follow-up status; Pick may proceed immediately without waiting for outside order processing or replenishment.
+- The order follow-up is a coordination signal for employees and managers to see and handle outside this Hamper workflow. This release does not create a purchase order, contact a supplier, reserve stock, decrement inventory or claim replenishment.
+- The committed/shared view must expose the same assessment and acknowledgement, the order-follow-up indication and Pick status to the operating employee and observers. Realtime remains an invalidation hint; clients read the latest authoritative revision.
+- Unknown, malformed, negative or unverified stock must remain visibly distinct from a known shortage. Acknowledgement does not turn unknown stock into a known quantity; show a verification/data-quality signal rather than fabricating an order quantity.
+- A newer stock snapshot may update the current assessment, but must not erase the historical acknowledgement/order-follow-up evidence attached to an already committed revision without an explicit business operation.
+
+Implementation consequence: R1 covers Review assessment and acknowledgement; the later Picked List / operational status slice must carry independent order-follow-up and Pick states. Do not introduce an external order integration or stock reservation as part of this clarification.
+
+
+### R1 source identity requirement — full Display catalog provenance
+
+The current `DisplayCatalogMeta` already carries more than release/date: `sourceReleaseId`, `sourceSnapshotDate`, `sourceCommitId`, optional `sourceSchemaVersion`, `sourceProcessorVersion`, `sourceRowSetFingerprint`, `parserVersion`, `processedAt`, `rowCount` and `projectionFingerprint`. R1 must preserve and pass the complete available metadata into the stock assessment boundary rather than narrowing it to only release/date.
+
+The exact acknowledgement key must bind the complete source snapshot identity/provenance available from this metadata, stable `rowId`, matching per-row `sourceFingerprint`, aggregate required quantity, observed stock/state and the assessment result. A change to any identity/provenance field or the assessed row/demand must invalidate the prior acknowledgement. Do not create a parallel snapshot registry or infer identity from a timestamp alone.
+
+Acceptance adds: same release/date with changed commit/schema/processor/row-set/projection identity invalidates acknowledgement; row fingerprint mismatch remains unknown; duplicate source row identity is not silently accepted.
+
+
+### R1 legacy collection-state retirement — consumer audit
+
+The current source audit found the obsolete zero-stock physical-collection workflow in these active consumers:
+
+- `displayWorkingState.ts`: `reconcileWorkingLine` auto-converts a changed zero-stock snapshot into `collectionState='needs-resolution'`.
+- `DisplayHamperBasket.tsx`: renders the “đã gom thực tế hay chỉ chọn tham chiếu?” prompt and delegates `onResolveCollection`.
+- `DisplayHamperWorkspace.tsx`: the resolution handler writes `collectionState='collected'`.
+- `reviewModel.ts`: emits `COLLECTION_NEEDS_RESOLUTION` as a Review warning.
+- `displayHamperData.ts`: `DisplayWorkingLine.collectionState` is part of the persisted IndexedDB record shape.
+- Existing contracts/tests: `test-hamper-display-working-state.mjs`, `test-hamper-review-model.mjs`, `test-hamper-vs00-runtime-contract.mjs` and browser fixtures assert portions of this legacy behavior.
+
+R1 must replace the active business behavior as one vertical slice: remove the stock-zero auto-transition, remove the physical-collection prompt/callback from the Basket path, remove the legacy Review warning, and wire the exact snapshot-bound stock assessment/acknowledgement instead. Update tests to assert the new rule; do not weaken or delete unrelated focus, accessibility, source-reconciliation or persistence assertions.
+
+For compatibility, do not blindly delete `collectionState` from existing IndexedDB records in R1. If retained for a safe read adapter, it is legacy-only data and must not affect current stock assessment, Review eligibility, order-follow-up or Pick status. Its eventual schema removal belongs with the verified Working State migration/consumer audit in R2. This removes obsolete behavior now without risking loss of retained sessions.
