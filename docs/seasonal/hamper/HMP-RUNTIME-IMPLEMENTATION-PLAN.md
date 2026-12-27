@@ -320,10 +320,10 @@ DEV `main` is `385c0abb7311d5b71f1c0f819bfee444796463bf`, PR #428 merge. Exact p
 
 Source implementation is on `feat/hamper-r1-review-stock-ack`; CI/source review are pending.
 
-- Connect current Context demand to one ready Display projection of exact Seasonal release/date.
+- Connect current Context demand to one ready, verified Display projection and carry its complete available DisplayCatalogMeta provenance into the stock assessment.
 - Show sufficient, shortage, unknown and not-attributable for every demanded source product.
-- Require per-product acknowledgement for shortage and identified unknown; missing snapshot, duplicate row identity, invalid demand and non-attributable identity cannot be acknowledged.
-- Key acknowledgement to rowId, source fingerprint, release/date, aggregate demand, observed stock and state. Reset acknowledgement when evidence changes and on Review close/reopen.
+- Require per-product acknowledgement for shortage and identified unknown; incomplete/missing snapshot provenance, row-count mismatch, duplicate row identity, invalid demand and non-attributable identity cannot be acknowledged.
+- Key acknowledgement to rowId, source fingerprint, release/date, source commit/schema/processor, source row-set fingerprint, parser version, processedAt, rowCount, projection fingerprint, aggregate demand, observed stock and state. Reset acknowledgement when any bound evidence changes and on Review close/reopen.
 - Keep acknowledgement ephemeral until authoritative Context Save can store immutable stock evidence, acknowledgement actor/time and committed revision.
 - Preserve Commit disabled. No stock reservation/decrement, collection migration, IndexedDB version change, remote schema/provider mutation or Production change.
 
