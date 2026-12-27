@@ -184,7 +184,8 @@ assert.match(displayView, /CAMERA_SCANNER_PLATFORM_AVAILABILITY\[platform\] === 
 assert.match(displayView, /useRetailPlatform\(\)/);
 assert.match(displayView, /const activeModal =/);
 assert.match(displayView, /document.addEventListener\('keydown', onKeyDown, true\)/);
-assert.match(reviewModel, /COLLECTION_NEEDS_RESOLUTION/);
+assert.doesNotMatch(reviewModel, /COLLECTION_NEEDS_RESOLUTION|collectionState/);
+assert.doesNotMatch(displayView, /onResolveCollection|COLLECTION_NEEDS_RESOLUTION/);
 assert.match(displayController, /reviewProjection\.blockingCount \+ reviewProjection\.warningCount/);
 assert.match(displayController, /const \{ itemCount, total, unresolvedCount \} = reviewProjection\.summary/);
 assert.match(contextReviewModel, /physicalQuantity/);
