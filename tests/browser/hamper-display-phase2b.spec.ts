@@ -1334,7 +1334,7 @@ test('Hamper Review exposes shortage acknowledgement on Mobile', async ({ page }
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.home-main')).toBeVisible();
 
-  await seedHamperFixture(page, 2, { primary: '0', legacyCollectionState: true });
+  const fixture = await seedHamperFixture(page, 2, { primary: '0', legacyCollectionState: true });
   await page.locator('.seasonal-launcher--tet').click();
   await expect(page.locator('.seasonal-page--tet')).toBeVisible();
   await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
@@ -1346,6 +1346,12 @@ test('Hamper Review exposes shortage acknowledgement on Mobile', async ({ page }
 
   const basket = page.locator('.display-hamper-basket');
   await expect(basket).toBeVisible();
+  await expect.poll(() => page.evaluate(async (userId) => {
+    const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    const state = await display.readDisplayActiveWorkingState(userId);
+    return Boolean(state?.lines.some((line: { collectionState?: string }) =>
+      Object.prototype.hasOwnProperty.call(line, 'collectionState')));
+  }, fixture.userId)).toBe(false);
   await expect(basket).not.toContainText('Snapshot mới báo tồn bằng 0');
   await expect(basket.getByRole('button', { name: /Đã gom · Giữ lại/ })).toHaveCount(0);
   await basket.locator('.display-hamper-basket__summary').click();
