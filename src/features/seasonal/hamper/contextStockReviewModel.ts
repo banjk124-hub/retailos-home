@@ -1,4 +1,5 @@
 import type { ProductDemandProjection } from './contextReviewModel';
+import type { DisplayCatalogMeta } from './displayHamperData';
 
 export type ContextStockSnapshotRow = {
   rowId: string;
@@ -6,9 +7,21 @@ export type ContextStockSnapshotRow = {
   stock: number | null;
 };
 
+export type ContextStockSnapshotProvenance = Pick<DisplayCatalogMeta,
+  | 'sourceReleaseId'
+  | 'sourceSnapshotDate'
+  | 'sourceCommitId'
+  | 'sourceSchemaVersion'
+  | 'sourceProcessorVersion'
+  | 'sourceRowSetFingerprint'
+  | 'parserVersion'
+  | 'processedAt'
+  | 'rowCount'
+  | 'projectionFingerprint'
+>;
+
 export type ContextStockSnapshot = {
-  releaseId: string;
-  snapshotDate: string;
+  provenance: ContextStockSnapshotProvenance;
   rows: readonly ContextStockSnapshotRow[];
 };
 
@@ -45,10 +58,37 @@ export type ContextStockReview = {
 };
 
 function validSnapshot(snapshot: ContextStockSnapshot | null | undefined): snapshot is ContextStockSnapshot {
+  const provenance = snapshot?.provenance;
   return Boolean(snapshot
-    && typeof snapshot.releaseId === 'string' && snapshot.releaseId.trim()
-    && typeof snapshot.snapshotDate === 'string' && snapshot.snapshotDate.trim()
+    && provenance
+    && typeof provenance.sourceReleaseId === 'string' && provenance.sourceReleaseId.trim()
+    && typeof provenance.sourceSnapshotDate === 'string' && provenance.sourceSnapshotDate.trim()
+    && typeof provenance.sourceCommitId === 'string' && provenance.sourceCommitId.trim()
+    && (provenance.sourceSchemaVersion === undefined
+      || (typeof provenance.sourceSchemaVersion === 'string' && provenance.sourceSchemaVersion.trim()))
+    && Number.isSafeInteger(provenance.sourceProcessorVersion) && provenance.sourceProcessorVersion > 0
+    && typeof provenance.sourceRowSetFingerprint === 'string' && provenance.sourceRowSetFingerprint.trim()
+    && Number.isSafeInteger(provenance.parserVersion) && provenance.parserVersion > 0
+    && typeof provenance.processedAt === 'string' && provenance.processedAt.trim()
+    && Number.isSafeInteger(provenance.rowCount) && provenance.rowCount >= 0
+    && provenance.rowCount === snapshot.rows.length
+    && typeof provenance.projectionFingerprint === 'string' && provenance.projectionFingerprint.trim()
     && Array.isArray(snapshot.rows));
+}
+
+function makeSnapshotIdentity(provenance: ContextStockSnapshotProvenance): string {
+  return JSON.stringify([
+    provenance.sourceReleaseId,
+    provenance.sourceSnapshotDate,
+    provenance.sourceCommitId,
+    provenance.sourceSchemaVersion ?? null,
+    provenance.sourceProcessorVersion,
+    provenance.sourceRowSetFingerprint,
+    provenance.parserVersion,
+    provenance.processedAt,
+    provenance.rowCount,
+    provenance.projectionFingerprint,
+  ]);
 }
 
 function normalizeObservedStockForKey(stock: unknown): number | string | null {
@@ -61,8 +101,7 @@ function makeAssessmentKey(input: {
   rowId: string;
   expectedSourceFingerprint: string;
   snapshotSourceFingerprint: string | null;
-  releaseId: string;
-  snapshotDate: string;
+  snapshotIdentity: string;
   requiredQuantity: number;
   observedStock: number | string | null;
   state: 'shortage' | 'unknown';
@@ -71,8 +110,7 @@ function makeAssessmentKey(input: {
     input.rowId,
     input.expectedSourceFingerprint,
     input.snapshotSourceFingerprint,
-    input.releaseId,
-    input.snapshotDate,
+    input.snapshotIdentity,
     input.requiredQuantity,
     input.observedStock,
     input.state,
@@ -109,8 +147,8 @@ export function assessContextStock(
       requiredQuantity: item.requiredQuantity,
       availableStock: null as number | null,
       shortageQuantity: null as number | null,
-      snapshotReleaseId: snapshotValid ? snapshot.releaseId : null,
-      snapshotDate: snapshotValid ? snapshot.snapshotDate : null,
+      snapshotReleaseId: snapshotValid ? snapshot.provenance.sourceReleaseId : null,
+      snapshotDate: snapshotValid ? snapshot.provenance.sourceSnapshotDate : null,
       sourceFingerprint: item.sourceFingerprint,
       snapshotSourceFingerprint: null as string | null,
       assessmentKey: null as string | null,
@@ -130,8 +168,7 @@ export function assessContextStock(
         rowId: item.rowId,
         expectedSourceFingerprint: item.sourceFingerprint,
         snapshotSourceFingerprint: null,
-        releaseId: snapshot.releaseId,
-        snapshotDate: snapshot.snapshotDate,
+        snapshotIdentity: makeSnapshotIdentity(snapshot.provenance),
         requiredQuantity: item.requiredQuantity!,
         observedStock: null,
         state: 'unknown',
@@ -150,8 +187,7 @@ export function assessContextStock(
         rowId: item.rowId,
         expectedSourceFingerprint: item.sourceFingerprint,
         snapshotSourceFingerprint: observedFingerprint,
-        releaseId: snapshot.releaseId,
-        snapshotDate: snapshot.snapshotDate,
+        snapshotIdentity: makeSnapshotIdentity(snapshot.provenance),
         requiredQuantity: item.requiredQuantity!,
         observedStock: observedStockKey,
         state: 'unknown',
@@ -172,8 +208,7 @@ export function assessContextStock(
         rowId: item.rowId,
         expectedSourceFingerprint: item.sourceFingerprint,
         snapshotSourceFingerprint: observedFingerprint,
-        releaseId: snapshot.releaseId,
-        snapshotDate: snapshot.snapshotDate,
+        snapshotIdentity: makeSnapshotIdentity(snapshot.provenance),
         requiredQuantity: item.requiredQuantity!,
         observedStock: observedStockKey,
         state: 'unknown',
@@ -195,8 +230,7 @@ export function assessContextStock(
       rowId: item.rowId,
       expectedSourceFingerprint: item.sourceFingerprint,
       snapshotSourceFingerprint: observedFingerprint,
-      releaseId: snapshot.releaseId,
-      snapshotDate: snapshot.snapshotDate,
+      snapshotIdentity: makeSnapshotIdentity(snapshot.provenance),
       requiredQuantity: item.requiredQuantity!,
       observedStock: stock,
       state: 'shortage',
