@@ -14,6 +14,7 @@ import {
   saveDisplayWorkingSession,
   searchDisplayProducts,
   DISPLAY_CATALOG_UPDATED_EVENT,
+  type DisplayCatalogMeta,
   type DisplayProduct,
   type DisplayWorkingLine,
   type DisplayWorkingSession,
@@ -54,6 +55,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const { prefersReducedMotion } = useMotionState();
   const [products, setProducts] = useState<DisplayProduct[]>([]);
   const [catalogMeta, setCatalogMeta] = useState<{ releaseId: string; snapshotDate: string } | null>(null);
+  const [catalogSourceMeta, setCatalogSourceMeta] = useState<DisplayCatalogMeta | null>(null);
   const [catalogState, setCatalogState] = useState<'loading' | 'ready' | 'unavailable' | 'error'>('loading');
   const [catalogError, setCatalogError] = useState('');
   const [query, setQuery] = useState('');
@@ -126,11 +128,13 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       if (!snapshot) {
         setProducts([]);
         setCatalogMeta(null);
+        setCatalogSourceMeta(null);
         setCatalogState('unavailable');
         return;
       }
       setProducts(snapshot.products);
       setCatalogMeta({ releaseId: snapshot.meta.sourceReleaseId, snapshotDate: snapshot.meta.sourceSnapshotDate });
+      setCatalogSourceMeta(snapshot.meta);
       setCatalogState('ready');
       setCatalogError('');
     } catch (error) {
@@ -301,17 +305,27 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   // Evaluate only against the ready feature-owned projection of one Seasonal release.
   // Selection-time stock is provenance and is deliberately never consulted here.
   const stockSnapshot = useMemo<ContextStockSnapshot | null>(() => {
-    if (!catalogMeta || catalogState !== 'ready') return null;
+    if (!catalogSourceMeta || catalogState !== 'ready') return null;
     return {
-      releaseId: catalogMeta.releaseId,
-      snapshotDate: catalogMeta.snapshotDate,
+      provenance: {
+        sourceReleaseId: catalogSourceMeta.sourceReleaseId,
+        sourceSnapshotDate: catalogSourceMeta.sourceSnapshotDate,
+        sourceCommitId: catalogSourceMeta.sourceCommitId,
+        sourceSchemaVersion: catalogSourceMeta.sourceSchemaVersion,
+        sourceProcessorVersion: catalogSourceMeta.sourceProcessorVersion,
+        sourceRowSetFingerprint: catalogSourceMeta.sourceRowSetFingerprint,
+        parserVersion: catalogSourceMeta.parserVersion,
+        processedAt: catalogSourceMeta.processedAt,
+        rowCount: catalogSourceMeta.rowCount,
+        projectionFingerprint: catalogSourceMeta.projectionFingerprint,
+      },
       rows: products.map((product) => ({
         rowId: product.rowId,
         sourceFingerprint: product.sourceFingerprint,
         stock: product.stock,
       })),
     };
-  }, [catalogMeta, catalogState, products]);
+  }, [catalogSourceMeta, catalogState, products]);
   const stockReview = useMemo(
     () => assessContextStock(
       reviewProjection.productDemand,
