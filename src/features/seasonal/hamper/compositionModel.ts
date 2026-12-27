@@ -16,7 +16,6 @@ export type CompositionLine = {
   unitPrice: number | null;
   sourceFingerprint: string;
   sourceStatus: CompositionSourceStatus;
-  collectionState: DisplayWorkingLine['collectionState'];
 };
 
 export type CompositionSummary = {
@@ -59,7 +58,6 @@ export function adaptDisplayWorkingLine(
     unitPrice: latest ? latest.displayPrice.effectiveUnitPrice : legacy.appliedUnitPrice,
     sourceFingerprint: latest?.sourceFingerprint ?? legacy.sourceFingerprint,
     sourceStatus,
-    collectionState: legacy.collectionState,
   };
 }
 
