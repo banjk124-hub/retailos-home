@@ -379,8 +379,8 @@ See [HMP-SPEC-06](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md) §5�
 
 ## R1 — Runtime Review stock exception surface (2026-12-26)
 
-At the post-PR #428 main baseline, the stock assessment model existed but was not consumed by Review. R1 connects current Review demand to the exact ready Display projection of the Seasonal release/date and each source row's stable identity, fingerprint and parsed stock.
+At the post-PR #428 main baseline, the stock assessment model existed but was not consumed by Review. R1 connects current Review demand to the exact ready, verified Display projection and carries its complete available DisplayCatalogMeta provenance (release/date, source commit/schema/processor, source row-set fingerprint, parser version, processedAt, rowCount and projection fingerprint) together with each source row's stable identity, fingerprint and parsed stock.
 
-The Review surface displays sufficient, shortage, unknown and not-attributable states. Shortage and identified unknown stock expose per-product acknowledgement. Missing snapshot and non-attributable/duplicate identity remain unacknowledgeable. Any change in demand, source fingerprint, stock, release or date invalidates the previous assessment key.
+The Review surface displays sufficient, shortage, unknown and not-attributable states. Shortage and identified unknown stock expose per-product acknowledgement. Missing/incomplete snapshot provenance and non-attributable/duplicate identity remain unacknowledgeable. Any change in demand, source fingerprint, stock or any bound Display provenance field invalidates the previous assessment key, including a provenance-only refresh that retains the visible release/date.
 
 **Boundary:** acknowledgement remains local to the open Review and is cleared on close/reopen or evidence change. It is not saved as a Context fact and cannot enable Commit. Future authoritative Save must persist immutable evaluation evidence, acknowledgement actor/time and committed revision under PCR-01 §12.9. No stock reservation/decrement or physical collection is implied.
