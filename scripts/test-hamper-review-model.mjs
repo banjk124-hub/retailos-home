@@ -259,6 +259,7 @@ assert.equal(noSnapshot.assessments.find((item) => item.rowId === 'p2')?.acknowl
 const identityConflictDemand = identityConflict.productDemand;
 const duplicateIdentitySnapshot = {
   ...stockSnapshot,
+  provenance: { ...stockSnapshot.provenance, rowCount: 3, projectionFingerprint: 'display-projection-with-duplicate-row' },
   rows: [...stockSnapshot.rows, { ...stockSnapshot.rows[0] }],
 };
 const duplicateIdentityReview = model.assessContextStock(demand, duplicateIdentitySnapshot);
