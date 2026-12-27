@@ -4,7 +4,7 @@ import { summarizeComposition } from './compositionModel';
 export type ReviewIssueSeverity = 'blocking' | 'warning' | 'info';
 export type ReviewIssueCode =
   | 'SOURCE_MISSING' | 'IDENTITY_AMBIGUOUS' | 'SOURCE_CHANGED' | 'SOURCE_UNVERIFIED'
-  | 'PRICE_UNRESOLVED' | 'QUANTITY_INVALID' | 'TOTAL_OVERFLOW' | 'COLLECTION_NEEDS_RESOLUTION' | 'COMPOSITION_EMPTY';
+  | 'PRICE_UNRESOLVED' | 'QUANTITY_INVALID' | 'TOTAL_OVERFLOW' | 'COMPOSITION_EMPTY';
 export type ReviewIssue = {
   code: ReviewIssueCode;
   severity: ReviewIssueSeverity;
@@ -19,7 +19,6 @@ export type ReviewLine = {
   unitPrice: number | null;
   lineTotal: number | null;
   sourceStatus: CompositionLine['sourceStatus'];
-  collectionState: CompositionLine['collectionState'];
 };
 export type ReviewProjection = {
   summary: CompositionSummary;
@@ -71,10 +70,6 @@ export function buildReview(lines: readonly CompositionLine[]): ReviewProjection
       issues.push(issue('QUANTITY_INVALID', 'blocking', line.rowId,
         'Số lượng không hợp lệ.', 'Điều chỉnh số lượng về số nguyên dương.'));
     }
-    if (line.collectionState === 'needs-resolution') {
-      issues.push(issue('COLLECTION_NEEDS_RESOLUTION', 'warning', line.rowId,
-        'Dòng hàng đang cần rà soát tình trạng thu gom.', 'Xác nhận lại tình trạng thu gom trong Giỏ Hamper.'));
-    }
   }
 
   if (lines.length > 0 && summary.total === null && summary.unresolvedCount === 0 && summary.invalidQuantityCount === 0) {
@@ -95,7 +90,7 @@ export function buildReview(lines: readonly CompositionLine[]): ReviewProjection
       return {
         rowId: line.rowId, name: line.name, quantity: line.quantity,
         unitPrice: line.unitPrice, lineTotal,
-        sourceStatus: line.sourceStatus, collectionState: line.collectionState,
+        sourceStatus: line.sourceStatus,
       };
     }),
     issues, blockingCount, warningCount,
