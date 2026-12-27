@@ -1,7 +1,14 @@
 import type { DisplayProduct, DisplayWorkingLine } from './displayHamperData';
 
 export function reconcileWorkingLine(line: DisplayWorkingLine, latest?: DisplayProduct): DisplayWorkingLine {
-  if (!latest) return line.sourceMissing ? line : { ...line, sourceMissing: true };
+  // Older IndexedDB sessions may still carry collectionState. It is no longer
+  // a business fact and must not survive reconciliation or drive stock Review.
+  const { collectionState: _legacyCollectionState, ...currentLine } = line;
+  if (!latest) {
+    return line.sourceMissing && !('collectionState' in line)
+      ? line
+      : { ...currentLine, sourceMissing: true };
+  }
   const priceProjectionChanged = latest.displayPrice.effectiveUnitPrice !== line.appliedUnitPrice
     || latest.displayPrice.regularUnitPrice !== (line.regularUnitPrice ?? null)
     || latest.displayPrice.discountPercentage !== (line.discountPercentage ?? null)
@@ -15,14 +22,10 @@ export function reconcileWorkingLine(line: DisplayWorkingLine, latest?: DisplayP
     || identityChanged;
   if (latest.sourceFingerprint === line.sourceFingerprint
     && line.sourceMissing === latest.identityAmbiguous
-    && !priceProjectionChanged && !identityChanged && !line.sourceChanged) return line;
-  const collectionState = latest.stock === 0 && line.stockAtSelection !== 0 && line.collectionState !== 'collected'
-    ? 'needs-resolution'
-    : line.collectionState === 'needs-resolution' && latest.stock !== 0 && latest.stock !== null
-      ? 'not-collected'
-      : line.collectionState;
+    && !priceProjectionChanged && !identityChanged && !line.sourceChanged
+    && !('collectionState' in line)) return line;
   return {
-    ...line,
+    ...currentLine,
     name: latest.name,
     goldcode: latest.goldcode,
     barcode: latest.barcode,
@@ -33,7 +36,6 @@ export function reconcileWorkingLine(line: DisplayWorkingLine, latest?: DisplayP
     promotionNote: latest.displayPrice.promotionNote,
     pricePresentation: latest.displayPrice.presentation,
     sourceFingerprint: latest.sourceFingerprint,
-    collectionState,
     sourceMissing: latest.identityAmbiguous,
     // Preserve selection-time drift after refreshing the current source facts.
     sourceChanged,
