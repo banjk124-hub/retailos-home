@@ -70,10 +70,10 @@ function validSnapshot(snapshot: ContextStockSnapshot | null | undefined): snaps
     && typeof provenance.sourceRowSetFingerprint === 'string' && provenance.sourceRowSetFingerprint.trim()
     && Number.isSafeInteger(provenance.parserVersion) && provenance.parserVersion > 0
     && typeof provenance.processedAt === 'string' && provenance.processedAt.trim()
+    && Array.isArray(snapshot.rows)
     && Number.isSafeInteger(provenance.rowCount) && provenance.rowCount >= 0
     && provenance.rowCount === snapshot.rows.length
-    && typeof provenance.projectionFingerprint === 'string' && provenance.projectionFingerprint.trim()
-    && Array.isArray(snapshot.rows));
+    && typeof provenance.projectionFingerprint === 'string' && provenance.projectionFingerprint.trim());
 }
 
 function makeSnapshotIdentity(provenance: ContextStockSnapshotProvenance): string {
