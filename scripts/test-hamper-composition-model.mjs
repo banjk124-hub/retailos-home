@@ -110,10 +110,12 @@ for (const sourceStatus of ['missing', 'ambiguous', 'changed', 'unverified']) {
   assert.equal(summary.unresolvedCount, 1);
 }
 
-// Collection status is orthogonal to source identity status.
-const collected = model.adaptDisplayWorkingLine(legacy({ collectionState: 'collected' }), latest());
-assert.equal(collected.sourceStatus, 'available');
-assert.equal(collected.collectionState, 'collected');
+// Legacy collection status is accepted in persisted input but excluded from Composition.
+for (const collectionState of ['collected', 'needs-resolution']) {
+  const projected = model.adaptDisplayWorkingLine(legacy({ collectionState }), latest());
+  assert.equal(projected.sourceStatus, 'available');
+  assert.equal(Object.hasOwn(projected, 'collectionState'), false);
+}
 
 console.log('HMP-NEXT-01 local Composition adapter, legacy ambiguity preservation, source status, quantity and total invariants passed.');
 
