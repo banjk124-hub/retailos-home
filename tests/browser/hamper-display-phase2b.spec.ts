@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { authTestProfiles, seedAuthenticatedSession } from './auth-fixtures';
 
-async function seedHamperFixture(page: import('@playwright/test').Page, productCount = 2, stockOverrides: { primary?: string; secondary?: string } = {}) {
+async function seedHamperFixture(page: import('@playwright/test').Page, productCount = 2, stockOverrides: { primary?: string; secondary?: string; legacyCollectionState?: boolean } = {}) {
   return page.evaluate(async ({ userId, productCount, stockOverrides }) => {
     const releaseId = 'hmp-phase2b-fixture-r1';
     const snapshotDate = '2026-12-19';
@@ -74,7 +74,7 @@ async function seedHamperFixture(page: import('@playwright/test').Page, productC
         pricePresentation: product.displayPrice.presentation,
         sourceFingerprint: product.sourceFingerprint,
         stockAtSelection: product.stock,
-        collectionState: 'not-collected',
+        ...(stockOverrides.legacyCollectionState ? { collectionState: 'needs-resolution' as const } : {}),
         sourceMissing: false,
       }],
     });
@@ -1334,7 +1334,7 @@ test('Hamper Review exposes shortage acknowledgement on Mobile', async ({ page }
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.home-main')).toBeVisible();
 
-  await seedHamperFixture(page, 2, { primary: '0' });
+  await seedHamperFixture(page, 2, { primary: '0', legacyCollectionState: true });
   await page.locator('.seasonal-launcher--tet').click();
   await expect(page.locator('.seasonal-page--tet')).toBeVisible();
   await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
@@ -1346,6 +1346,8 @@ test('Hamper Review exposes shortage acknowledgement on Mobile', async ({ page }
 
   const basket = page.locator('.display-hamper-basket');
   await expect(basket).toBeVisible();
+  await expect(basket).not.toContainText('Snapshot mới báo tồn bằng 0');
+  await expect(basket.getByRole('button', { name: /Đã gom · Giữ lại/ })).toHaveCount(0);
   await basket.locator('.display-hamper-basket__summary').click();
   await basket.getByRole('button', { name: 'Rà soát giỏ' }).click();
   const review = page.getByRole('dialog', { name: 'Rà soát Giỏ Hamper' });
