@@ -181,8 +181,18 @@ assert.equal(overflowReview.isLocallyReviewable, false);
 
 const demand = contextReview.productDemand;
 const stockSnapshot = {
-  releaseId: 'release-2026-12-25',
-  snapshotDate: '2026-12-25',
+  provenance: {
+    sourceReleaseId: 'release-2026-12-25',
+    sourceSnapshotDate: '2026-12-25',
+    sourceCommitId: 'seasonal-commit-2026-12-25',
+    sourceSchemaVersion: '1',
+    sourceProcessorVersion: 1,
+    sourceRowSetFingerprint: 'seasonal-rowset-fingerprint',
+    parserVersion: 1,
+    processedAt: '2026-12-25T08:00:00.000Z',
+    rowCount: 2,
+    projectionFingerprint: 'display-projection-fingerprint',
+  },
   rows: [
     { rowId: 'p1', sourceFingerprint: 'fp-1', stock: 8 },
     { rowId: 'p2', sourceFingerprint: 'fp-1', stock: 0 },
@@ -203,8 +213,40 @@ assert.equal(stockAfterAck.canProceed, true);
 // Any change in required demand, source identity or exact snapshot invalidates the acknowledgement.
 const changedDemand = demand.map((item) => item.rowId === 'p2' ? { ...item, requiredQuantity: 4 } : item);
 assert.equal(model.assessContextStock(changedDemand, stockSnapshot, [{ assessmentKey: shortageAssessment.assessmentKey }]).canProceed, false);
-const changedSnapshot = { ...stockSnapshot, releaseId: 'release-2026-12-26' };
+const changedSnapshot = {
+  ...stockSnapshot,
+  provenance: { ...stockSnapshot.provenance, sourceReleaseId: 'release-2026-12-26' },
+};
 assert.equal(model.assessContextStock(demand, changedSnapshot, [{ assessmentKey: shortageAssessment.assessmentKey }]).canProceed, false);
+const provenanceChanges = [
+  ['sourceSnapshotDate', '2026-12-26'],
+  ['sourceCommitId', 'seasonal-commit-2026-12-26'],
+  ['sourceSchemaVersion', '2'],
+  ['sourceProcessorVersion', 2],
+  ['sourceRowSetFingerprint', 'seasonal-rowset-fingerprint-v2'],
+  ['parserVersion', 2],
+  ['processedAt', '2026-12-26T08:00:00.000Z'],
+  ['projectionFingerprint', 'display-projection-fingerprint-v2'],
+];
+for (const [field, value] of provenanceChanges) {
+  const changed = {
+    ...stockSnapshot,
+    provenance: { ...stockSnapshot.provenance, [field]: value },
+  };
+  const reassessed = model.assessContextStock(demand, changed, [{ assessmentKey: shortageAssessment.assessmentKey }])
+    .assessments.find((item) => item.rowId === 'p2');
+  assert.notEqual(reassessed?.assessmentKey, shortageAssessment.assessmentKey, field + ' must invalidate stock acknowledgement');
+  assert.equal(reassessed?.acknowledged, false, field + ' must not retain stale stock acknowledgement');
+}
+const rowCountChanged = {
+  ...stockSnapshot,
+  provenance: { ...stockSnapshot.provenance, rowCount: 3, projectionFingerprint: 'display-projection-with-third-row' },
+  rows: [...stockSnapshot.rows, { rowId: 'p3', sourceFingerprint: 'fp-3', stock: 5 }],
+};
+const rowCountReassessment = model.assessContextStock(demand, rowCountChanged, [{ assessmentKey: shortageAssessment.assessmentKey }])
+  .assessments.find((item) => item.rowId === 'p2');
+assert.notEqual(rowCountReassessment?.assessmentKey, shortageAssessment.assessmentKey, 'rowCount/projection identity must invalidate stock acknowledgement');
+assert.equal(rowCountReassessment?.acknowledged, false);
 const changedSource = stockSnapshot.rows.map((row) => row.rowId === 'p2' ? { ...row, sourceFingerprint: 'fp-stale' } : row);
 assert.equal(model.assessContextStock(demand, { ...stockSnapshot, rows: changedSource }, [{ assessmentKey: shortageAssessment.assessmentKey }]).canProceed, false);
 const unknownSnapshot = { ...stockSnapshot, rows: stockSnapshot.rows.map((row) => row.rowId === 'p2' ? { ...row, stock: null } : row) };
