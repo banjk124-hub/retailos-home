@@ -398,7 +398,7 @@ This authorization supersedes historical stop wording that prohibited all Runtim
 The shared committed Context/Picked Hamper projection must keep these independent operational facts:
 
 1. **Stock assessment:** current snapshot-derived state and provenance; zero/positive-insufficient are known shortage, while negative/null/malformed/missing/stale/unverified remains unknown or verification-required.
-2. **Employee acknowledgement:** explicit acknowledgement bound to the exact stock assessment and committed revision. Changed source, snapshot or demand invalidates the current acknowledgement for a new assessment.
+2. **Employee acknowledgement:** explicit acknowledgement bound to the exact stock assessment and its source-snapshot identity. Changed source, snapshot or demand invalidates the current acknowledgement for a new assessment. When the employee later Saves the Context, preserve the acknowledgement evidence on that resulting authoritative Context revision; R1's local Review acknowledgement is not itself a committed record.
 3. **Order follow-up:** if the employee intends to Pick an affected zero/shortage product code, they must record its order-follow-up status before or as part of initiating Pick. This is a shared coordination signal for employees/managers, handled outside this workflow; no wait for manager processing, supplier action or replenishment is required.
 4. **Pick progress:** independent operational status visible to the acting employee and observers. Pick status is not proof of physical collection, fulfilment, stock reservation or inventory movement. Physical collection, if tracked, is a separate explicit fact.
 
