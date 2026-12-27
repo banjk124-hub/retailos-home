@@ -285,8 +285,7 @@
   white-space: normal;
 }
 
-.display-hamper-basket__line-warning,
-.display-hamper-basket__collection {
+.display-hamper-basket__line-warning {
   display: grid;
   gap: 7px;
   grid-column: 1 / -1;
@@ -299,30 +298,6 @@
   line-height: var(--line-height-description, 1.55);
 }
 
- .display-hamper-basket__collection strong {
-  color: #704b3b;
-  font-size: var(--font-size-label, .8125rem);
-}
-
-.display-hamper-basket__collection > span {
-  color: #8e7562;
-}
-
-.display-hamper-basket__collection > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-
-.display-hamper-basket__collection button {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  gap: 5px;
-  padding: 0 10px;
-  border: 1px solid #e4cdb5;
-  border-radius: 8px;
-  background: #fffaf4;
   color: #78493f;
   font-size: var(--font-size-meta, .75rem);
   font-weight: var(--font-weight-semibold, 600);
