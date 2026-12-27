@@ -324,6 +324,7 @@ Source implementation is on `feat/hamper-r1-review-stock-ack`; CI/source review 
 - Show sufficient, shortage, unknown and not-attributable for every demanded source product.
 - Require per-product acknowledgement for shortage and identified unknown; incomplete/missing snapshot provenance, row-count mismatch, duplicate row identity, invalid demand and non-attributable identity cannot be acknowledged.
 - Key acknowledgement to rowId, source fingerprint, release/date, source commit/schema/processor, source row-set fingerprint, parser version, processedAt, rowCount, projection fingerprint, aggregate demand, observed stock and state. Reset acknowledgement when any bound evidence changes and on Review close/reopen.
+- Retire the old zero-stock physical-collection prompt. Do not infer physical collection from stock or legacy `collectionState`; keep that field optional for old IndexedDB records and strip it during reconciliation without a database-version migration.
 - Keep acknowledgement ephemeral until authoritative Context Save can store immutable stock evidence, acknowledgement actor/time and committed revision.
 - Preserve Commit disabled. No stock reservation/decrement, collection migration, IndexedDB version change, remote schema/provider mutation or Production change.
 
