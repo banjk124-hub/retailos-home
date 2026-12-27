@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type MouseEvent, type PointerEvent } from 'react';
-import { Check, ChevronDown, Minus, Plus, ShoppingBasket, Trash2 } from 'lucide-react';
+import { ChevronDown, Minus, Plus, ShoppingBasket, Trash2 } from 'lucide-react';
 import type { DisplayWorkingLine } from './displayHamperData';
 import type { RetailPlatform } from '../../../shared/platform/platformCapabilities';
 import './display-hamper-basket.css';
@@ -18,7 +18,6 @@ type Props = {
   onExpandedChange: (expanded: boolean) => void;
   onQuantityChange: (rowId: string, delta: number) => void;
   onRemove: (rowId: string) => void;
-  onResolveCollection: (rowId: string, collected: boolean) => void;
   onReview: () => void;
 };
 
@@ -28,7 +27,7 @@ function money(value: number): string {
 
 export function DisplayHamperBasket({
   platform, lines, itemCount, total, unresolvedCount, issueCount, expanded, detailOpen, scannerOpen,
-  prefersReducedMotion, onExpandedChange, onQuantityChange, onRemove, onResolveCollection, onReview,
+  prefersReducedMotion, onExpandedChange, onQuantityChange, onRemove, onReview,
 }: Props) {
   const dockRef = useRef<HTMLElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -252,16 +251,6 @@ export function DisplayHamperBasket({
                     && <small className="display-hamper-basket__promotion-note">{line.promotionNote}</small>}
                 </div>
                 {line.sourceMissing && <p className="display-hamper-basket__line-warning">Nguồn hoặc định danh đã thay đổi. Giữ nguyên dòng hàng và cần xác minh trước khi tiếp tục.</p>}
-                {line.collectionState === 'needs-resolution' && (
-                  <div className="display-hamper-basket__collection">
-                    <strong>Snapshot mới báo tồn bằng 0</strong>
-                    <span>Sản phẩm đã được gom thực tế hay chỉ chọn tham chiếu?</span>
-                    <div>
-                      <button type="button" onClick={() => onResolveCollection(line.rowId, false)}>Chưa gom · Bỏ dòng</button>
-                      <button type="button" onClick={() => onResolveCollection(line.rowId, true)}><Check size={13} /> Đã gom · Giữ lại</button>
-                    </div>
-                  </div>
-                )}
               </article>
             );
           })}
