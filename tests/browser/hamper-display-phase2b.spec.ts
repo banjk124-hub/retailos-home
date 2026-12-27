@@ -1266,6 +1266,34 @@ test('Hamper Review binds shortage acknowledgement to the exact Seasonal snapsho
   await expect.poll(() => shortage.getAttribute('data-review-stock-release')).toBe('hmp-r1-review-fixture-r2');
   await expect(shortage).toContainText('Có 0 · Cần 1 · Thiếu 1');
   await expect(shortage.getByRole('checkbox')).not.toBeChecked();
+
+  // Keep release/date and product rows unchanged, but advance the upstream
+  // commit identity. The complete Display provenance must start a new
+  // acknowledgement cycle even when the visible release label is unchanged.
+  await page.evaluate(async () => {
+    const seasonal = await import(/* @vite-ignore */ '/src/features/seasonal/data/seasonalCatalogCache.ts');
+    const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    const currentSnapshot = await seasonal.getSeasonalCatalogSnapshot();
+    if (!currentSnapshot) throw new Error('Seasonal fixture snapshot is missing before provenance-only refresh.');
+    await seasonal.commitSeasonalCatalogCache({
+      source: {
+        moduleId: 'dataset:ton-gia', datasetId: 'ton-gia',
+        releaseId: 'hmp-r1-review-fixture-r2', snapshotDate: '2026-12-19',
+        cachedAt: '2026-12-19T11:05:00.000Z',
+        commitId: 'hmp-r1-review-fixture-commit-r2b', schemaVersion: '1',
+        data: { fixture: 'hamper-review-stock-r2-provenance-refresh' },
+      },
+      products: currentSnapshot.products,
+    });
+    const reconciled = await display.reconcileDisplayCatalog();
+    const displaySnapshot = await display.getDisplayCatalogSnapshot();
+    if (!reconciled || displaySnapshot?.meta.sourceReleaseId !== 'hmp-r1-review-fixture-r2'
+      || displaySnapshot.meta.sourceCommitId !== 'hmp-r1-review-fixture-commit-r2b') {
+      throw new Error('Display projection did not commit the provenance-only refresh.');
+    }
+  });
+  await expect.poll(() => shortage.getAttribute('data-review-stock-release')).toBe('hmp-r1-review-fixture-r2');
+  await expect(shortage.getByRole('checkbox')).not.toBeChecked();
 });
 
 test('Hamper Review allows explicit acknowledgement of identified unknown stock', async ({ page }) => {
