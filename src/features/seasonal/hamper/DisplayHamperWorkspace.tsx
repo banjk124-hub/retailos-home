@@ -361,32 +361,33 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       modalReturnFocusRowIdRef.current.delete('detail');
     };
 
-    window.requestAnimationFrame(() => {
-      if (activeModalRef.current !== null) {
-        clearReturnFocus();
-        return;
-      }
-      const latestResult = rowId
-        ? Array.from(document.querySelectorAll<HTMLElement>('[data-display-result-id]'))
-          .find((row) => row.dataset.displayResultId === rowId)
-        : null;
-      const desktopTarget = latestResult
-        ?? (returnFocus?.isConnected ? returnFocus : null);
-      const preferredTarget = platform === 'mobile' ? searchInputRef.current : desktopTarget;
-      const canFocus = (target: HTMLElement | null | undefined): target is HTMLElement => Boolean(
-        target?.isConnected
-        && !target.closest('[inert], [hidden], [aria-hidden="true"]')
-        && !(target instanceof HTMLButtonElement && target.disabled)
-        && target.tabIndex >= 0
-      );
-      const target = canFocus(preferredTarget) ? preferredTarget : searchInputRef.current;
-      if (canFocus(target)) target.focus();
-      if (target && document.activeElement !== target && target !== searchInputRef.current
-        && canFocus(searchInputRef.current)) {
-        searchInputRef.current.focus();
-      }
+    // The layout effect runs after React has committed the Search surface and
+    // removed the Detail dialog. Restore focus in this commit phase so a later
+    // animation frame or browser touch-layout pass cannot leave Mobile on body.
+    if (activeModalRef.current !== null) {
       clearReturnFocus();
-    });
+      return;
+    }
+    const latestResult = rowId
+      ? Array.from(document.querySelectorAll<HTMLElement>('[data-display-result-id]'))
+        .find((row) => row.dataset.displayResultId === rowId)
+      : null;
+    const desktopTarget = latestResult
+      ?? (returnFocus?.isConnected ? returnFocus : null);
+    const preferredTarget = platform === 'mobile' ? searchInputRef.current : desktopTarget;
+    const canFocus = (target: HTMLElement | null | undefined): target is HTMLElement => Boolean(
+      target?.isConnected
+      && !target.closest('[inert], [hidden], [aria-hidden="true"]')
+      && !(target instanceof HTMLButtonElement && target.disabled)
+      && target.tabIndex >= 0
+    );
+    const target = canFocus(preferredTarget) ? preferredTarget : searchInputRef.current;
+    if (canFocus(target)) target.focus({ preventScroll: true });
+    if (target && document.activeElement !== target && target !== searchInputRef.current
+      && canFocus(searchInputRef.current)) {
+      searchInputRef.current.focus({ preventScroll: true });
+    }
+    clearReturnFocus();
   }, [activeModal, detail, platform]);
 
   const captureModalReturnFocus = (modal: string) => {
