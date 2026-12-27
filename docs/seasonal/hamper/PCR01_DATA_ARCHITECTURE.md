@@ -833,12 +833,14 @@ The local Context/Gift Set domain review aggregates product demand by stable Sea
 
 `requiredQuantity = Σ(physicalQuantity × perHamperLineQuantity)`
 
-Evaluate that demand against one exact committed Seasonal snapshot. The assessment identity must bind:
-- stable Seasonal `rowId`;
-- current source fingerprint;
-- snapshot release ID and snapshot date;
-- aggregate required quantity;
-- observed stock value and evaluated state.
+Evaluate that demand against one exact verified Display projection of a committed Seasonal snapshot. The assessment identity must bind the complete available Display provenance:
+- stable Seasonal `rowId` and current source fingerprint;
+- source release ID and snapshot date;
+- source commit ID and optional schema version;
+- source processor version and source row-set fingerprint;
+- Display parser version and projection processing timestamp;
+- projected row count and Display projection fingerprint;
+- aggregate required quantity, observed stock value and evaluated state.
 
 Stock states:
 - `sufficient`: valid non-negative integer stock is at least the required quantity; no acknowledgement is required.
@@ -846,7 +848,7 @@ Stock states:
 - `unknown`: no matching source row, source fingerprint mismatch, null/malformed/negative stock, or otherwise unusable stock; require explicit acknowledgement only when the exact snapshot identity is available.
 - `not-attributable`: product identity/source is unresolved or conflicted, or aggregate demand is invalid; this remains blocking and cannot be bypassed by a stock acknowledgement.
 
-Acknowledgement is valid only for the exact assessment key. Any change to source identity/fingerprint, snapshot release/date, observed stock, or aggregate required quantity creates a different key and invalidates the previous acknowledgement. If no exact snapshot is available, the client cannot acknowledge an unknown value because there is no authoritative evidence boundary to bind it to.
+Acknowledgement is valid only for the exact assessment key. Any change to any bound provenance field, source identity/fingerprint, observed stock, or aggregate required quantity creates a different key and invalidates the previous acknowledgement. A snapshot with incomplete provenance or a row-count mismatch is not an acknowledgeable snapshot. If no exact verified snapshot is available, the client cannot acknowledge an unknown value because there is no authoritative evidence boundary to bind it to.
 
 Selection-time `stockAtSelection` remains provenance only and is never used for current Review availability. This model does not reserve/decrement stock and does not imply inventory commitment.
 
@@ -856,8 +858,8 @@ Selection-time `stockAtSelection` remains provenance only and is never used for 
 ## R1 runtime realization — Review stock exceptions (2026-12-26)
 
 - Review demand is derived from the active composition projection, never stored as a separately editable inventory fact.
-- The comparison source is the ready Display projection of one exact Seasonal release/date. It carries `rowId`, source fingerprint and parsed stock. `stockAtSelection` is provenance only and is not read for current feasibility.
+- The comparison source is the ready, verified Display projection. The stock snapshot carries the complete available `DisplayCatalogMeta` identity: release/date, source commit/schema/processor, source row-set fingerprint, parser version, processedAt, rowCount and projection fingerprint, alongside each row's `rowId`, source fingerprint and parsed stock. `stockAtSelection` is provenance only and is not read for current feasibility.
 - Sufficient stock needs no acknowledgement. Shortage and identified unknown stock require a per-product explicit acknowledgement. Missing snapshot, invalid demand, unresolved/conflicted identity and duplicate source `rowId` remain unacknowledgeable.
-- Assessment keys bind stable row identity, current fingerprint, release/date, aggregate required quantity, observed stock and state. The Review acknowledgement cycle resets when this evidence changes.
+- Assessment keys bind stable row identity and current fingerprint, the complete Display snapshot provenance, aggregate required quantity, observed stock and state. A provenance-only refresh under the same visible release/date therefore invalidates the prior acknowledgement.
 - The checkbox is transient Review state only. It is not saved as Context evidence and cannot enable Commit. The future authoritative Save must store immutable evaluation evidence, acknowledgement actor/time and committed revision under §12.9.
 - R1 does not change IndexedDB version, migrate `collectionState`, add a business provider/API/schema, reserve/decrement stock or implement multi-Gift-Set persistence.
