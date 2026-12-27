@@ -3,7 +3,8 @@ import type { DisplayProduct, DisplayWorkingLine } from './displayHamperData';
 export function reconcileWorkingLine(line: DisplayWorkingLine, latest?: DisplayProduct): DisplayWorkingLine {
   // Older IndexedDB sessions may still carry collectionState. It is no longer
   // a business fact and must not survive reconciliation or drive stock Review.
-  const { collectionState: _legacyCollectionState, ...currentLine } = line;
+  const currentLine = { ...line };
+  delete currentLine.collectionState;
   if (!latest) {
     return line.sourceMissing && !('collectionState' in line)
       ? line
