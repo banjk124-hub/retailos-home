@@ -6,7 +6,7 @@
 **Status (2026-12-26):** Target architecture remains authoritative. Pure Context Review and snapshot-bound stock-assessment domain models are merged in DEV `main`; Review UI integration, full Context persistence, authoritative Hamper records, Picked List synchronization and provider schema/API remain unimplemented.  
 **PCR standard:** `docs/ai-context/PCR_01_PROGRESSIVE_CONTENT_REVEAL.md` v1.2.  
 **Data Platform authority:** `docs/retailos-data/README.md`, `SYSTEM.md`, `DATA_MAP.md`, `LIFECYCLE.md`.  
-**Current main baseline:** `d5851db6043f1f8f7528fda0532413ecf3bbf945`.
+**Current DEV `main` baseline after PR #428:** `385c0abb7311d5b71f1c0f819bfee444796463bf`.
 
 ## 1. Architectural objective
 
