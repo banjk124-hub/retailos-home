@@ -55,12 +55,14 @@ for (const quantity of [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
   assert.equal(result.summary.total, null);
 }
 
-// Collection resolution remains a warning, not an invented blocker.
+// Legacy collection state is read-compatible input only; Review must ignore it.
 const collection = model.buildReview([line({ collectionState: 'needs-resolution' })]);
 assert.equal(collection.blockingCount, 0);
-assert.equal(collection.warningCount, 1);
+assert.equal(collection.warningCount, 0);
 assert.equal(collection.isLocallyReviewable, true);
 assert.equal(collection.summary.total, 20000);
+assert.equal(Object.hasOwn(collection.lines[0], 'collectionState'), false);
+assert.equal(collection.issues.some((entry) => entry.code === 'COLLECTION_NEEDS_RESOLUTION'), false);
 
 // Mixed issues are independently reported and retain stable product identity.
 const mixed = model.buildReview([
@@ -68,10 +70,11 @@ const mixed = model.buildReview([
   line({ rowId: 'b', collectionState: 'needs-resolution' }),
 ]);
 assert.equal(mixed.blockingCount, 2);
-assert.equal(mixed.warningCount, 1);
+assert.equal(mixed.warningCount, 0);
 assert.ok(mixed.issues.some((entry) => entry.rowId === 'a' && entry.code === 'IDENTITY_AMBIGUOUS'));
 assert.ok(mixed.issues.some((entry) => entry.rowId === 'a' && entry.code === 'PRICE_UNRESOLVED'));
-assert.ok(mixed.issues.some((entry) => entry.rowId === 'b' && entry.code === 'COLLECTION_NEEDS_RESOLUTION'));
+assert.equal(mixed.issues.some((entry) => entry.rowId === 'b' && entry.code === 'COLLECTION_NEEDS_RESOLUTION'), false);
+assert.equal(Object.hasOwn(mixed.lines[1], 'collectionState'), false);
 
 const empty = model.buildReview([]);
 assert.equal(empty.summary.total, null);
