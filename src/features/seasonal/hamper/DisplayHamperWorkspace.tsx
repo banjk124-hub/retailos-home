@@ -881,7 +881,6 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
           pricePresentation: product.displayPrice.presentation,
           sourceFingerprint: product.sourceFingerprint,
           stockAtSelection: product.stock,
-          collectionState: 'not-collected',
           sourceMissing: false,
         };
         return [...current, line];
@@ -925,16 +924,6 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   };
 
   const removeLine = (rowId: string) => setLines((current) => current.filter((line) => line.rowId !== rowId));
-
-  const resolveCollection = (rowId: string, collected: boolean) => {
-    if (!collected) {
-      removeLine(rowId);
-      return;
-    }
-    setLines((current) => current.map((line) => line.rowId === rowId
-      ? { ...line, collectionState: 'collected', stockAtSelection: 0 }
-      : line));
-  };
 
   const requestBack = () => {
     if (lines.length > 0) {
@@ -1017,7 +1006,6 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       onExpandedChange={handleBasketExpandedChange}
       onQuantityChange={changeQuantity}
       onRemove={removeLine}
-      onResolveCollection={resolveCollection}
       onReview={() => { captureModalReturnFocus('review'); setStockAcknowledgementKeys([]); setReviewOpen(true); }}
     />
   ) : null;
