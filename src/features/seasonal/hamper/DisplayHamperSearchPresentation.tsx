@@ -94,22 +94,26 @@ function attributes(product: DisplayProduct, index: number) {
 
 function QuickAdd({ product, inBasket, canAdd, onAdd }: Pick<Props, 'product' | 'inBasket' | 'canAdd' | 'onAdd'>) {
   const [adding, setAdding] = useState(false);
+  const [accepted, setAccepted] = useState(false);
+  const isAdded = inBasket || accepted;
   return (
     <button
       type="button"
       className="display-search-result__add"
-      disabled={!canAdd || adding || inBasket}
+      disabled={!canAdd || adding || isAdded}
       aria-busy={adding}
       title={product.identityAmbiguous ? 'Cần xác minh định danh trước khi thêm.' : product.stock === null ? 'Tồn kho chưa rõ. Vẫn có thể thêm làm nhu cầu dự kiến; cần xác nhận ngoại lệ tại Review.' : product.stock <= 0 ? 'Snapshot báo hết hàng. Vẫn có thể thêm làm nhu cầu dự kiến; cần xác nhận ngoại lệ tại Review.' : undefined}
       onClick={(event) => {
         event.stopPropagation();
-        if (adding || inBasket) return;
+        if (adding || isAdded) return;
         setAdding(true);
-        void onAdd(product.rowId, 1).finally(() => setAdding(false));
+        void onAdd(product.rowId, 1)
+          .then((wasAccepted) => setAccepted(wasAccepted))
+          .finally(() => setAdding(false));
       }}
-      aria-label={inBasket ? product.name + ' đã có trong giỏ' : 'Thêm ' + product.name + ' vào giỏ'}
+      aria-label={isAdded ? product.name + ' đã có trong giỏ' : 'Thêm ' + product.name + ' vào giỏ'}
     >
-      {inBasket ? <><Check size={15} /> Đã thêm</> : <><Plus size={15} /> Thêm</>}
+      {isAdded ? <><Check size={15} /> Đã thêm</> : <><Plus size={15} /> Thêm</>}
     </button>
   );
 }
