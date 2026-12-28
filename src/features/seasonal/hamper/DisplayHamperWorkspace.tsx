@@ -28,7 +28,6 @@ import { useRetailPlatform } from '../../../shared/platform/platformContext';
 import { DisplayHamperBasket } from './DisplayHamperBasket';
 import { DisplayHamperPresentationRoot } from './DisplayHamperPresentation';
 import { reconcileWorkingLine, calculateDisplayComposition } from './displayWorkingState';
-import { adaptDisplayWorkingLines } from './compositionModel';
 import { reviewDisplayContextWorkingState, createDisplayContextFromLines, flattenDisplayContextLines, addDisplayGiftSet, selectDisplayGiftSet, updateDisplayGiftSet } from './contextWorkingModel';
 import type { DisplayContextWorkingState } from './contextWorkingModel';
 import { assessContextStock, type ContextStockSnapshot } from './contextStockReviewModel';
@@ -316,7 +315,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     detailMotionRef.current = current;
   }, [detail, prefersReducedMotion]);
   const reviewProjection = useMemo(() => reviewDisplayContextWorkingState(workingContext ?? createDisplayContextFromLines('empty-context', 'empty-gift-set', [])), [workingContext]);
-  const activeComposition = useMemo(() => calculateDisplayComposition(adaptDisplayWorkingLines(lines, productById)), [lines, productById]);
+  const activeComposition = useMemo(() => calculateDisplayComposition(lines), [lines, productById]);
   // Evaluate only against the ready feature-owned projection of one Seasonal release.
   // Selection-time stock is provenance and is deliberately never consulted here.
   const stockSnapshot = useMemo<ContextStockSnapshot | null>(() => {
