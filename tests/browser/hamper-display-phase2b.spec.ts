@@ -2868,6 +2868,12 @@ async function verifySearchReducedMotion(
   await page.locator('.hamper-capability--display').click();
   await expect(page.locator('.display-hamper')).toBeVisible();
 
+  // Quick Add is scoped to the active Gift Set. A new Session intentionally
+  // starts without one, so establish the business context through the same
+  // first-Gift-Set action a staff member must use in the runtime.
+  await page.getByRole('button', { name: 'Tạo Gift Set đầu tiên' }).click();
+  await expect(page.locator('.display-hamper__gift-set-card.is-active')).toBeVisible();
+
   const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
   await search.fill('HMP PHASE 2B SECOND PRODUCT');
   const result = page.locator('.display-hamper__result[data-display-result-id="gold:00012346"]');
