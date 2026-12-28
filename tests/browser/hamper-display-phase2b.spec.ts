@@ -2959,14 +2959,20 @@ test('Hamper Gift Sets stay in one Session and scope Basket to the selected Gift
   await second.getByRole('button', { name: 'Xóa Hamper 2' }).click();
   await composition.getByRole('alertdialog').getByRole('button', { name: 'Xóa Gift Set' }).click();
   await expect(cards).toHaveCount(1);
-  await expect(first).toContainText('HMP PHASE 2B PRODUCT');
+  await expect(first).toContainText('1 dòng sản phẩm · 1 đơn vị / Hamper');
+  await expect(basket).toContainText('HMP PHASE 2B PRODUCT');
+  await expect(basket).not.toContainText('HMP PHASE 2B SECOND PRODUCT');
   await expect(page.getByRole('button', { name: 'Mở các phiên làm việc' })).toBeVisible();
 
-  // Both Gift Sets belonged to one local session; removing one must not remove
-  // the remaining Gift Set's product line or silently create a second session.
+  // Both Gift Sets belonged to one local session; deleting one must preserve
+  // the remaining Gift Set's own product line in the active context.
   await expect.poll(async () => page.evaluate(async (userId) => {
     const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
     const state = await display.readDisplayActiveWorkingState(userId);
-    return state?.context?.giftSets.length ?? 0;
-  }, fixture.userId)).toBe(1);
+    const giftSets = state?.context?.giftSets ?? [];
+    return {
+      giftSetCount: giftSets.length,
+      retainedProduct: giftSets[0]?.lines.some((line: { rowId: string }) => line.rowId === 'gold:00012345') ?? false,
+    };
+  }, fixture.userId)).toEqual({ giftSetCount: 1, retainedProduct: true });
 });
