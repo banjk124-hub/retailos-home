@@ -678,7 +678,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       void persistCurrentWorkingState();
     }, 180);
     return () => window.clearTimeout(timeout);
-  }, [scopeId, catalogMeta, allLines, workingStateReady, persistCurrentWorkingState]);
+  }, [scopeId, catalogMeta, workingContext, allLines, workingStateReady, persistCurrentWorkingState]);
 
   const retainActiveWorkingSession = useCallback(async (): Promise<boolean> => {
     const state = guardStateRef.current;
@@ -750,7 +750,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   }, []);
 
   const openSessionSwitcher = async () => {
-    if (lines.length > 0 && sessionIdRef.current) {
+    if (allLines.length > 0 && sessionIdRef.current) {
       setExitPromptMode('switch');
       setExitPrompt(true);
       return;
@@ -834,7 +834,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       if (!state.scopeId || !state.catalogMeta || !state.sessionId || state.workingStateError) {
         return { status: 'block', reason: 'Working Session chưa có nơi lưu cục bộ hợp lệ. Hãy ở lại Display để xử lý an toàn.', resolution: 'stay' };
       }
-      if (state.saving || state.persistedFingerprint !== JSON.stringify({ sessionId: state.sessionId, lines: state.lines })) {
+      if (state.saving || state.persistedFingerprint !== JSON.stringify({ sessionId: state.sessionId, context: state.context })) {
         return { status: 'block', reason: 'Display đang lưu Working Session trước khi rời trang.', resolution: 'wait' };
       }
       return {
@@ -863,7 +863,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     if (state.detailOpen || state.reviewOpen || state.exitPrompt || state.sessionSwitcherOpen) return 'Display đang có lớp tương tác hoặc quyết định chưa hoàn tất.';
     if (state.lines.length > 0 && (!state.scopeId || !state.catalogMeta || !state.sessionId
       || state.saving || state.workingStateError
-      || state.persistedFingerprint !== JSON.stringify({ sessionId: state.sessionId, lines: state.lines }))) {
+      || state.persistedFingerprint !== JSON.stringify({ sessionId: state.sessionId, context: state.context }))) {
       return 'Working Session của Hamper tự chọn chưa được lưu an toàn trên thiết bị.';
     }
     return null;
@@ -898,6 +898,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       createdAtRef.current = new Date().toISOString();
       current = createDisplayContextFromLines(sessionId, createId(), []);
     }
+    if (!workingContext) { setWorkingContext(current); return; }
     const result = addDisplayGiftSet(current, { id: createId(), name: 'Hamper ' + (current.giftSets.length + 1), physicalQuantity: 1, budgetOverridePerHamper: null, lines: [] });
     if (result.ok) setWorkingContext(result.context);
   }; 
@@ -1003,7 +1004,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const removeLine = (rowId: string) => setLines((current) => current.filter((line) => line.rowId !== rowId));
 
   const requestBack = () => {
-    if (lines.length > 0) {
+    if (allLines.length > 0) {
       setExitPromptMode('exit');
       setExitPrompt(true);
     } else onBack();
@@ -1072,11 +1073,6 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     <DisplayHamperBasket
       platform={platform}
       lines={lines}
-      context={workingContext}
-      activeGiftSet={activeGiftSet}
-      onCreateGiftSet={createGiftSet}
-      onSelectGiftSet={chooseGiftSet}
-      onGiftSetQuantityChange={changeGiftSetQuantity}
       itemCount={activeComposition.itemCount}
       total={activeComposition.total}
       unresolvedCount={unresolvedCount}
@@ -1098,6 +1094,11 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       workingStateReady={workingStateReady}
       savingWorkingState={savingWorkingState}
       lines={lines}
+      context={workingContext}
+      activeGiftSet={activeGiftSet}
+      onCreateGiftSet={createGiftSet}
+      onSelectGiftSet={chooseGiftSet}
+      onGiftSetQuantityChange={changeGiftSetQuantity}
       itemCount={itemCount}
       total={total}
       requestBack={requestBack}
