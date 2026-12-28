@@ -86,6 +86,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const pendingAddRowIdsRef = useRef(new Set<string>());
   const persistedFingerprintRef = useRef<string | null>(null);
   const sessionIdRef = useRef<string | null>(null);
+  const writerIdRef = useRef(createId());
   const createdAtRef = useRef<string | null>(null);
   const restoreBasketExpandedRef = useRef(false);
   const lines = useMemo(() => workingContext?.giftSets.find((giftSet) => giftSet.id === workingContext.activeGiftSetId)?.lines ?? [], [workingContext]);
@@ -650,6 +651,8 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
         sourceSnapshotDate: state.catalogMeta.snapshotDate,
         lines: state.context ? flattenDisplayContextLines(state.context) : state.lines,
         context: state.context ?? undefined,
+        writerId: writerIdRef.current,
+        leaseExpiresAt: new Date(Date.now() + 45_000).toISOString(),
       };
       await saveDisplayActiveWorkingState(checkpoint);
       persistedFingerprintRef.current = JSON.stringify({ sessionId: state.sessionId, context: state.context });
@@ -680,6 +683,12 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     return () => window.clearTimeout(timeout);
   }, [scopeId, catalogMeta, workingContext, allLines, workingStateReady, persistCurrentWorkingState]);
 
+  useEffect(() => {
+    if (!workingStateReady || !scopeId || !sessionIdRef.current || allLines.length === 0 || !persistWorkingRef.current) return;
+    const heartbeat = window.setInterval(() => { void persistCurrentWorkingState(); }, 15_000);
+    return () => window.clearInterval(heartbeat);
+  }, [workingStateReady, scopeId, allLines.length, persistCurrentWorkingState]);
+
   const retainActiveWorkingSession = useCallback(async (): Promise<boolean> => {
     const state = guardStateRef.current;
     if (!state.scopeId || !state.catalogMeta || !state.sessionId || !state.createdAt || state.lines.length === 0) {
@@ -707,7 +716,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
         || saved.sessionId !== snapshot.sessionId) {
         throw new Error('Bản ghi giữ lại không khớp sau khi đọc xác minh.');
       }
-      await clearDisplayActiveWorkingState(snapshot.userId, snapshot.sessionId);
+      await clearDisplayActiveWorkingState(snapshot.userId, snapshot.sessionId, writerIdRef.current);
       persistWorkingRef.current = false;
       sessionIdRef.current = null;
       createdAtRef.current = null;
@@ -731,7 +740,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     persistWorkingRef.current = false;
     try {
       if (state.scopeId && state.sessionId) {
-        await clearDisplayActiveWorkingState(state.scopeId, state.sessionId);
+        await clearDisplayActiveWorkingState(state.scopeId, state.sessionId, writerIdRef.current);
       }
       sessionIdRef.current = null;
       createdAtRef.current = null;
@@ -882,7 +891,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     createdAtRef.current = null;
     persistedFingerprintRef.current = null;
     setBasketExpanded(false);
-    void clearDisplayActiveWorkingState(scopeId, emptySessionId).then(() => {
+    void clearDisplayActiveWorkingState(scopeId, emptySessionId, writerIdRef.current).then(() => {
       setInterruptedWorking((current) => current?.sessionId === emptySessionId ? null : current);
     }).catch((error) => {
       setWorkingStateError(error instanceof Error ? error.message : 'Không thể dọn phiên rỗng khỏi thiết bị.');
