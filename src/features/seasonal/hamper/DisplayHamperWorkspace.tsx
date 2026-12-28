@@ -913,8 +913,6 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   }; 
   const removeGiftSet = (giftSetId: string) => {
     if (!workingContext || workingContext.giftSets.length <= 1) return;
-    const target = workingContext.giftSets.find((giftSet) => giftSet.id === giftSetId);
-    if (!target || !window.confirm('Xóa cấu hình ' + target.name + ' cùng toàn bộ sản phẩm trong cấu hình này?')) return;
     const result = removeDisplayGiftSet(workingContext, giftSetId);
     if (result.ok) { setWorkingContext(result.context); setBasketExpanded(false); }
   };

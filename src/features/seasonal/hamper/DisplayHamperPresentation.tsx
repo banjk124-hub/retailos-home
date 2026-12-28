@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type Ref, type SetStateAction } from 'react';
 import { createPortal } from 'react-dom';
 import './display-hamper-surface-tokens.css';
-import { ArrowLeft, Barcode, ChevronRight, Search, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Barcode, ChevronRight, Minus, Plus, Search, Trash2, X } from 'lucide-react';
 import type { RetailPlatform } from '../../../shared/platform/platformCapabilities';
 import type { CameraLeaseRequest } from '../../../shared/services/cameraSession';
 import { DisplaySeasonalScanner } from './DisplaySeasonalScanner';
@@ -131,6 +131,7 @@ function DisplayHamperExperienceView({
   // Keeping animation and state commit in one owner prevents duplicate exits.
   const requestDetailClose = () => { void closeProductDetail(true); };
   const lineQuantities = useMemo(() => new Map(lines.map((line) => [line.rowId, line.quantity])), [lines]);
+  const [pendingRemoveGiftSetId, setPendingRemoveGiftSetId] = useState<string | null>(null);
 
   // The Basket has one persistent React portal container. Only its DOM outlet
   // changes between Dock and Detail; the Basket component instance does not.
@@ -176,15 +177,15 @@ function DisplayHamperExperienceView({
       <header className="display-hamper__top" data-display-reveal="header">
         <button type="button" className="display-hamper__back" onClick={requestBack}><ArrowLeft size={16} /> Về Hamper Kit</button>
         <div className="display-hamper__identity"><span>SELF-SELECTED HAMPER</span><strong>Hamper tự chọn</strong></div>
-        <span className="display-hamper__session-state"><i /> {context?.giftSets.some((giftSet) => giftSet.lines.length > 0) ? 'WORKING · CHƯA COMMIT' : 'WORKSPACE · EMPTY'}</span>
+        <button type="button" className="display-hamper__session-state" onClick={() => void openSessionSwitcher()} aria-haspopup="dialog" aria-expanded={sessionSwitcherOpen}><i /> <span>{context ? 'PHIÊN ĐANG MỞ' : 'CHƯA MỞ PHIÊN'}</span><small>{savedSessions.length + (interruptedWorking ? 1 : 0)} phiên đã giữ</small><ChevronRight size={14} /></button>
       </header>
 
       <section className="display-hamper__intro" data-display-reveal="title">
         <div><span className="display-hamper__eyebrow">TẾT COLLECTION / PRODUCT COMPOSITION</span><h1>Chọn sản phẩm</h1></div>
-        <button type="button" className="display-hamper__seal" data-display-reveal="ornament" onClick={() => void openSessionSwitcher()} aria-label="Mở các phiên làm việc" aria-haspopup="dialog" aria-expanded={sessionSwitcherOpen}>
+        <div className="display-hamper__seal" data-display-reveal="ornament" aria-hidden="true">
           <span>GIFT</span><strong>贈</strong><small>WITH CARE</small>
           {savedSessions.length + (interruptedWorking ? 1 : 0) > 0 && <sup>{savedSessions.length + (interruptedWorking ? 1 : 0)}</sup>}
-        </button>
+        </div>
       </section>
 
       {!workingStateReady && <div className="display-hamper__state" role="status"><strong>Đang kiểm tra phiên làm việc</strong><span>Danh mục và trạng thái cục bộ được đọc trong nền.</span></div>}
@@ -196,18 +197,59 @@ function DisplayHamperExperienceView({
       {scannerNotice && <p className="display-hamper__notice" role="status">{scannerNotice}</p>}
       {workingStateError && <p className="display-hamper__notice is-error" role="alert">{workingStateError}</p>}
 
-      <section className="display-hamper__gift-sets" aria-label="Các cấu hình Gift Set">
-        <div className="display-hamper__gift-sets-heading"><strong>Cấu hình Gift Set</strong><button type="button" className="display-hamper__secondary" onClick={onCreateGiftSet}>+ Thêm cấu hình</button></div>
-        {context ? <>
-          <div className="display-hamper__gift-sets-list">
-            {context.giftSets.map((giftSet) => <div className={'display-hamper__gift-set-chip' + (giftSet.id === context.activeGiftSetId ? ' is-active' : '')} key={giftSet.id}>
-              <button type="button" onClick={() => onSelectGiftSet(giftSet.id)} aria-pressed={giftSet.id === context.activeGiftSetId}><strong>{giftSet.name}</strong><small>{giftSet.lines.length} sản phẩm</small></button>
-              <label><span>SL Hamper</span><input type="number" min={1} step={1} value={giftSet.physicalQuantity} onChange={(event) => onGiftSetQuantityChange(giftSet.id, Math.max(1, Math.floor(Number(event.currentTarget.value) || 1)))} aria-label={'Số lượng vật lý ' + giftSet.name} /></label>
-              {context.giftSets.length > 1 && <button type="button" className="display-hamper__secondary" onClick={() => onRemoveGiftSet(giftSet.id)} aria-label={'Xóa ' + giftSet.name}>Xóa</button>}
-            </div>)}
+      <section className="display-hamper__composition" aria-label="Gift Set trong phiên" data-display-reveal="composition">
+        <header className="display-hamper__composition-heading">
+          <div>
+            <span>SESSION COMPOSITION</span>
+            <h2>Gift Set trong phiên</h2>
+            <p>Mỗi Gift Set là một bộ Hamper riêng. Chọn bộ đang thao tác để thêm sản phẩm vào đúng nội dung.</p>
           </div>
-          {activeGiftSet && <small className="display-hamper__gift-set-active">Đang thao tác: {activeGiftSet.name}. Sản phẩm mới sẽ được thêm vào cấu hình này.</small>}
-        </> : <p className="display-hamper__gift-set-empty">Tạo cấu hình Gift Set đầu tiên để bắt đầu lựa chọn sản phẩm.</p>}
+          <button type="button" className="display-hamper__composition-add" onClick={onCreateGiftSet}>
+            <Plus size={16} /> Thêm Gift Set
+          </button>
+        </header>
+
+        {context && context.giftSets.length > 0 ? (
+          <div className="display-hamper__composition-grid">
+            {context.giftSets.map((giftSet, index) => {
+              const selected = giftSet.id === context.activeGiftSetId;
+              return (
+                <article className={'display-hamper__gift-card' + (selected ? ' is-active' : '')} key={giftSet.id}>
+                  <button type="button" className="display-hamper__gift-card-select" onClick={() => onSelectGiftSet(giftSet.id)} aria-pressed={selected}>
+                    <span className="display-hamper__gift-card-mark"><span>GIFT SET</span><strong>{String(index + 1).padStart(2, '0')}</strong></span>
+                    <span className="display-hamper__gift-card-copy">
+                      <strong>{giftSet.name}</strong>
+                      <small>{giftSet.lines.length} dòng sản phẩm · {giftSet.lines.reduce((sum, line) => sum + line.quantity, 0)} đơn vị / Hamper</small>
+                    </span>
+                    <span className="display-hamper__gift-card-state">{selected ? 'ĐANG CHỌN' : 'CHỌN'}</span>
+                  </button>
+                  <div className="display-hamper__gift-card-footer">
+                    <span>Số Hamper</span>
+                    <div className="display-hamper__quantity-stepper" aria-label={'Số lượng Hamper của ' + giftSet.name}>
+                      <button type="button" disabled={giftSet.physicalQuantity <= 1} onClick={() => onGiftSetQuantityChange(giftSet.id, giftSet.physicalQuantity - 1)} aria-label={'Giảm số lượng ' + giftSet.name}><Minus size={13} /></button>
+                      <strong>{giftSet.physicalQuantity}</strong>
+                      <button type="button" onClick={() => onGiftSetQuantityChange(giftSet.id, giftSet.physicalQuantity + 1)} aria-label={'Tăng số lượng ' + giftSet.name}><Plus size={13} /></button>
+                    </div>
+                    {context.giftSets.length > 1 && <button type="button" className="display-hamper__gift-card-remove" onClick={() => setPendingRemoveGiftSetId(giftSet.id)} aria-label={'Xóa ' + giftSet.name}><Trash2 size={14} /></button>}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="display-hamper__composition-empty">
+            <span className="display-hamper__composition-empty-mark">贈</span>
+            <div><strong>Phiên này chưa có Gift Set</strong><p>Thêm Gift Set đầu tiên, sau đó chọn sản phẩm để bắt đầu tạo nội dung Hamper.</p></div>
+            <button type="button" className="display-hamper__composition-add" onClick={onCreateGiftSet}><Plus size={16} /> Tạo Gift Set đầu tiên</button>
+          </div>
+        )}
+
+        {pendingRemoveGiftSetId && context && (
+          <div className="display-hamper__gift-remove-confirm" role="alertdialog" aria-labelledby="display-gift-remove-title" aria-describedby="display-gift-remove-description">
+            <div><span>XÁC NHẬN THAO TÁC</span><strong id="display-gift-remove-title">Xóa Gift Set này?</strong><p id="display-gift-remove-description">Toàn bộ dòng sản phẩm thuộc Gift Set sẽ bị xóa khỏi phiên hiện tại. Các Gift Set còn lại không bị ảnh hưởng.</p></div>
+            <div><button type="button" className="display-hamper__secondary" onClick={() => setPendingRemoveGiftSetId(null)}>Giữ lại</button><button type="button" className="display-hamper__gift-remove-confirm-action" onClick={() => { onRemoveGiftSet(pendingRemoveGiftSetId); setPendingRemoveGiftSetId(null); }}>Xóa Gift Set</button></div>
+          </div>
+        )}
       </section>
 
       <div className={'display-hamper__body' + (lines.length > 0 ? ' has-basket' : '')}>
@@ -242,7 +284,7 @@ function DisplayHamperExperienceView({
             <section className="display-hamper__session-group">
               <div className="display-hamper__session-group-heading"><strong>Phiên gián đoạn</strong><small>Chưa được xác nhận giữ lại trước khi rời lần trước</small></div>
               <button type="button" className="display-hamper__session-row is-interrupted" onClick={() => resumeSavedSession(interruptedWorking)}>
-                <span><b>{describeSession(interruptedWorking)}</b><small>{interruptedWorking.lines.length} mặt hàng · {interruptedWorking.lines.reduce((sum, line) => sum + line.quantity, 0)} đơn vị · cập nhật {describeUpdatedAt(interruptedWorking.updatedAt)}</small></span>
+                <span><b>{describeSession(interruptedWorking)}</b><small>{interruptedWorking.context?.giftSets.length ?? 1} Gift Set · {interruptedWorking.context ? interruptedWorking.context.giftSets.reduce((sum, giftSet) => sum + giftSet.lines.length, 0) : interruptedWorking.lines.length} dòng sản phẩm · cập nhật {describeUpdatedAt(interruptedWorking.updatedAt)}</small></span>
                 <strong>Tiếp tục phiên này</strong>
               </button>
               <button type="button" className="display-hamper__session-discard" onClick={() => void discardInterruptedWorking()}>Bỏ phần thao tác gián đoạn</button>
@@ -257,11 +299,10 @@ function DisplayHamperExperienceView({
             ) : (
               <div className="display-hamper__session-list">
                 {savedSessions.map((session) => {
-                  const summary = calculateDisplayComposition(session.lines);
                   return (
                     <div className="display-hamper__session-row-wrap" key={session.sessionId}>
                       <button type="button" className="display-hamper__session-row" disabled={Boolean(interruptedWorking)} onClick={() => resumeSavedSession(session)}>
-                        <span><b>{describeSession(session)}</b><small>{session.lines.length} mặt hàng · {summary.itemCount} đơn vị · {summary.total === null ? 'Chưa đủ dữ liệu giá' : money(summary.total)}<br />Giữ lúc {describeUpdatedAt(session.retainedAt)}</small></span>
+                        <span><b>{describeSession(session)}</b><small>{session.context?.giftSets.length ?? 1} Gift Set · {session.context ? session.context.giftSets.reduce((sum, giftSet) => sum + giftSet.lines.length, 0) : session.lines.length} dòng sản phẩm<br />Giữ lúc {describeUpdatedAt(session.retainedAt)}</small></span>
                         <strong>Mở phiên</strong>
                       </button>
                       <button type="button" className="display-hamper__session-delete" onClick={() => void deleteSavedSession(session.sessionId)} aria-label={'Xóa ' + describeSession(session)}><Trash2 size={15} /></button>
