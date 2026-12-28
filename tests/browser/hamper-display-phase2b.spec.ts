@@ -51,6 +51,9 @@ async function seedHamperFixture(page: import('@playwright/test').Page, productC
     const product = catalog.products.find((row: { goldcode: string }) => row.goldcode === '00012345');
     if (!product) throw new Error('Seeded Hamper fixture product is missing.');
 
+    // Each Playwright case owns a clean local session namespace. Clear stale
+    // active writer leases from the preceding case before seeding this fixture.
+    await display.clearDisplayWorkingState(userId);
     const now = '2026-12-19T08:05:00.000Z';
     const sessionId = 'hmp-phase2b-interrupted-session';
     await display.saveDisplayActiveWorkingState({
