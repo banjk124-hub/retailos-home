@@ -175,7 +175,7 @@ function DisplayHamperExperienceView({
       <header className="display-hamper__top" data-display-reveal="header">
         <button type="button" className="display-hamper__back" onClick={requestBack}><ArrowLeft size={16} /> Về Hamper Kit</button>
         <div className="display-hamper__identity"><span>SELF-SELECTED HAMPER</span><strong>Hamper tự chọn</strong></div>
-        <span className="display-hamper__session-state"><i /> {lines.length > 0 ? 'WORKING · CHƯA COMMIT' : 'WORKSPACE · EMPTY'}</span>
+        <span className="display-hamper__session-state"><i /> {context?.giftSets.some((giftSet) => giftSet.lines.length > 0) ? 'WORKING · CHƯA COMMIT' : 'WORKSPACE · EMPTY'}</span>
       </header>
 
       <section className="display-hamper__intro" data-display-reveal="title">
@@ -195,16 +195,18 @@ function DisplayHamperExperienceView({
       {scannerNotice && <p className="display-hamper__notice" role="status">{scannerNotice}</p>}
       {workingStateError && <p className="display-hamper__notice is-error" role="alert">{workingStateError}</p>}
 
-      {context && <section className="display-hamper__gift-sets" aria-label="Các cấu hình Gift Set">
+      <section className="display-hamper__gift-sets" aria-label="Các cấu hình Gift Set">
         <div className="display-hamper__gift-sets-heading"><strong>Cấu hình Gift Set</strong><button type="button" className="display-hamper__secondary" onClick={onCreateGiftSet}>+ Thêm cấu hình</button></div>
-        <div className="display-hamper__gift-sets-list">
-          {context.giftSets.map((giftSet) => <div className={'display-hamper__gift-set-chip' + (giftSet.id === context.activeGiftSetId ? ' is-active' : '')} key={giftSet.id}>
-            <button type="button" onClick={() => onSelectGiftSet(giftSet.id)} aria-pressed={giftSet.id === context.activeGiftSetId}><strong>{giftSet.name}</strong><small>{giftSet.lines.length} sản phẩm</small></button>
-            <label><span>SL Hamper</span><input type="number" min={1} step={1} value={giftSet.physicalQuantity} onChange={(event) => onGiftSetQuantityChange(giftSet.id, Math.max(1, Math.floor(Number(event.currentTarget.value) || 1)))} aria-label={'Số lượng vật lý ' + giftSet.name} /></label>
-          </div>)}
-        </div>
-        {activeGiftSet && <small className="display-hamper__gift-set-active">Đang thao tác: {activeGiftSet.name}. Sản phẩm mới sẽ được thêm vào cấu hình này.</small>}
-      </section>}
+        {context ? <>
+          <div className="display-hamper__gift-sets-list">
+            {context.giftSets.map((giftSet) => <div className={'display-hamper__gift-set-chip' + (giftSet.id === context.activeGiftSetId ? ' is-active' : '')} key={giftSet.id}>
+              <button type="button" onClick={() => onSelectGiftSet(giftSet.id)} aria-pressed={giftSet.id === context.activeGiftSetId}><strong>{giftSet.name}</strong><small>{giftSet.lines.length} sản phẩm</small></button>
+              <label><span>SL Hamper</span><input type="number" min={1} step={1} value={giftSet.physicalQuantity} onChange={(event) => onGiftSetQuantityChange(giftSet.id, Math.max(1, Math.floor(Number(event.currentTarget.value) || 1)))} aria-label={'Số lượng vật lý ' + giftSet.name} /></label>
+            </div>)}
+          </div>
+          {activeGiftSet && <small className="display-hamper__gift-set-active">Đang thao tác: {activeGiftSet.name}. Sản phẩm mới sẽ được thêm vào cấu hình này.</small>}
+        </> : <p className="display-hamper__gift-set-empty">Tạo cấu hình Gift Set đầu tiên để bắt đầu lựa chọn sản phẩm.</p>}
+      </section>
 
       <div className={'display-hamper__body' + (lines.length > 0 ? ' has-basket' : '')}>
         <section className="display-hamper__catalog">
