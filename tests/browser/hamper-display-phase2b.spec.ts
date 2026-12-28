@@ -2925,7 +2925,7 @@ test('Hamper Gift Sets stay in one Session and scope Basket to the selected Gift
   const second = cards.nth(1);
   await expect(first).toContainText('Hamper 1');
   await expect(second).toContainText('Hamper 2');
-  await second.getByRole('button', { name: 'Chọn' }).click();
+  await second.locator('.display-hamper__gift-card-select').click();
   await expect(second.locator('.display-hamper__gift-card-select')).toHaveAttribute('aria-pressed', 'true');
   await expect(first.locator('.display-hamper__gift-card-select')).toHaveAttribute('aria-pressed', 'false');
   await second.getByRole('button', { name: 'Tăng số lượng Hamper 2' }).click();
@@ -2939,9 +2939,9 @@ test('Hamper Gift Sets stay in one Session and scope Basket to the selected Gift
   await secondAdd.click();
   const basket = page.locator('.display-hamper-basket');
   await expect(basket).toContainText('HMP PHASE 2B SECOND PRODUCT');
-  await expect(basket).not.toContainText('HMP PHASE 2B PRODUCT</strong>');
+  await expect(basket).not.toContainText('HMP PHASE 2B PRODUCT');
 
-  await first.getByRole('button', { name: 'Chọn' }).click();
+  await first.locator('.display-hamper__gift-card-select').click();
   await search.fill('HMP PHASE 2B PRODUCT');
   const firstResult = page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]');
   const firstAdd = firstResult.getByRole('button', { name: 'Thêm HMP PHASE 2B PRODUCT vào giỏ' });
