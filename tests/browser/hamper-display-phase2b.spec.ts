@@ -2896,3 +2896,77 @@ test('Hamper Desktop Search controls honor Reduced Motion during pointer press',
 test('Hamper Mobile Search controls honor Reduced Motion during touch-sized pointer press', async ({ page }) => {
   await verifySearchReducedMotion(page, 'mobile', 390, 844);
 });
+
+
+test('Hamper Gift Sets stay in one Session and scope Basket to the selected Gift Set', async ({ page }) => {
+  test.setTimeout(90_000);
+  await emulatePlatform(page, 'desktop', 1440, 900);
+  await seedAuthenticatedSession(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.home-main')).toBeVisible();
+  const fixture = await seedHamperFixture(page);
+  await page.locator('.seasonal-launcher--tet').click();
+  await expect(page.locator('.seasonal-page--tet')).toBeVisible();
+  await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
+  await page.locator('.hamper-capability--display').click();
+  await expect(page.locator('.display-hamper')).toBeVisible();
+
+  const composition = page.locator('.display-hamper__composition');
+  await expect(composition.getByRole('heading', { name: 'Gift Set trong phiên' })).toBeVisible();
+  await composition.getByRole('button', { name: 'Tạo Gift Set đầu tiên' }).click();
+  const cards = composition.locator('.display-hamper__gift-card');
+  await expect(cards).toHaveCount(1);
+  await expect(cards.nth(0).locator('.display-hamper__gift-card-select')).toHaveAttribute('aria-pressed', 'true');
+  await composition.getByRole('button', { name: 'Thêm Gift Set' }).click();
+  await expect(cards).toHaveCount(2);
+
+  const first = cards.nth(0);
+  const second = cards.nth(1);
+  await expect(first).toContainText('Hamper 1');
+  await expect(second).toContainText('Hamper 2');
+  await second.getByRole('button', { name: 'Chọn' }).click();
+  await expect(second.locator('.display-hamper__gift-card-select')).toHaveAttribute('aria-pressed', 'true');
+  await expect(first.locator('.display-hamper__gift-card-select')).toHaveAttribute('aria-pressed', 'false');
+  await second.getByRole('button', { name: 'Tăng số lượng Hamper 2' }).click();
+  await expect(second.locator('.display-hamper__quantity-stepper strong')).toHaveText('2');
+
+  const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
+  await search.fill('HMP PHASE 2B SECOND PRODUCT');
+  const secondResult = page.locator('.display-hamper__result[data-display-result-id="gold:00012346"]');
+  const secondAdd = secondResult.getByRole('button', { name: 'Thêm HMP PHASE 2B SECOND PRODUCT vào giỏ' });
+  await expect(secondAdd).toBeEnabled();
+  await secondAdd.click();
+  const basket = page.locator('.display-hamper-basket');
+  await expect(basket).toContainText('HMP PHASE 2B SECOND PRODUCT');
+  await expect(basket).not.toContainText('HMP PHASE 2B PRODUCT</strong>');
+
+  await first.getByRole('button', { name: 'Chọn' }).click();
+  await search.fill('HMP PHASE 2B PRODUCT');
+  const firstResult = page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]');
+  const firstAdd = firstResult.getByRole('button', { name: 'Thêm HMP PHASE 2B PRODUCT vào giỏ' });
+  await expect(firstAdd).toBeEnabled();
+  await firstAdd.click();
+  await expect(basket).toContainText('HMP PHASE 2B PRODUCT');
+  await expect(basket).not.toContainText('HMP PHASE 2B SECOND PRODUCT');
+
+  await second.getByRole('button', { name: 'Xóa Hamper 2' }).click();
+  const removeConfirmation = composition.getByRole('alertdialog');
+  await expect(removeConfirmation).toContainText('Xóa Gift Set này?');
+  await expect(removeConfirmation).toContainText('Các Gift Set còn lại không bị ảnh hưởng');
+  await removeConfirmation.getByRole('button', { name: 'Giữ lại' }).click();
+  await expect(cards).toHaveCount(2);
+  await second.getByRole('button', { name: 'Xóa Hamper 2' }).click();
+  await composition.getByRole('alertdialog').getByRole('button', { name: 'Xóa Gift Set' }).click();
+  await expect(cards).toHaveCount(1);
+  await expect(first).toContainText('HMP PHASE 2B PRODUCT');
+  await expect(page.getByRole('button', { name: 'Mở các phiên làm việc' })).toBeVisible();
+
+  // Both Gift Sets belonged to one local session; removing one must not remove
+  // the remaining Gift Set's product line or silently create a second session.
+  await expect.poll(async () => page.evaluate(async (userId) => {
+    const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    const state = await display.readDisplayActiveWorkingState(userId);
+    return state?.context?.giftSets.length ?? 0;
+  }, fixture.userId)).toBe(1);
+});
