@@ -131,7 +131,11 @@ assert.match(displaySearchPresentation, /export function DisplaySearchMobileResu
 assert.match(displaySearchPresentation, /onClick=\{\(\) => onOpen\(product\)\}/);
 assert.match(displaySearchPresentation, /event\.stopPropagation\(\)/);
 assert.doesNotMatch(displaySearchPresentation, /display-search-result__detail|display-search-result__stepper/);
-assert.match(displaySearchPresentation, /!canAdd \|\| adding \|\| inBasket/);
+assert.match(displaySearchPresentation, /const \[accepted, setAccepted\] = useState\(false\)/);
+assert.match(displaySearchPresentation, /const isAdded = inBasket \|\| accepted/);
+assert.match(displaySearchPresentation, /disabled=\{!canAdd \|\| adding \|\| isAdded\}/);
+assert.match(displaySearchPresentation, /\.then\(\(wasAccepted\) => setAccepted\(wasAccepted\)\)/);
+assert.match(displaySearchPresentation, /aria-label=\{isAdded \?/);
 assert.match(displaySearchPresentation, /Hết hàng/);
 assert.doesNotMatch(displayView, /describeStock\(product\.stock\)/);
 assert.match(displaySearchPresentation, /data-display-stock-value/);
