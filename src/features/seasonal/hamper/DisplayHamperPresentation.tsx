@@ -11,7 +11,6 @@ import './display-hamper-detail-platform.css';
 import { DisplaySearchDesktopResult, DisplaySearchMobileResult } from './DisplayHamperSearchPresentation';
 import { DisplayHamperSessionPresentation } from './DisplayHamperSessionPresentation';
 import { DisplayHamperDecisionPresentation } from './DisplayHamperDecisionPresentation';
-import { calculateDisplayComposition } from './displayWorkingState';
 import type { ContextReviewProjection } from './contextReviewModel';
 import type { DisplayContextWorkingState, DisplayGiftSetWorkingState } from './contextWorkingModel';
 import type { ContextStockReview } from './contextStockReviewModel';
@@ -116,7 +115,7 @@ function describeUpdatedAt(value: string): string {
 
 function DisplayHamperExperienceView({
   platform,
-  workingStateReady, savingWorkingState, lines, context, activeGiftSet, onCreateGiftSet, onSelectGiftSet, onRemoveGiftSet, onGiftSetQuantityChange, itemCount, total, requestBack,
+  workingStateReady, savingWorkingState, lines, context, onCreateGiftSet, onSelectGiftSet, onRemoveGiftSet, onGiftSetQuantityChange, itemCount, total, requestBack,
   sessionSwitcherOpen, openSessionSwitcher, savedSessions, interruptedWorking,
   query, setQuery, scannerAvailable, openScanner, scannerNotice, workingStateError,
   catalogMeta, catalogState, catalogError, loadCatalog, results, resultsRef, searchInputRef,
@@ -184,7 +183,6 @@ function DisplayHamperExperienceView({
         <div><span className="display-hamper__eyebrow">TẾT COLLECTION / PRODUCT COMPOSITION</span><h1>Chọn sản phẩm</h1></div>
         <div className="display-hamper__seal" data-display-reveal="ornament" aria-hidden="true">
           <span>GIFT</span><strong>贈</strong><small>WITH CARE</small>
-          {savedSessions.length + (interruptedWorking ? 1 : 0) > 0 && <sup>{savedSessions.length + (interruptedWorking ? 1 : 0)}</sup>}
         </div>
       </section>
 
