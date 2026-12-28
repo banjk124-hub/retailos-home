@@ -1339,7 +1339,7 @@
 .display-hamper__gift-card-select{display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:11px;min-height:82px;padding:12px 13px;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
 .display-hamper__gift-card-mark{display:grid;width:46px;height:46px;place-content:center;gap:2px;border:1px solid rgba(158,104,70,.32);border-radius:50%;background:radial-gradient(circle,#fffaf2 35%,#f1e3d2 100%);color:#9a6549;text-align:center;transform:rotate(-7deg)}
 .display-hamper__gift-card-mark span{font-size:6px;font-weight:850;letter-spacing:.1em}
-.display-hamper__gift-card-mark strong{font:600 17px/1 Georgia,serif}
+.display-hamper__gift-card-mark strong{font:600 17px/1 var(--font-family-display,Inter,sans-serif)}
 .display-hamper__gift-card-copy{display:grid;min-width:0;gap:5px}
 .display-hamper__gift-card-copy strong{overflow:hidden;color:#5e3438;font-size:12px;font-weight:800;text-overflow:ellipsis;white-space:nowrap}
 .display-hamper__gift-card-copy small{color:#8b786b;font-size:9px;line-height:1.35}
@@ -1353,7 +1353,7 @@
 .display-hamper__quantity-stepper strong{min-width:18px;color:#5b3438;font-size:12px;text-align:center;font-variant-numeric:tabular-nums}
 .display-hamper__gift-card-remove{display:grid;width:29px;height:29px;place-items:center;border:1px solid #ead8ca;border-radius:8px;background:#fff8f4;color:#99534b;cursor:pointer}
 .display-hamper__composition-empty{display:flex;align-items:center;gap:14px;padding:17px;border:1px dashed rgba(142,103,77,.3);border-radius:14px;background:rgba(255,255,255,.4)}
-.display-hamper__composition-empty-mark{display:grid;width:48px;height:48px;flex:0 0 48px;place-items:center;border:1px solid rgba(158,104,70,.3);border-radius:50%;color:#a16e4e;font:26px/1 Georgia,serif}
+.display-hamper__composition-empty-mark{display:grid;width:48px;height:48px;flex:0 0 48px;place-items:center;border:1px solid rgba(158,104,70,.3);border-radius:50%;color:#a16e4e;font:26px/1 var(--font-family-display,Inter,sans-serif)}
 .display-hamper__composition-empty>div{flex:1}
 .display-hamper__composition-empty strong{color:#633940;font-size:11px}
 .display-hamper__composition-empty p{margin:4px 0 0;color:#8b786b;font-size:9px;line-height:1.45}

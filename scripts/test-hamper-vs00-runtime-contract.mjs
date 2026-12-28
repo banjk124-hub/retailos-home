@@ -372,3 +372,13 @@ assert.equal(unresolvedSpecial.effectiveUnitPrice, null);
 assert.ok(unresolvedSpecial.promotionNote);
 
 console.log('HMP-VS-00 landing contracts and VS-01 Display activation, price presentation, stock state, dock/detail interaction, motion and Working Session contracts passed.');
+
+
+// Session-owned Gift Set composition: reject the former detached configuration form.
+assert.match(displayPresentation, /Gift Set trong phiên/);
+assert.match(displayPresentation, /display-hamper__composition-grid/);
+assert.match(displayPresentation, /display-hamper__gift-card-select/);
+assert.match(displayPresentation, /display-hamper__quantity-stepper/);
+assert.match(displayPresentation, /display-hamper__gift-remove-confirm/);
+assert.doesNotMatch(displayPresentation, /Cấu hình Gift Set|Thêm cấu hình/);
+assert.match(sessionsCss, /display-hamper__session-switcher--mobile/);
