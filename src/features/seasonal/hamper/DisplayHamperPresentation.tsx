@@ -176,14 +176,14 @@ function DisplayHamperExperienceView({
       <header className="display-hamper__top" data-display-reveal="header">
         <button type="button" className="display-hamper__back" onClick={requestBack}><ArrowLeft size={16} /> Về Hamper Kit</button>
         <div className="display-hamper__identity"><span>SELF-SELECTED HAMPER</span><strong>Hamper tự chọn</strong></div>
-        <button type="button" className="display-hamper__session-state" onClick={() => void openSessionSwitcher()} aria-haspopup="dialog" aria-expanded={sessionSwitcherOpen}><i /> <span>{context ? 'PHIÊN ĐANG MỞ' : 'CHƯA MỞ PHIÊN'}</span><small>{savedSessions.length + (interruptedWorking ? 1 : 0)} phiên đã giữ</small><ChevronRight size={14} /></button>
+        <span className="display-hamper__session-state"><i /> <span>{context ? 'PHIÊN ĐANG MỞ' : 'CHƯA MỞ PHIÊN'}</span><small>{savedSessions.length + (interruptedWorking ? 1 : 0)} phiên đã giữ</small></span>
       </header>
 
       <section className="display-hamper__intro" data-display-reveal="title">
         <div><span className="display-hamper__eyebrow">TẾT COLLECTION / PRODUCT COMPOSITION</span><h1>Chọn sản phẩm</h1></div>
-        <div className="display-hamper__seal" data-display-reveal="ornament" aria-hidden="true">
-          <span>GIFT</span><strong>贈</strong><small>WITH CARE</small>
-        </div>
+        <button type="button" className="display-hamper__seal" data-display-reveal="ornament" onClick={() => void openSessionSwitcher()} aria-label="Mở các phiên làm việc" aria-haspopup="dialog" aria-expanded={sessionSwitcherOpen}>
+          <span>GIFT</span><strong>贈</strong><small>WITH CARE</small><i>{savedSessions.length + (interruptedWorking ? 1 : 0)}</i>
+        </button>
       </section>
 
       {!workingStateReady && <div className="display-hamper__state" role="status"><strong>Đang kiểm tra phiên làm việc</strong><span>Danh mục và trạng thái cục bộ được đọc trong nền.</span></div>}
