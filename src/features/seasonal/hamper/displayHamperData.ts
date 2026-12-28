@@ -8,14 +8,14 @@ import {
 import { supabaseClient } from '../../auth/services/supabaseClient';
 import { DISPLAY_PRICE_PARSER_VERSION, parseDisplayPrice, type DisplayPrice } from './displayPriceParser';
 import { searchDisplayProducts } from './displayProductSearch';
-import type { DisplayContextWorkingState } from './contextWorkingModel';
+import { createDisplayContextFromLines, type DisplayContextWorkingState } from './contextWorkingModel';
 export { DISPLAY_PRICE_PARSER_VERSION, normalizeDisplaySearch, parseDisplayPrice } from './displayPriceParser';
 export { searchDisplayProducts } from './displayProductSearch';
 export type { DisplayPrice } from './displayPriceParser';
 
 export const DISPLAY_CATALOG_UPDATED_EVENT = 'retailos:hamper-display-catalog-updated';
 const DATABASE_NAME = 'retailos-hamper-display-cache';
-const DATABASE_VERSION = 2;
+const DATABASE_VERSION = 3;
 const META_STORE = 'meta';
 const PRODUCT_STORE = 'products';
 const LEGACY_WORKING_STORE = 'working';
@@ -147,6 +147,22 @@ function workingStateSignature(state: DisplayWorkingState): string {
   });
 }
 
+function isValidDisplayContext(value: unknown): value is DisplayContextWorkingState {
+  if (!value || typeof value !== 'object') return false;
+  const context = value as DisplayContextWorkingState;
+  if (typeof context.id !== 'string' || !context.id.trim() || !Array.isArray(context.giftSets)) return false;
+  const ids = new Set<string>();
+  for (const giftSet of context.giftSets) {
+    if (!giftSet || typeof giftSet.id !== 'string' || !giftSet.id.trim() || ids.has(giftSet.id)
+      || typeof giftSet.name !== 'string' || !giftSet.name.trim()
+      || !Number.isSafeInteger(giftSet.physicalQuantity) || giftSet.physicalQuantity <= 0
+      || !Array.isArray(giftSet.lines)) return false;
+    ids.add(giftSet.id);
+  }
+  return context.giftSets.length > 0
+    && (context.activeGiftSetId === null || ids.has(context.activeGiftSetId));
+}
+
 function isWorkingStateRecord(value: unknown): value is DisplayWorkingState {
   if (!value || typeof value !== 'object') return false;
   const state = value as DisplayWorkingState;
@@ -154,8 +170,8 @@ function isWorkingStateRecord(value: unknown): value is DisplayWorkingState {
     && typeof state.sessionId === 'string' && state.sessionId.length > 0
     && typeof state.createdAt === 'string' && typeof state.updatedAt === 'string'
     && typeof state.sourceReleaseId === 'string' && typeof state.sourceSnapshotDate === 'string'
-    && Array.isArray(state.lines);
-}
+    && Array.isArray(state.lines)
+    && (state.context === undefined || isValidDisplayContext(state.context));
 
 function openDatabase(): Promise<IDBDatabase> {
   if (typeof indexedDB === 'undefined') return Promise.reject(new Error('Thiết bị không hỗ trợ IndexedDB cho Display Hamper.'));
@@ -202,6 +218,11 @@ function openDatabase(): Promise<IDBDatabase> {
             }
             const migrated: DisplayWorkingSession = {
               ...legacy,
+              context: legacy.context ?? createDisplayContextFromLines(
+                'context:' + legacy.sessionId,
+                'gift-set:' + legacy.sessionId,
+                legacy.lines,
+              ),
               retainedAt: legacy.retainedAt ?? legacy.updatedAt,
             };
             const putRequest = sessionsStore.put(migrated);
@@ -223,6 +244,43 @@ function openDatabase(): Promise<IDBDatabase> {
           });
         };
         legacyRequest.onerror = () => transaction.abort();
+      }
+
+      // v3 promotes every v2 flat active/retained session to a Context-owned
+      // envelope. The old flat lines remain as a compatibility projection;
+      // source records are never deleted during this migration.
+      if (event.oldVersion < 3) {
+        const migrateStore = (store: IDBObjectStore, keyFor: (state: DisplayWorkingState) => IDBValidKey) => {
+          const allRequest = store.getAll();
+          allRequest.onsuccess = () => {
+            const records = Array.isArray(allRequest.result) ? allRequest.result as DisplayWorkingState[] : [];
+            for (const state of records) {
+              if (!isWorkingStateRecord(state)) { transaction.abort(); return; }
+              if (state.context) continue;
+              const migrated: DisplayWorkingState = {
+                ...state,
+                context: createDisplayContextFromLines(
+                  'context:' + state.sessionId,
+                  'gift-set:' + state.sessionId,
+                  state.lines,
+                ),
+              };
+              const putRequest = store.put(migrated);
+              putRequest.onerror = () => transaction.abort();
+              putRequest.onsuccess = () => {
+                const verifyRequest = store.get(keyFor(migrated));
+                verifyRequest.onerror = () => transaction.abort();
+                verifyRequest.onsuccess = () => {
+                  const verified = verifyRequest.result as DisplayWorkingState | undefined;
+                  if (!verified || workingStateSignature(verified) !== workingStateSignature(migrated)) transaction.abort();
+                };
+              };
+            }
+          };
+          allRequest.onerror = () => transaction.abort();
+        };
+        migrateStore(transaction.objectStore(ACTIVE_WORKING_STORE), (state) => state.userId);
+        migrateStore(transaction.objectStore(WORKING_SESSIONS_STORE), (state) => [state.userId, state.sessionId]);
       }
     };
     request.onsuccess = () => resolve(request.result);
