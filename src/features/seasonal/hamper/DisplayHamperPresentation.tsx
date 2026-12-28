@@ -182,7 +182,7 @@ function DisplayHamperExperienceView({
       <section className="display-hamper__intro" data-display-reveal="title">
         <div><span className="display-hamper__eyebrow">TẾT COLLECTION / PRODUCT COMPOSITION</span><h1>Chọn sản phẩm</h1></div>
         <button type="button" className="display-hamper__seal" data-display-reveal="ornament" onClick={() => void openSessionSwitcher()} aria-label="Mở các phiên làm việc" aria-haspopup="dialog" aria-expanded={sessionSwitcherOpen}>
-          <span>GIFT</span><strong>贈</strong><small>WITH CARE</small><i>{savedSessions.length + (interruptedWorking ? 1 : 0)}</i>
+          <span>GIFT</span><strong>贈</strong><small>WITH CARE</small>{savedSessions.length + (interruptedWorking ? 1 : 0) > 0 && <sup>{savedSessions.length + (interruptedWorking ? 1 : 0)}</sup>}
         </button>
       </section>
 

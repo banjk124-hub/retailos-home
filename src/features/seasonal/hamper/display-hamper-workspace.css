@@ -1321,8 +1321,7 @@
 
 
 /* Session composition — Gift Sets are business entities inside the open session. */
-.display-hamper__session-state{display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 12px;border:1px solid rgba(117,66,54,.2);border-radius:12px;background:rgba(255,250,244,.88);color:#74373a;font:inherit;font-size:9px;font-weight:800;letter-spacing:.08em;cursor:pointer;white-space:nowrap;transition:background 180ms ease,border-color 180ms ease,transform 160ms ease}
-.display-hamper__session-state:hover{border-color:rgba(130,70,57,.42);background:#fffdf9}
+.display-hamper__session-state{display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 12px;border:1px solid rgba(117,66,54,.2);border-radius:12px;background:rgba(255,250,244,.88);color:#74373a;font:inherit;font-size:9px;font-weight:800;letter-spacing:.08em;white-space:nowrap}
 .display-hamper__session-state i{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#77936e;box-shadow:0 0 0 3px rgba(119,147,110,.12)}
 .display-hamper__session-state small{color:#9a8171;font-size:8px;font-weight:650;letter-spacing:0}
 .display-hamper__composition{display:grid;gap:13px;margin-top:18px;padding:18px 20px 20px;border:1px solid rgba(132,89,66,.15);border-radius:19px;background:linear-gradient(125deg,rgba(255,252,247,.88),rgba(248,239,226,.82));box-shadow:0 10px 28px rgba(83,45,33,.045)}
