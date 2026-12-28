@@ -8,6 +8,7 @@ import {
 import { supabaseClient } from '../../auth/services/supabaseClient';
 import { DISPLAY_PRICE_PARSER_VERSION, parseDisplayPrice, type DisplayPrice } from './displayPriceParser';
 import { searchDisplayProducts } from './displayProductSearch';
+import type { DisplayContextWorkingState } from './contextWorkingModel';
 export { DISPLAY_PRICE_PARSER_VERSION, normalizeDisplaySearch, parseDisplayPrice } from './displayPriceParser';
 export { searchDisplayProducts } from './displayProductSearch';
 export type { DisplayPrice } from './displayPriceParser';
@@ -93,6 +94,8 @@ export type DisplayWorkingState = {
   sourceReleaseId: string;
   sourceSnapshotDate: string;
   lines: DisplayWorkingLine[];
+  /** Context-owned Gift Sets; absent only on legacy v2 records before migration. */
+  context?: DisplayContextWorkingState;
   retainedAt?: string;
 };
 
@@ -139,6 +142,7 @@ function workingStateSignature(state: DisplayWorkingState): string {
     sourceReleaseId: state.sourceReleaseId,
     sourceSnapshotDate: state.sourceSnapshotDate,
     lines: state.lines,
+    context: state.context ?? null,
     retainedAt: state.retainedAt ?? null,
   });
 }

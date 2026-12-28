@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type SetStateAction } from 'react';
 import {
   clearDisplayActiveWorkingState,
   deleteDisplayWorkingSession,
@@ -27,9 +27,10 @@ import { CAMERA_SCANNER_PLATFORM_AVAILABILITY, isScannerSupportedDevice } from '
 import { useRetailPlatform } from '../../../shared/platform/platformContext';
 import { DisplayHamperBasket } from './DisplayHamperBasket';
 import { DisplayHamperPresentationRoot } from './DisplayHamperPresentation';
-import { reconcileWorkingLine } from './displayWorkingState';
+import { reconcileWorkingLine, calculateDisplayComposition } from './displayWorkingState';
 import { adaptDisplayWorkingLines } from './compositionModel';
-import { buildSingleGiftSetWorkingDraftReview } from './contextReviewModel';
+import { reviewDisplayContextWorkingState, createDisplayContextFromLines, flattenDisplayContextLines, addDisplayGiftSet, selectDisplayGiftSet, updateDisplayGiftSet } from './contextWorkingModel';
+import type { DisplayContextWorkingState } from './contextWorkingModel';
 import { assessContextStock, type ContextStockSnapshot } from './contextStockReviewModel';
 import { useBodyScrollLock } from '../../../shared/hooks/useBodyScrollLock';
 import { useMotionState } from '../../../shared/motion';
@@ -63,7 +64,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const [detail, setDetail] = useState<DisplayProduct | null>(null);
   const [detailQuantity, setDetailQuantity] = useState(1);
   const [addAccepted, setAddAccepted] = useState(false);
-  const [lines, setLines] = useState<DisplayWorkingLine[]>([]);
+  const [workingContext, setWorkingContext] = useState<DisplayContextWorkingState | null>(null);
   const [basketExpanded, setBasketExpanded] = useState(false);
   const [scopeId, setScopeId] = useState<string | null>(null);
   const [savedSessions, setSavedSessions] = useState<DisplayWorkingSession[]>([]);
@@ -87,6 +88,19 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const sessionIdRef = useRef<string | null>(null);
   const createdAtRef = useRef<string | null>(null);
   const restoreBasketExpandedRef = useRef(false);
+  const lines = useMemo(() => workingContext?.giftSets.find((giftSet) => giftSet.id === workingContext.activeGiftSetId)?.lines ?? [], [workingContext]);
+  const allLines = useMemo(() => workingContext ? flattenDisplayContextLines(workingContext) : [], [workingContext]);
+  const activeGiftSet = useMemo(() => workingContext?.giftSets.find((giftSet) => giftSet.id === workingContext.activeGiftSetId) ?? null, [workingContext]);
+  const setLines = useCallback((action: SetStateAction<DisplayWorkingLine[]>) => {
+    setWorkingContext((current) => {
+      const base = current ?? createDisplayContextFromLines(sessionIdRef.current ?? createId(), createId(), []);
+      const targetId = base.activeGiftSetId;
+      const target = base.giftSets.find((giftSet) => giftSet.id === targetId);
+      if (!target) return base;
+      const nextLines = typeof action === 'function' ? action(target.lines) : action;
+      return { ...base, giftSets: base.giftSets.map((giftSet) => giftSet.id === targetId ? { ...giftSet, lines: nextLines } : giftSet) };
+    });
+  }, []);
   const detailBackdropRef = useRef<HTMLDivElement | null>(null);
   const detailDialogRef = useRef<HTMLElement | null>(null);
   const sessionSwitcherRef = useRef<HTMLElement | null>(null);
@@ -106,6 +120,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const detailMotionRef = useRef<{ rowId: string; fingerprint: string; price: string; stock: string; note: string } | null>(null);
   const guardStateRef = useRef({
     lines: [] as DisplayWorkingLine[],
+    context: null as DisplayContextWorkingState | null,
     scopeId: null as string | null,
     sessionId: null as string | null,
     createdAt: null as string | null,
@@ -199,8 +214,8 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   }, [lines]);
 
   useEffect(() => {
-    if (!products.length || !lines.length) return;
-    setLines((current) => current.map((line) => reconcileWorkingLine(line, productById.get(line.rowId))));
+    if (!products.length || !workingContext) return;
+    setWorkingContext((current) => current ? ({ ...current, giftSets: current.giftSets.map((giftSet) => ({ ...giftSet, lines: giftSet.lines.map((line) => reconcileWorkingLine(line, productById.get(line.rowId))) })) }) : current);
   }, [productById, products.length]);
 
   useEffect(() => {
@@ -299,10 +314,8 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     }
     detailMotionRef.current = current;
   }, [detail, prefersReducedMotion]);
-  const reviewProjection = useMemo(
-    () => buildSingleGiftSetWorkingDraftReview(adaptDisplayWorkingLines(lines, productById)),
-    [lines, productById],
-  );
+  const reviewProjection = useMemo(() => reviewDisplayContextWorkingState(workingContext ?? createDisplayContextFromLines('empty-context', 'empty-gift-set', [])), [workingContext]);
+  const activeComposition = useMemo(() => calculateDisplayComposition(adaptDisplayWorkingLines(lines, productById)), [lines, productById]);
   // Evaluate only against the ready feature-owned projection of one Seasonal release.
   // Selection-time stock is provenance and is deliberately never consulted here.
   const stockSnapshot = useMemo<ContextStockSnapshot | null>(() => {
@@ -603,7 +616,8 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   }, [activeModal]);
 
   guardStateRef.current = {
-    lines,
+    lines: allLines,
+    context: workingContext,
     scopeId,
     sessionId: sessionIdRef.current,
     createdAt: createdAtRef.current,
@@ -634,10 +648,11 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
         updatedAt: new Date().toISOString(),
         sourceReleaseId: state.catalogMeta.releaseId,
         sourceSnapshotDate: state.catalogMeta.snapshotDate,
-        lines: state.lines,
+        lines: state.context ? flattenDisplayContextLines(state.context) : state.lines,
+        context: state.context ?? undefined,
       };
       await saveDisplayActiveWorkingState(checkpoint);
-      persistedFingerprintRef.current = JSON.stringify({ sessionId: state.sessionId, lines: state.lines });
+      persistedFingerprintRef.current = JSON.stringify({ sessionId: state.sessionId, context: state.context });
       guardStateRef.current.persistedFingerprint = persistedFingerprintRef.current;
       guardStateRef.current.workingStateError = '';
       setWorkingStateError('');
@@ -656,14 +671,14 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
 
   useEffect(() => {
     if (!workingStateReady || !scopeId || !catalogMeta || !sessionIdRef.current
-      || lines.length === 0 || !persistWorkingRef.current) return;
+      || allLines.length === 0 || !persistWorkingRef.current) return;
     const sessionId = sessionIdRef.current;
     const timeout = window.setTimeout(() => {
       if (!persistWorkingRef.current || sessionId !== sessionIdRef.current) return;
       void persistCurrentWorkingState();
     }, 180);
     return () => window.clearTimeout(timeout);
-  }, [scopeId, catalogMeta, lines, workingStateReady, persistCurrentWorkingState]);
+  }, [scopeId, catalogMeta, allLines, workingStateReady, persistCurrentWorkingState]);
 
   const retainActiveWorkingSession = useCallback(async (): Promise<boolean> => {
     const state = guardStateRef.current;
@@ -681,7 +696,8 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
         updatedAt: new Date().toISOString(),
         sourceReleaseId: state.catalogMeta.releaseId,
         sourceSnapshotDate: state.catalogMeta.snapshotDate,
-        lines: state.lines,
+        lines: state.context ? flattenDisplayContextLines(state.context) : state.lines,
+        context: state.context ?? undefined,
       };
       const saved = await saveDisplayWorkingSession(snapshot);
       const verified = await readDisplayWorkingSession(snapshot.userId, snapshot.sessionId);
@@ -695,7 +711,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       sessionIdRef.current = null;
       createdAtRef.current = null;
       persistedFingerprintRef.current = null;
-      setLines([]);
+      setWorkingContext(null);
       setBasketExpanded(false);
       setInterruptedWorking(null);
       setWorkingStateError('');
@@ -719,7 +735,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       sessionIdRef.current = null;
       createdAtRef.current = null;
       persistedFingerprintRef.current = null;
-      setLines([]);
+      setWorkingContext(null);
       setBasketExpanded(false);
       setWorkingStateError('');
       setInterruptedWorking((current) => current?.sessionId === state.sessionId ? null : current);
@@ -759,7 +775,9 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     persistedFingerprintRef.current = null;
     persistWorkingRef.current = true;
     setWorkingStateError('');
-    setLines(session.lines.map((line) => reconcileWorkingLine(line, productById.get(line.rowId))));
+    setWorkingContext(session.context
+      ? { ...session.context, giftSets: session.context.giftSets.map((giftSet) => ({ ...giftSet, lines: giftSet.lines.map((line) => reconcileWorkingLine(line, productById.get(line.rowId))) })) }
+      : createDisplayContextFromLines(session.sessionId, createId(), session.lines.map((line) => reconcileWorkingLine(line, productById.get(line.rowId)))));
     setBasketExpanded(false);
     setInterruptedWorking((current) => current?.sessionId === session.sessionId ? null : current);
     void closeSessionSwitcher();
@@ -856,7 +874,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   }, [lines, scannerOpen, detail, reviewOpen, exitPrompt, sessionSwitcherOpen, workingStateReady, workingStateError, savingWorkingState]);
 
   useEffect(() => {
-    if (lines.length !== 0 || !scopeId || !sessionIdRef.current || !workingStateReady) return;
+    if (allLines.length !== 0 || !scopeId || !sessionIdRef.current || !workingStateReady) return;
     const emptySessionId = sessionIdRef.current;
     persistWorkingRef.current = false;
     sessionIdRef.current = null;
@@ -868,9 +886,31 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     }).catch((error) => {
       setWorkingStateError(error instanceof Error ? error.message : 'Không thể dọn phiên rỗng khỏi thiết bị.');
     });
-  }, [lines.length, scopeId, workingStateReady]);
+  }, [allLines.length, scopeId, workingStateReady]);
 
   const openProductDetailFromResult = (product: DisplayProduct) => openProductDetail(product);
+
+  const createGiftSet = () => {
+    let current = workingContext;
+    if (!current) {
+      const sessionId = createId();
+      sessionIdRef.current = sessionId;
+      createdAtRef.current = new Date().toISOString();
+      current = createDisplayContextFromLines(sessionId, createId(), []);
+    }
+    const result = addDisplayGiftSet(current, { id: createId(), name: 'Hamper ' + (current.giftSets.length + 1), physicalQuantity: 1, budgetOverridePerHamper: null, lines: [] });
+    if (result.ok) setWorkingContext(result.context);
+  }; 
+  const chooseGiftSet = (giftSetId: string) => {
+    if (!workingContext) return;
+    const result = selectDisplayGiftSet(workingContext, giftSetId);
+    if (result.ok) { setWorkingContext(result.context); setBasketExpanded(false); }
+  };
+  const changeGiftSetQuantity = (giftSetId: string, quantity: number) => {
+    if (!workingContext) return;
+    const result = updateDisplayGiftSet(workingContext, giftSetId, { physicalQuantity: quantity });
+    if (result.ok) setWorkingContext(result.context);
+  };
 
   // The Workspace is the sole owner of product acceptance into Working State.
   // Search and Detail supply an identity + quantity; neither surface owns line data.
@@ -1032,8 +1072,13 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     <DisplayHamperBasket
       platform={platform}
       lines={lines}
-      itemCount={itemCount}
-      total={total}
+      context={workingContext}
+      activeGiftSet={activeGiftSet}
+      onCreateGiftSet={createGiftSet}
+      onSelectGiftSet={chooseGiftSet}
+      onGiftSetQuantityChange={changeGiftSetQuantity}
+      itemCount={activeComposition.itemCount}
+      total={activeComposition.total}
       unresolvedCount={unresolvedCount}
       issueCount={issueCount}
       expanded={basketExpanded}

@@ -136,3 +136,26 @@ export function toHamperWorkingContextDraft(context: DisplayContextWorkingState)
 export function reviewDisplayContextWorkingState(context: DisplayContextWorkingState): ContextReviewProjection {
   return buildHamperWorkingContextReview(toHamperWorkingContextDraft(context));
 }
+
+/** Replace one Gift Set's complete working line collection immutably. */
+export function replaceDisplayGiftSetLines(context: DisplayContextWorkingState, giftSetId: string, lines: readonly DisplayWorkingLine[]): ContextWorkingCommandResult {
+  const index = context.giftSets.findIndex((giftSet) => giftSet.id === giftSetId);
+  if (index < 0) return { ok: false, reason: 'GIFT_SET_NOT_FOUND' };
+  const seen = new Set<string>();
+  for (const line of lines) {
+    if (!line.rowId.trim()) return { ok: false, reason: 'LINE_ID_INVALID' };
+    if (seen.has(line.rowId)) return { ok: false, reason: 'LINE_DUPLICATE' };
+    seen.add(line.rowId);
+  }
+  return { ok: true, context: { ...context, giftSets: context.giftSets.map((giftSet, i) => i === index ? { ...giftSet, lines: [...lines] } : giftSet) } };
+}
+
+/** Deterministic adapter for legacy flat sessions and interrupted checkpoints. */
+export function createDisplayContextFromLines(contextId: string, giftSetId: string, lines: readonly DisplayWorkingLine[], name = 'Hamper 1'): DisplayContextWorkingState {
+  return { ...createDisplayContextWorkingState(contextId, giftSetId, name), giftSets: [{ id: giftSetId, name, physicalQuantity: 1, budgetOverridePerHamper: null, lines: [...lines] }] };
+}
+
+/** Flattened compatibility projection; Context/Gift Set remains the source of truth. */
+export function flattenDisplayContextLines(context: DisplayContextWorkingState): DisplayWorkingLine[] {
+  return context.giftSets.flatMap((giftSet) => giftSet.lines.map((line) => ({ ...line })));
+}
