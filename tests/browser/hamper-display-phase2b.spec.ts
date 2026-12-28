@@ -2527,8 +2527,8 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
   // Chromium may coalesce a large wheel delta while the scroll container is
   // settling after the first input. Keep using real wheel input until the last
   // line is fully reachable; never set scrollTop directly in this interaction test.
-  for (let attempt = 0; attempt < 8 && !(await lastLineFullyVisible()); attempt += 1) {
-    await page.mouse.wheel(0, 640);
+  for (let attempt = 0; attempt < 24 && !(await lastLineFullyVisible()); attempt += 1) {
+    await page.mouse.wheel(0, 1200);
     await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
   }
   await expect.poll(lastLineFullyVisible).toBe(true);
