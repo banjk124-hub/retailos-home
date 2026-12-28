@@ -2517,13 +2517,21 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
   // every line-level management control remain usable at the bottom of the list.
   await page.mouse.wheel(0, 1800);
   const basketLines = basket.locator('.display-hamper-basket__lines');
-  await expect.poll(() => basketLines.evaluate((element) => {
+  const lastLineFullyVisible = () => basketLines.evaluate((element) => {
     const last = element.lastElementChild as HTMLElement | null;
     if (!last) return false;
     const viewport = element.getBoundingClientRect();
     const line = last.getBoundingClientRect();
     return line.bottom <= viewport.bottom + 1 && line.top >= viewport.top - 1;
-  })).toBe(true);
+  });
+  // Chromium may coalesce a large wheel delta while the scroll container is
+  // settling after the first input. Keep using real wheel input until the last
+  // line is fully reachable; never set scrollTop directly in this interaction test.
+  for (let attempt = 0; attempt < 8 && !(await lastLineFullyVisible()); attempt += 1) {
+    await page.mouse.wheel(0, 640);
+    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+  }
+  await expect.poll(lastLineFullyVisible).toBe(true);
   const lastLine = basket.locator('.display-hamper-basket__line').last();
   await expect(lastLine).toContainText('HMP PHASE 2B PRODUCT');
   const increaseLast = lastLine.getByRole('button', { name: /Tăng số lượng/ });
@@ -2862,6 +2870,10 @@ async function verifySearchReducedMotion(
   const result = page.locator('.display-hamper__result[data-display-result-id="gold:00012346"]');
   await expect(result).toBeVisible();
   const add = result.getByRole('button', { name: 'Thêm HMP PHASE 2B SECOND PRODUCT vào giỏ' });
+  // Workspace readiness depends on the device-local scope and IndexedDB session
+  // index. Wait for the real Quick Add control to become actionable before
+  // synthesizing a pointer press, rather than pressing a disabled button.
+  await expect(add).toBeEnabled();
   const addBox = await add.boundingBox();
   expect(addBox, 'Quick Add control has a measurable hit target').not.toBeNull();
   await page.mouse.move(addBox!.x + addBox!.width / 2, addBox!.y + addBox!.height / 2);
