@@ -28,7 +28,7 @@ import { useRetailPlatform } from '../../../shared/platform/platformContext';
 import { DisplayHamperBasket } from './DisplayHamperBasket';
 import { DisplayHamperPresentationRoot } from './DisplayHamperPresentation';
 import { reconcileWorkingLine, calculateDisplayComposition } from './displayWorkingState';
-import { reviewDisplayContextWorkingState, createDisplayContextFromLines, flattenDisplayContextLines, addDisplayGiftSet, selectDisplayGiftSet, updateDisplayGiftSet } from './contextWorkingModel';
+import { reviewDisplayContextWorkingState, createDisplayContextFromLines, flattenDisplayContextLines, addDisplayGiftSet, selectDisplayGiftSet, updateDisplayGiftSet, removeDisplayGiftSet } from './contextWorkingModel';
 import type { DisplayContextWorkingState } from './contextWorkingModel';
 import { assessContextStock, type ContextStockSnapshot } from './contextStockReviewModel';
 import { useBodyScrollLock } from '../../../shared/hooks/useBodyScrollLock';
@@ -911,6 +911,13 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     const result = addDisplayGiftSet(current, { id: createId(), name: 'Hamper ' + (current.giftSets.length + 1), physicalQuantity: 1, budgetOverridePerHamper: null, lines: [] });
     if (result.ok) setWorkingContext(result.context);
   }; 
+  const removeGiftSet = (giftSetId: string) => {
+    if (!workingContext || workingContext.giftSets.length <= 1) return;
+    const target = workingContext.giftSets.find((giftSet) => giftSet.id === giftSetId);
+    if (!target || !window.confirm('Xóa cấu hình ' + target.name + ' cùng toàn bộ sản phẩm trong cấu hình này?')) return;
+    const result = removeDisplayGiftSet(workingContext, giftSetId);
+    if (result.ok) { setWorkingContext(result.context); setBasketExpanded(false); }
+  };
   const chooseGiftSet = (giftSetId: string) => {
     if (!workingContext) return;
     const result = selectDisplayGiftSet(workingContext, giftSetId);
@@ -1107,6 +1114,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       activeGiftSet={activeGiftSet}
       onCreateGiftSet={createGiftSet}
       onSelectGiftSet={chooseGiftSet}
+      onRemoveGiftSet={removeGiftSet}
       onGiftSetQuantityChange={changeGiftSetQuantity}
       itemCount={itemCount}
       total={total}

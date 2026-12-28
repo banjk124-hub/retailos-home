@@ -36,6 +36,7 @@ export interface DisplayHamperPresentationProps {
   activeGiftSet: DisplayGiftSetWorkingState | null;
   onCreateGiftSet: () => void;
   onSelectGiftSet: (giftSetId: string) => void;
+  onRemoveGiftSet: (giftSetId: string) => void;
   onGiftSetQuantityChange: (giftSetId: string, quantity: number) => void;
   itemCount: number;
   total: number | null;
@@ -115,7 +116,7 @@ function describeUpdatedAt(value: string): string {
 
 function DisplayHamperExperienceView({
   platform,
-  workingStateReady, savingWorkingState, lines, context, activeGiftSet, onCreateGiftSet, onSelectGiftSet, onGiftSetQuantityChange, itemCount, total, requestBack,
+  workingStateReady, savingWorkingState, lines, context, activeGiftSet, onCreateGiftSet, onSelectGiftSet, onRemoveGiftSet, onGiftSetQuantityChange, itemCount, total, requestBack,
   sessionSwitcherOpen, openSessionSwitcher, savedSessions, interruptedWorking,
   query, setQuery, scannerAvailable, openScanner, scannerNotice, workingStateError,
   catalogMeta, catalogState, catalogError, loadCatalog, results, resultsRef, searchInputRef,
@@ -202,6 +203,7 @@ function DisplayHamperExperienceView({
             {context.giftSets.map((giftSet) => <div className={'display-hamper__gift-set-chip' + (giftSet.id === context.activeGiftSetId ? ' is-active' : '')} key={giftSet.id}>
               <button type="button" onClick={() => onSelectGiftSet(giftSet.id)} aria-pressed={giftSet.id === context.activeGiftSetId}><strong>{giftSet.name}</strong><small>{giftSet.lines.length} sản phẩm</small></button>
               <label><span>SL Hamper</span><input type="number" min={1} step={1} value={giftSet.physicalQuantity} onChange={(event) => onGiftSetQuantityChange(giftSet.id, Math.max(1, Math.floor(Number(event.currentTarget.value) || 1)))} aria-label={'Số lượng vật lý ' + giftSet.name} /></label>
+              {context.giftSets.length > 1 && <button type="button" className="display-hamper__secondary" onClick={() => onRemoveGiftSet(giftSet.id)} aria-label={'Xóa ' + giftSet.name}>Xóa</button>}
             </div>)}
           </div>
           {activeGiftSet && <small className="display-hamper__gift-set-active">Đang thao tác: {activeGiftSet.name}. Sản phẩm mới sẽ được thêm vào cấu hình này.</small>}
