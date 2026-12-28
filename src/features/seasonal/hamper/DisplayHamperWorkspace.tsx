@@ -372,34 +372,47 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
         modalReturnFocusRef.current.delete('detail');
         modalReturnFocusRowIdRef.current.delete('detail');
       };
-      // Wait for the exit portal's removal and the browser's focus bookkeeping.
-      // A single frame can run before the portal's passive cleanup on Desktop,
-      // leaving focus on body even though the Search result is already visible.
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          if (activeModalRef.current !== null) return;
-          const latestResult = rowId
-            ? Array.from(document.querySelectorAll<HTMLElement>('[data-display-result-id]'))
-              .find((row) => row.dataset.displayResultId === rowId)
-            : null;
-          // Mobile is touch-first: return keyboard focus to Search. Desktop returns
-          // to the exact result card, with Search as the stable fallback.
-          const candidates = platform === 'mobile'
-            ? [searchInputRef.current]
-            : [latestResult, returnFocus?.isConnected ? returnFocus : null, searchInputRef.current];
-          const target = candidates.find((candidate): candidate is HTMLElement => Boolean(
-            candidate?.isConnected
-            && !candidate.closest('[inert], [hidden], [aria-hidden="true"]')
-            && !(candidate instanceof HTMLButtonElement && candidate.disabled)
-            && candidate.tabIndex >= 0
-          ));
-          target?.focus({ preventScroll: true });
-          if (target && document.activeElement !== target && platform === 'desktop') {
-            searchInputRef.current?.focus({ preventScroll: true });
-          }
+      // Restore focus only after the exiting portal is gone. Desktop can briefly
+      // lose focus again while React finishes the exit commit, so verify the
+      // active element across a small bounded frame window instead of assuming
+      // that the first successful focus call will remain active.
+      let focusAttempts = 0;
+      const restoreFocus = () => {
+        if (activeModalRef.current !== null) {
           clearReturnFocus();
-        });
-      });
+          return;
+        }
+        const latestResult = rowId
+          ? Array.from(document.querySelectorAll<HTMLElement>('[data-display-result-id]'))
+            .find((row) => row.dataset.displayResultId === rowId)
+          : null;
+        const candidates = platform === 'mobile'
+          ? [searchInputRef.current]
+          : [latestResult, returnFocus?.isConnected ? returnFocus : null, searchInputRef.current];
+        const target = candidates.find((candidate): candidate is HTMLElement => Boolean(
+          candidate?.isConnected
+          && !candidate.closest('[inert], [hidden], [aria-hidden="true"]')
+          && !(candidate instanceof HTMLButtonElement && candidate.disabled)
+          && candidate.tabIndex >= 0
+        ));
+        if (target && document.activeElement !== target) {
+          target.focus({ preventScroll: true });
+        }
+        focusAttempts += 1;
+        if (target && document.activeElement === target) {
+          clearReturnFocus();
+          return;
+        }
+        if (focusAttempts < 8) {
+          requestAnimationFrame(restoreFocus);
+          return;
+        }
+        // Search is the final safe fallback when the Desktop result cannot
+        // accept focus after the bounded restoration window.
+        if (platform === 'desktop') searchInputRef.current?.focus({ preventScroll: true });
+        clearReturnFocus();
+      };
+      requestAnimationFrame(() => requestAnimationFrame(restoreFocus));
     }
     previousActiveModalRef.current = activeModal;
   }, [activeModal, platform]);
