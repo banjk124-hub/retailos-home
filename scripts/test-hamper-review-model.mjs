@@ -171,7 +171,8 @@ assert.match(presentation, /onAcknowledgeStockException/);
 assert.match(workspace, /assessContextStock/);
 
 assert.match(presentation, /onBackdropDismiss=\{\(\) => void closeReview\(\)\}/);
-assert.match(workspace, /buildSingleGiftSetWorkingDraftReview\(adaptDisplayWorkingLines\(lines, productById\)\)/);
+assert.match(workspace, /reviewDisplayContextWorkingState\(workingContext/);
+assert.match(workspace, /flattenDisplayContextLines\(workingContext\)/);
 assert.match(workspace, /reviewProjection=\{reviewProjection\}/);
 assert.doesNotMatch(presentation.slice(presentation.indexOf('{reviewOpen &&'), presentation.indexOf('{exitPrompt &&')), /fetch\(|supabase|GenUI\./i);
 assert.match(presentation, /disabled>Commit chưa khả dụng/);

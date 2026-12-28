@@ -50,6 +50,17 @@ assert.equal(model.removeDisplayGiftSet(model.createDisplayContextWorkingState('
 
 const selected = model.selectDisplayGiftSet(context, 'set-1');
 assert.equal(selected.context.activeGiftSetId, 'set-1');
+const normalized = model.createDisplayContextFromLines('legacy-context', 'legacy-gift-set', [line('legacy-product')]);
+assert.equal(normalized.id, 'legacy-context');
+assert.equal(normalized.activeGiftSetId, 'legacy-gift-set');
+assert.deepEqual(model.flattenDisplayContextLines(normalized).map((entry) => entry.rowId), ['legacy-product']);
+
+const replaced = model.replaceDisplayGiftSetLines(normalized, 'legacy-gift-set', [line('replacement')]);
+assert.equal(replaced.ok, true);
+assert.deepEqual(replaced.context.giftSets[0].lines.map((entry) => entry.rowId), ['replacement']);
+assert.equal(model.replaceDisplayGiftSetLines(normalized, 'missing', []).reason, 'GIFT_SET_NOT_FOUND');
+assert.equal(model.replaceDisplayGiftSetLines(normalized, 'legacy-gift-set', [line('same'), line('same')]).reason, 'LINE_DUPLICATE');
+
 const reviewDraft = model.toHamperWorkingContextDraft(context);
 assert.equal(reviewDraft.giftSets.length, 2);
 assert.equal(reviewDraft.giftSets[0].lines[0].quantity, 2);

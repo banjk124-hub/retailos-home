@@ -13,6 +13,7 @@ import { DisplayHamperSessionPresentation } from './DisplayHamperSessionPresenta
 import { DisplayHamperDecisionPresentation } from './DisplayHamperDecisionPresentation';
 import { calculateDisplayComposition } from './displayWorkingState';
 import type { ContextReviewProjection } from './contextReviewModel';
+import type { DisplayContextWorkingState, DisplayGiftSetWorkingState } from './contextWorkingModel';
 import type { ContextStockReview } from './contextStockReviewModel';
 import type {
   DisplayProduct,
@@ -31,6 +32,12 @@ export interface DisplayHamperPresentationProps {
   workingStateReady: boolean;
   savingWorkingState: boolean;
   lines: DisplayWorkingLine[];
+  context: DisplayContextWorkingState | null;
+  activeGiftSet: DisplayGiftSetWorkingState | null;
+  onCreateGiftSet: () => void;
+  onSelectGiftSet: (giftSetId: string) => void;
+  onRemoveGiftSet: (giftSetId: string) => void;
+  onGiftSetQuantityChange: (giftSetId: string, quantity: number) => void;
   itemCount: number;
   total: number | null;
   requestBack: () => void;
@@ -109,7 +116,7 @@ function describeUpdatedAt(value: string): string {
 
 function DisplayHamperExperienceView({
   platform,
-  workingStateReady, savingWorkingState, lines, itemCount, total, requestBack,
+  workingStateReady, savingWorkingState, lines, context, activeGiftSet, onCreateGiftSet, onSelectGiftSet, onRemoveGiftSet, onGiftSetQuantityChange, itemCount, total, requestBack,
   sessionSwitcherOpen, openSessionSwitcher, savedSessions, interruptedWorking,
   query, setQuery, scannerAvailable, openScanner, scannerNotice, workingStateError,
   catalogMeta, catalogState, catalogError, loadCatalog, results, resultsRef, searchInputRef,
@@ -169,7 +176,7 @@ function DisplayHamperExperienceView({
       <header className="display-hamper__top" data-display-reveal="header">
         <button type="button" className="display-hamper__back" onClick={requestBack}><ArrowLeft size={16} /> Về Hamper Kit</button>
         <div className="display-hamper__identity"><span>SELF-SELECTED HAMPER</span><strong>Hamper tự chọn</strong></div>
-        <span className="display-hamper__session-state"><i /> {lines.length > 0 ? 'WORKING · CHƯA COMMIT' : 'WORKSPACE · EMPTY'}</span>
+        <span className="display-hamper__session-state"><i /> {context?.giftSets.some((giftSet) => giftSet.lines.length > 0) ? 'WORKING · CHƯA COMMIT' : 'WORKSPACE · EMPTY'}</span>
       </header>
 
       <section className="display-hamper__intro" data-display-reveal="title">
@@ -188,6 +195,20 @@ function DisplayHamperExperienceView({
 
       {scannerNotice && <p className="display-hamper__notice" role="status">{scannerNotice}</p>}
       {workingStateError && <p className="display-hamper__notice is-error" role="alert">{workingStateError}</p>}
+
+      <section className="display-hamper__gift-sets" aria-label="Các cấu hình Gift Set">
+        <div className="display-hamper__gift-sets-heading"><strong>Cấu hình Gift Set</strong><button type="button" className="display-hamper__secondary" onClick={onCreateGiftSet}>+ Thêm cấu hình</button></div>
+        {context ? <>
+          <div className="display-hamper__gift-sets-list">
+            {context.giftSets.map((giftSet) => <div className={'display-hamper__gift-set-chip' + (giftSet.id === context.activeGiftSetId ? ' is-active' : '')} key={giftSet.id}>
+              <button type="button" onClick={() => onSelectGiftSet(giftSet.id)} aria-pressed={giftSet.id === context.activeGiftSetId}><strong>{giftSet.name}</strong><small>{giftSet.lines.length} sản phẩm</small></button>
+              <label><span>SL Hamper</span><input type="number" min={1} step={1} value={giftSet.physicalQuantity} onChange={(event) => onGiftSetQuantityChange(giftSet.id, Math.max(1, Math.floor(Number(event.currentTarget.value) || 1)))} aria-label={'Số lượng vật lý ' + giftSet.name} /></label>
+              {context.giftSets.length > 1 && <button type="button" className="display-hamper__secondary" onClick={() => onRemoveGiftSet(giftSet.id)} aria-label={'Xóa ' + giftSet.name}>Xóa</button>}
+            </div>)}
+          </div>
+          {activeGiftSet && <small className="display-hamper__gift-set-active">Đang thao tác: {activeGiftSet.name}. Sản phẩm mới sẽ được thêm vào cấu hình này.</small>}
+        </> : <p className="display-hamper__gift-set-empty">Tạo cấu hình Gift Set đầu tiên để bắt đầu lựa chọn sản phẩm.</p>}
+      </section>
 
       <div className={'display-hamper__body' + (lines.length > 0 ? ' has-basket' : '')}>
         <section className="display-hamper__catalog">
@@ -270,7 +291,7 @@ function DisplayHamperExperienceView({
 
       {reviewOpen && <DisplayHamperDecisionPresentation platform={platform} kind="review" dialogRef={reviewDialogRef} labelledBy="display-review-title" onBackdropDismiss={() => void closeReview()}>
           <button type="button" className="display-hamper__sheet-close" onClick={() => void closeReview()} aria-label="Đóng rà soát"><X size={18} /></button>
-          <span>WORKING SESSION · REVIEW</span><h2 id="display-review-title">Rà soát Giỏ Hamper</h2>
+          <span>CONTEXT · REVIEW</span><h2 id="display-review-title">Rà soát Giỏ Hamper</h2>
           <p>{reviewProjection.summary.giftSetCount} cấu hình · {reviewProjection.summary.physicalHamperCount} Hamper · {reviewProjection.summary.itemCount} đơn vị · {reviewProjection.summary.total === null ? 'Tổng chưa thể xác định' : money(reviewProjection.summary.total)}.</p>
           {reviewProjection.summary.requestedHamperQuantity !== null && reviewProjection.summary.quantityVariance !== null && <p>
             Yêu cầu {reviewProjection.summary.requestedHamperQuantity} Hamper · Đang cấu hình {reviewProjection.summary.physicalHamperCount} · {reviewProjection.summary.quantityVariance < 0 ? 'Thiếu ' + Math.abs(reviewProjection.summary.quantityVariance) : reviewProjection.summary.quantityVariance > 0 ? 'Vượt ' + reviewProjection.summary.quantityVariance : 'Đúng số lượng yêu cầu'}.
