@@ -172,6 +172,7 @@ function isWorkingStateRecord(value: unknown): value is DisplayWorkingState {
     && typeof state.sourceReleaseId === 'string' && typeof state.sourceSnapshotDate === 'string'
     && Array.isArray(state.lines)
     && (state.context === undefined || isValidDisplayContext(state.context));
+}
 
 function openDatabase(): Promise<IDBDatabase> {
   if (typeof indexedDB === 'undefined') return Promise.reject(new Error('Thiết bị không hỗ trợ IndexedDB cho Display Hamper.'));
