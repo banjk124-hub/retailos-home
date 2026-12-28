@@ -2527,8 +2527,11 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
   // Chromium may coalesce a large wheel delta while the scroll container is
   // settling after the first input. Keep using real wheel input until the last
   // line is fully reachable; never set scrollTop directly in this interaction test.
-  for (let attempt = 0; attempt < 24 && !(await lastLineFullyVisible()); attempt += 1) {
-    await page.mouse.wheel(0, 1200);
+  for (let attempt = 0; attempt < 12 && !(await lastLineFullyVisible()); attempt += 1) {
+    const hitArea = await basketLines.boundingBox();
+    if (!hitArea) throw new Error('Desktop Basket line viewport disappeared during scroll.');
+    await page.mouse.move(hitArea.x + hitArea.width / 2, hitArea.y + hitArea.height / 2);
+    await page.mouse.wheel(0, 900);
     await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
   }
   await expect.poll(lastLineFullyVisible).toBe(true);
@@ -2880,12 +2883,17 @@ async function verifySearchReducedMotion(
   await page.mouse.down();
   expect(await add.evaluate((element) => getComputedStyle(element).transform), 'Reduced Motion removes pressed scale on Quick Add').toBe('none');
   await page.mouse.up();
-  await expect(result.getByRole('button', { name: 'HMP PHASE 2B SECOND PRODUCT đã có trong giỏ' })).toBeDisabled();
-  await expect(page.locator('.display-hamper-basket')).toContainText('1 mặt hàng · 1 đơn vị');
+  const basket = page.locator('.display-hamper-basket');
+  // Assert the accepted business mutation and durable device checkpoint;
+  // button copy is presentation, not the source of truth for Quick Add.
+  await expect(basket).toContainText('HMP PHASE 2B SECOND PRODUCT');
+  await expect(basket).toContainText('1 mặt hàng · 1 đơn vị');
+  await expect(result.locator('button.display-search-result__add')).toBeDisabled();
   await expect.poll(async () => page.evaluate(async (userId) => {
     const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
     const state = await display.readDisplayActiveWorkingState(userId);
-    return state?.lines.find((line: { rowId: string }) => line.rowId === 'gold:00012346')?.quantity ?? 0;
+    const active = state?.context?.giftSets.find((giftSet: { id: string }) => giftSet.id === state.context.activeGiftSetId);
+    return active?.lines.find((line: { rowId: string }) => line.rowId === 'gold:00012346')?.quantity ?? 0;
   }, fixture.userId)).toBe(1);
 }
 
