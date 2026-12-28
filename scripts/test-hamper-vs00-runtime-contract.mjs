@@ -381,4 +381,4 @@ assert.match(displayPresentation, /display-hamper__gift-card-select/);
 assert.match(displayPresentation, /display-hamper__quantity-stepper/);
 assert.match(displayPresentation, /display-hamper__gift-remove-confirm/);
 assert.doesNotMatch(displayPresentation, /Cấu hình Gift Set|Thêm cấu hình/);
-assert.match(sessionsCss, /display-hamper__session-switcher--mobile/);
+assert.match(displaySessionsCss, /display-hamper__session-switcher--mobile/);

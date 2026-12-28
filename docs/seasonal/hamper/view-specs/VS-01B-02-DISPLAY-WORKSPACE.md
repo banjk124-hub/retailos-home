@@ -738,7 +738,7 @@ Normal entry into Hamper tự chọn starts a new Working Session. Retained unfi
 On resume, reconcile against the latest Seasonal source projection without silently replacing or discarding employee selections. A missing, changed or ambiguous source must return as a visible resolution state. A Working Session remains local unfinished work and must never appear as a committed Picked Hamper.
 
 
-## 18.5 — 2026-12-28 owner-directed ED correction: Gift Sets live inside the Working Session
+## 18.6 — 2026-12-28 owner-directed ED correction: Gift Sets live inside the Working Session
 
 The prior runtime treatment that labelled the Gift Set area “Cấu hình Gift Set” and presented raw number inputs as a detached configuration form is rejected.
 
