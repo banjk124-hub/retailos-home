@@ -372,28 +372,33 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
         modalReturnFocusRef.current.delete('detail');
         modalReturnFocusRowIdRef.current.delete('detail');
       };
-      // Defer restoration by one frame. The Detail portal and its inert/aria-hidden
-      // exit state are removed in the same commit; focusing during the layout
-      // effect can be lost when the browser completes that removal.
+      // Wait for the exit portal's removal and the browser's focus bookkeeping.
+      // A single frame can run before the portal's passive cleanup on Desktop,
+      // leaving focus on body even though the Search result is already visible.
       requestAnimationFrame(() => {
-        if (activeModalRef.current !== null) return;
-        const latestResult = rowId
-          ? Array.from(document.querySelectorAll<HTMLElement>('[data-display-result-id]'))
-            .find((row) => row.dataset.displayResultId === rowId)
-          : null;
-        // Mobile is touch-first: return keyboard focus to Search. Desktop returns
-        // to the exact result card, with Search as the stable fallback.
-        const candidates = platform === 'mobile'
-          ? [searchInputRef.current]
-          : [latestResult, returnFocus?.isConnected ? returnFocus : null, searchInputRef.current];
-        const target = candidates.find((candidate): candidate is HTMLElement => Boolean(
-          candidate?.isConnected
-          && !candidate.closest('[inert], [hidden], [aria-hidden="true"]')
-          && !(candidate instanceof HTMLButtonElement && candidate.disabled)
-          && candidate.tabIndex >= 0
-        ));
-        target?.focus({ preventScroll: true });
-        clearReturnFocus();
+        requestAnimationFrame(() => {
+          if (activeModalRef.current !== null) return;
+          const latestResult = rowId
+            ? Array.from(document.querySelectorAll<HTMLElement>('[data-display-result-id]'))
+              .find((row) => row.dataset.displayResultId === rowId)
+            : null;
+          // Mobile is touch-first: return keyboard focus to Search. Desktop returns
+          // to the exact result card, with Search as the stable fallback.
+          const candidates = platform === 'mobile'
+            ? [searchInputRef.current]
+            : [latestResult, returnFocus?.isConnected ? returnFocus : null, searchInputRef.current];
+          const target = candidates.find((candidate): candidate is HTMLElement => Boolean(
+            candidate?.isConnected
+            && !candidate.closest('[inert], [hidden], [aria-hidden="true"]')
+            && !(candidate instanceof HTMLButtonElement && candidate.disabled)
+            && candidate.tabIndex >= 0
+          ));
+          target?.focus({ preventScroll: true });
+          if (target && document.activeElement !== target && platform === 'desktop') {
+            searchInputRef.current?.focus({ preventScroll: true });
+          }
+          clearReturnFocus();
+        });
       });
     }
     previousActiveModalRef.current = activeModal;
