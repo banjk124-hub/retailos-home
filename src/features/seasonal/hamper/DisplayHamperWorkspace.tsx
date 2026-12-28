@@ -703,6 +703,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       const verified = await readDisplayWorkingSession(snapshot.userId, snapshot.sessionId);
       if (!verified || verified.sessionId !== snapshot.sessionId
         || JSON.stringify(verified.lines) !== JSON.stringify(snapshot.lines)
+        || JSON.stringify(verified.context ?? null) !== JSON.stringify(snapshot.context ?? null)
         || saved.sessionId !== snapshot.sessionId) {
         throw new Error('Bản ghi giữ lại không khớp sau khi đọc xác minh.');
       }
@@ -764,7 +765,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   };
 
   const resumeSavedSession = (session: SessionCandidate) => {
-    if (lines.length > 0 && sessionIdRef.current) {
+    if (allLines.length > 0 && sessionIdRef.current) {
       setExitPromptMode('switch');
       captureModalReturnFocus('exit');
       setExitPrompt(true);
@@ -871,7 +872,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
 
   useEffect(() => {
     notifyPwaUpdateSafetyChanged();
-  }, [lines, scannerOpen, detail, reviewOpen, exitPrompt, sessionSwitcherOpen, workingStateReady, workingStateError, savingWorkingState]);
+  }, [lines, workingContext, scannerOpen, detail, reviewOpen, exitPrompt, sessionSwitcherOpen, workingStateReady, workingStateError, savingWorkingState]);
 
   useEffect(() => {
     if (allLines.length !== 0 || !scopeId || !sessionIdRef.current || !workingStateReady) return;
