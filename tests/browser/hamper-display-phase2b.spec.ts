@@ -2883,6 +2883,9 @@ async function verifySearchReducedMotion(
   // index. Wait for the real Quick Add control to become actionable before
   // synthesizing a pointer press, rather than pressing a disabled button.
   await expect(add).toBeEnabled();
+  // The pointer test uses physical coordinates, so first bring the real control into the viewport.
+  // boundingBox() alone does not scroll a nested Search surface into view.
+  await add.scrollIntoViewIfNeeded();
   const addBox = await add.boundingBox();
   expect(addBox, 'Quick Add control has a measurable hit target').not.toBeNull();
   await page.mouse.move(addBox!.x + addBox!.width / 2, addBox!.y + addBox!.height / 2);
