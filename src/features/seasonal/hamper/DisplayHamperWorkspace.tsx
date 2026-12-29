@@ -494,10 +494,29 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       await Promise.all([backdropExit.finished.catch(() => undefined), dialogExit.finished.catch(() => undefined)]);
     }
 
+    const returnFocusRowId = modalReturnFocusRowIdRef.current.get('detail');
     setDetail(null);
     setBasketExpanded(restoreBasket && lines.length > 0 ? restoreBasketExpandedRef.current : false);
     restoreBasketExpandedRef.current = false;
     detailClosingRef.current = false;
+
+    // Restore the exact Desktop Search card after the Detail portal has
+    // unmounted. The layout-effect fallback remains in place for reconciliation
+    // cases, while this close-path restoration avoids a focus race with the
+    // dialog's exit animation and focus-trap cleanup.
+    if (platform === 'desktop' && restoreBasket) {
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const result = returnFocusRowId
+          ? Array.from(document.querySelectorAll<HTMLElement>('[data-display-result-id]'))
+            .find((row) => row.dataset.displayResultId === returnFocusRowId)
+          : null;
+        const target = result?.isConnected
+          && !result.closest('[inert], [hidden], [aria-hidden="true"]')
+          ? result
+          : searchInputRef.current;
+        target?.focus({ preventScroll: true });
+      }));
+    }
   };
 
   const closeDisplayOverlay = async (key: string, surfaceRef: { current: HTMLElement | null }, onClose: () => void) => {
