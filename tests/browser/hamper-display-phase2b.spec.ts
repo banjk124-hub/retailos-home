@@ -2872,7 +2872,7 @@ async function verifySearchReducedMotion(
   // starts without one, so establish the business context through the same
   // first-Gift-Set action a staff member must use in the runtime.
   await page.getByRole('button', { name: 'Tạo Gift Set đầu tiên' }).click();
-  await expect(page.locator('.display-hamper__gift-set-card.is-active')).toBeVisible();
+  await expect(page.locator('.display-hamper__gift-card.is-active')).toBeVisible();
 
   const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
   await search.fill('HMP PHASE 2B SECOND PRODUCT');
