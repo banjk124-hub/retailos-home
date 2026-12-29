@@ -752,7 +752,7 @@
      the catalog's remaining grid track is short. */
   position: fixed;
   right: clamp(18px, 2.6vw, 34px);
-  bottom: clamp(18px, 2.6vw, 34px);
+  bottom: 40px;
   z-index: 82;
   box-sizing: border-box;
   width: min(390px, calc(100vw - 36px));
