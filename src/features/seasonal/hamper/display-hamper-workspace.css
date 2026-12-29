@@ -747,12 +747,19 @@
 }
 
 .display-hamper[data-platform="desktop"] .display-hamper-basket:not(.is-detail-context).is-expanded {
-  align-self: stretch;
-  /* Reserve a real paint gutter for the elevation instead of allowing the
-     grid track edge to cut the shadow. The workspace owns the remaining
-     outer gutter; the line list keeps its existing bounded scroll contract. */
-  height: calc(100% - 14px);
-  margin: 0 8px 14px 0;
+  /* The dock is an elevated workspace surface, not a child-sized grid panel.
+     Anchor it to the viewport so its scroll region remains usable even when
+     the catalog's remaining grid track is short. */
+  position: fixed;
+  right: clamp(18px, 2.6vw, 34px);
+  bottom: clamp(18px, 2.6vw, 34px);
+  z-index: 82;
+  box-sizing: border-box;
+  width: min(390px, calc(100vw - 36px));
+  height: min(76dvh, 760px);
+  max-height: calc(100dvh - 36px);
+  min-height: 0;
+  margin: 0;
   border: 1px solid rgba(117, 77, 59, .22);
   border-radius: 18px;
   background: #fffaf4;
