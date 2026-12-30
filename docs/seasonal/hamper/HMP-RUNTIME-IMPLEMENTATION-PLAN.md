@@ -470,9 +470,9 @@ Current published Supabase Free baseline: 500 MB database-size quota per project
 See [HMP-R4-FREE-FIRST-ARCHITECTURE.md](./HMP-R4-FREE-FIRST-ARCHITECTURE.md) for the complete provider, security, transaction, realtime, recovery and capacity contract. This supersedes prior D1-first or provider-undecided candidate wording for Hamper.
 
 - R4A provider allocation: Supabase Postgres is the single committed Customer/Context aggregate owner; Supabase Auth remains identity authority; Supabase private Broadcast is the invalidation plane. Existing Cloudflare Auth Worker and Data Worker/R2 keep their current profile and snapshot responsibilities.
-- PWA is the execution plane for all local composition, price/stock calculations, Review, draft persistence and reconciliation. Server calls occur only for Customer lookup, authoritative read, explicit Save/destructive operation and synchronization catch-up.
+- PWA is the execution plane for local composition, price/stock calculations, Review, draft persistence and reconciliation. Server calls are limited to authoritative read, explicit Save/destructive operation and synchronization catch-up. Customer lookup is not required by the default no-Customer flow.
 - No new Worker, D1, Supabase Edge Function, Durable Object, Queue or KV is needed for the current Hamper workload. Direct authenticated RPC avoids extra infrastructure and a second authorization hop.
-- R4B–R4E remain required proof slices: Customer/PII contract, RLS/RPC security, atomic transaction/CAS/idempotency, Broadcast authorization/recovery, encrypted backup/restore and whole-RetailOS Free quota measurement.
+- R4B–R4E remain required proof slices: no-Customer default and optional PII boundary, RLS/RPC security, atomic transaction/CAS/idempotency, Broadcast authorization/recovery, encrypted backup/restore and whole-RetailOS Free quota measurement.
 - Do not apply a Hamper migration or deploy remote Save until those gates pass. R5 owns schema/RPC/authoritative Save/Picked List implementation after R4 exit.
 
 ## R4B binding amendment — Customer retention and unified no-Customer Context (2026-12-30)
