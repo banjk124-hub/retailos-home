@@ -1264,6 +1264,39 @@ for (const platform of ['desktop', 'mobile'] as const) {
 }
 
 
+
+test('Hamper Review resolves an empty Customer association to a valid anonymous Context', async ({ page }) => {
+  await emulatePlatform(page, 'desktop', 1440, 900);
+  await seedAuthenticatedSession(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.home-main')).toBeVisible();
+
+  await seedHamperFixture(page, 1);
+  await page.locator('.seasonal-launcher--tet').click();
+  await expect(page.locator('.seasonal-page--tet')).toBeVisible();
+  await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
+  await page.locator('.hamper-capability--display').click();
+  await expect(page.locator('.display-hamper')).toBeVisible();
+  await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
+  const sessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
+  await sessions.getByRole('button', { name: /Tiếp tục phiên này/ }).click();
+
+  const basket = page.locator('.display-hamper-basket');
+  await expect(basket).toBeVisible();
+  await basket.locator('.display-hamper-basket__summary').click();
+  await basket.getByRole('button', { name: 'Rà soát giỏ' }).click();
+  const review = page.getByRole('dialog', { name: 'Rà soát Giỏ Hamper' });
+  await expect(review).toBeVisible();
+  const routing = review.locator('[data-review-customer-state="anonymous"]');
+  await expect(routing).toBeVisible();
+  await expect(routing).toHaveAttribute('data-review-route', 'anonymous-new-context');
+  await expect(routing).toContainText('Chưa gắn khách hàng');
+  await expect(routing).toContainText('Context này tiếp tục theo dạng Hamper ẩn danh');
+  await expect(routing).toContainText('Không tạo hồ sơ khách hàng trống');
+  await expect(review.getByRole('button', { name: 'Commit chưa khả dụng' })).toBeDisabled();
+});
+
 test('Hamper Review binds shortage acknowledgement to the exact Seasonal snapshot on Desktop', async ({ page }) => {
   test.setTimeout(120_000);
   await emulatePlatform(page, 'desktop', 1440, 900);
