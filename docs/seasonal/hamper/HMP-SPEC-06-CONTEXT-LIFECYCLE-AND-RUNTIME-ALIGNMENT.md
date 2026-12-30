@@ -398,3 +398,18 @@ This authorization supersedes historical stop wording that prohibited all Runtim
 The runtime still uses one flat Display Working State/Basket and the single-Gift-Set compatibility adapter. The multi-Gift-Set calculation model is not yet a persisted Context editor. PR #428 added the pure snapshot stock model, but not the Review consumer. R1 connects that model to the existing Review surface using the ready Display projection of the current Seasonal release/date.
 
 R1 acknowledgements are transient to the active Review and reset when evidence or Review lifecycle changes. They do not persist as committed stock evidence and do not enable Commit. The future Context Save must atomically persist full snapshot-bound evidence plus acknowledgement actor/time and committed revision. Customer/destination routing, Context/Gift Set persistence, Save, Picked List and synchronization remain subsequent dependency-ordered slices. No provider/schema/Production change is included.
+
+
+## 12. Runtime binding — R2 accepted and R3A Review routing
+
+### R2 acceptance
+
+R2 Context/Gift Set Working State and IndexedDB v3 continuity passed exact-head RetailOS CI #5076 on `cf454b28463ff00e8bfc302c51416d35aecfb354`. The run completed preflight, TypeScript/production build, responsive/runtime evidence, Data Platform IndexedDB/recovery and Hamper browser tests. This is automated DEV CI evidence, not physical-device acceptance.
+
+### R3A implementation boundary
+
+- `contextReviewRoutingModel.ts` owns the pure Review routing state contract: anonymous, unresolved and resolved Customer identity states; explicit new Context and eligible supplement destinations; Customer/destination invalidation; and readiness evaluation.
+- Routing state is transient and contains opaque IDs/revision metadata only. It is not embedded in `DisplayContextWorkingState`, retained sessions or active IndexedDB checkpoints.
+- Review renders the valid anonymous/new-Context state when no Customer is selected. Commit remains unavailable.
+- Existing Customer lookup, phone-primary matching, new Customer duplicate resolution and existing Context retrieval remain gated because the current DEV Hamper domain has no authoritative Customer/Context read source. Do not infer identity or silently downgrade lookup failure to anonymous.
+- No Customer PII, backend schema, D1/Worker, Supabase, remote Save, Picked List, Realtime or Production change is included.
