@@ -324,3 +324,14 @@ This section supersedes earlier Archive/Restore proposals and any conflicting de
 ## 2026-12-26 — Runtime alignment note
 
 The owner-confirmed model is one Hamper tự chọn workflow and one Context aggregate with an optional Customer association. Landing contains Ready-made (deferred) and Hamper tự chọn (current); Picked List is committed output. The active runtime is not yet the complete model: it still persists one flat Basket/Working Session. The multi-Gift-Set review projection and snapshot-bound stock assessment exist as domain models; R1 connects stock assessment to local Review with ephemeral acknowledgement. Multi-Gift-Set editing/persistence, Customer routing, authoritative Save and Picked List remain later slices.
+
+
+## R4 technical boundary — local computation, shared committed aggregate (2026-12-30)
+
+The business workflow remains unchanged: employee composition is local, Customer is resolved at Review, and only explicit Save creates or changes committed shared data. The technical allocation is defined in [HMP-R4-FREE-FIRST-ARCHITECTURE.md](./HMP-R4-FREE-FIRST-ARCHITECTURE.md).
+
+- Customer association is optional on Context; anonymous Context remains valid.
+- Customer matching uses the owner-confirmed phone-primary rule, but normalization, shared-number/duplicate handling and mandatory fields remain explicit R5 schema gates.
+- Budget belongs to Context and may be overridden per Gift Set; it is not a permanent Customer field.
+- Server storage is limited to Customer identity, committed Context aggregate and the minimal revision/idempotency/audit metadata required for cross-device correctness.
+- No extra Customer fields or paid service dependency may be inferred.
