@@ -443,7 +443,7 @@ This decision supersedes every conflicting 2026-12-25 statement that Customer is
 
 1. There is one Hamper workflow and one Context aggregate. Customer is the primary/generalized business model, but Customer identification is optional at Review; it is not a separate workflow selector or a prerequisite for composing a Hamper.
 2. The employee always composes Hamper(s) in the same workspace. At Review, the system derives the presentation and association from the Customer information actually supplied/selected:
-   - **No Customer identified:** Customer association is null. The Context is a normal no-Customer Context, not an no-Customer/anonymized Customer or separate Display record. The normal case is one Hamper configuration; do not create a fake Customer or require Customer data.
+   - **No Customer identified:** Customer association is null. The Context is a normal no-Customer Context, not a no-Customer/anonymized Customer or separate Display record. The normal case is one Hamper configuration; do not create a fake Customer or require Customer data.
    - **Customer identified:** associate the Context with that Customer. The Customer Context can contain multiple Hamper configurations, because one Customer may pick multiple baskets. Present and manage the result in the Customer context.
 3. The two cases are one data model, not two capabilities, caches, workflows, commit paths or Picked List systems. Use one Context → zero-or-one Customer association → one-or-more Hamper configurations → Product Lines. Customer association is nullable; the Context and Hamper identity remain valid without it.
 4. The generalized model must support the more expressive Customer case (one Customer Context with multiple Hampers) without making the common no-Customer/display case cumbersome. A no-Customer Context normally contains one Hamper, but this is a UI/business default, not a schema cardinality restriction.
@@ -630,7 +630,7 @@ This direction does not waive Customer PII/field, transaction, backup/restore or
 The following decisions are binding and supersede older “no-Customer/display-style Context” terminology:
 
 1. Customer PII is retained until an employee explicitly deletes the Customer through the authorized destructive operation. No automatic TTL, expiry or anonymization.
-2. A Hamper pick without Customer is a normal Context with a nullable Customer association. It is not an no-Customer Customer, synthetic Customer or second workflow.
+2. A Hamper pick without Customer is a normal Context with a nullable Customer association. It is not a no-Customer Customer, synthetic Customer or second workflow.
 3. Customer-associated and no-Customer Hampers share one aggregate/lifecycle and one authoritative Picked List source. The list presents no-Customer Hampers directly and Customer-associated Contexts as expandable Customer/pick groups.
 4. Customer deletion cascades to all dependent Hamper business data atomically after explicit scope confirmation and is server-authorized/audited. A restore must not resurrect a Customer deleted after the backup snapshot.
 5. Phone-primary matching is only a preference when the employee voluntarily supplies a phone for Customer association. Phone is optional and non-unique; normalization, shared numbers and duplicate resolution must not block no-Customer operation.
