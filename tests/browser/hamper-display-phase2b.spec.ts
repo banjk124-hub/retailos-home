@@ -218,8 +218,8 @@ async function settleSearchResultInteraction(
         resultsBottom: results?.getBoundingClientRect().bottom ?? 0,
         catalogBottom: catalog?.getBoundingClientRect().bottom ?? 0,
         basketExpanded: basket?.classList.contains('is-expanded') ?? false,
-        basketMarginRight: basket ? getComputedStyle(basket).marginRight : '',
-        basketMarginBottom: basket ? getComputedStyle(basket).marginBottom : '',
+        basketRightGap: basket ? window.innerWidth - basket.getBoundingClientRect().right : 0,
+        basketBottomGap: basket ? window.innerHeight - basket.getBoundingClientRect().bottom : 0,
         workspacePaddingRight: rootStyle?.paddingRight ?? '',
         workspacePaddingBottom: rootStyle?.paddingBottom ?? '',
       };
@@ -228,8 +228,10 @@ async function settleSearchResultInteraction(
     expect(arenaGeometry.resultsHeight, 'Desktop Search keeps a useful, flexible observation area').toBeGreaterThan(200);
     expect(arenaGeometry.resultsBottom, 'Search result scrolling ends within the catalog track').toBeLessThanOrEqual(arenaGeometry.catalogBottom + 1);
     if (arenaGeometry.basketExpanded) {
-      expect(Number.parseFloat(arenaGeometry.basketMarginRight)).toBeGreaterThanOrEqual(8);
-      expect(Number.parseFloat(arenaGeometry.basketMarginBottom)).toBeGreaterThanOrEqual(14);
+      // Expanded desktop Basket is a viewport-anchored surface. Validate its
+      // actual visible edge clearance, not CSS margins (fixed elements use 0).
+      expect(arenaGeometry.basketRightGap, 'Expanded Basket keeps a visible right-edge gutter').toBeGreaterThanOrEqual(8);
+      expect(arenaGeometry.basketBottomGap, 'Expanded Basket clears the viewport bottom edge').toBeGreaterThanOrEqual(14);
     }
     for (let index = 1; index < rowGeometry.rows.length; index += 1) {
       expect(rowGeometry.rows[index - 1].bottom, 'Desktop Search card rows do not overlap').toBeLessThanOrEqual(rowGeometry.rows[index].top + 1);
