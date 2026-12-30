@@ -131,6 +131,43 @@ function DisplayHamperExperienceView({
   const requestDetailClose = () => { void closeProductDetail(true); };
   const lineQuantities = useMemo(() => new Map(lines.map((line) => [line.rowId, line.quantity])), [lines]);
   const [pendingRemoveGiftSetId, setPendingRemoveGiftSetId] = useState<string | null>(null);
+  const [mobileSearchFocused, setMobileSearchFocused] = useState(false);
+  const [mobileKeyboardOpen, setMobileKeyboardOpen] = useState(false);
+  const [mobileCompositionExpanded, setMobileCompositionExpanded] = useState(false);
+  const workspaceRootRef = useRef<HTMLDivElement | null>(null);
+  const viewportHeightAtSearchFocusRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const root = workspaceRootRef.current;
+    if (platform !== 'mobile' || !mobileSearchFocused) {
+      root?.style.removeProperty('--display-hamper-mobile-visual-height');
+      setMobileKeyboardOpen(false);
+      return;
+    }
+
+    const viewport = window.visualViewport;
+    const updateKeyboardViewport = () => {
+      const visibleHeight = viewport?.height ?? window.innerHeight;
+      const baselineHeight = viewportHeightAtSearchFocusRef.current ?? visibleHeight;
+      const keyboardOpen = baselineHeight - visibleHeight > 110;
+      setMobileKeyboardOpen((current) => current === keyboardOpen ? current : keyboardOpen);
+      if (root) {
+        if (keyboardOpen) root.style.setProperty('--display-hamper-mobile-visual-height', Math.round(visibleHeight) + 'px');
+        else root.style.removeProperty('--display-hamper-mobile-visual-height');
+      }
+    };
+
+    viewport?.addEventListener('resize', updateKeyboardViewport);
+    viewport?.addEventListener('scroll', updateKeyboardViewport);
+    window.addEventListener('resize', updateKeyboardViewport);
+    updateKeyboardViewport();
+    return () => {
+      viewport?.removeEventListener('resize', updateKeyboardViewport);
+      viewport?.removeEventListener('scroll', updateKeyboardViewport);
+      window.removeEventListener('resize', updateKeyboardViewport);
+      root?.style.removeProperty('--display-hamper-mobile-visual-height');
+    };
+  }, [platform, mobileSearchFocused]);
 
   // The Basket has one persistent React portal container. Only its DOM outlet
   // changes between Dock and Detail; the Basket component instance does not.
@@ -172,7 +209,15 @@ function DisplayHamperExperienceView({
   }, [platform, lines.length, Boolean(detail)]);
 
   return (
-    <div className="display-hamper" data-platform={platform} aria-busy={!workingStateReady || savingWorkingState}>
+    <div
+      ref={workspaceRootRef}
+      className="display-hamper"
+      data-platform={platform}
+      data-mobile-search-focused={platform === 'mobile' && mobileSearchFocused ? 'true' : 'false'}
+      data-mobile-keyboard-open={platform === 'mobile' && mobileKeyboardOpen ? 'true' : 'false'}
+      data-mobile-composition-expanded={platform === 'mobile' && mobileCompositionExpanded ? 'true' : 'false'}
+      aria-busy={!workingStateReady || savingWorkingState}
+    >
       <header className="display-hamper__top" data-display-reveal="header">
         <button type="button" className="display-hamper__back" onClick={requestBack}><ArrowLeft size={16} /> Về Hamper Kit</button>
         <div className="display-hamper__identity"><span>SELF-SELECTED HAMPER</span><strong>Hamper tự chọn</strong></div>
@@ -188,14 +233,53 @@ function DisplayHamperExperienceView({
 
       {!workingStateReady && <div className="display-hamper__state" role="status"><strong>Đang kiểm tra phiên làm việc</strong><span>Danh mục và trạng thái cục bộ được đọc trong nền.</span></div>}
       <div className="display-hamper__toolbar" data-display-reveal="toolbar">
-        <label className="display-hamper__search"><Search size={18} /><input ref={searchInputRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tên sản phẩm, barcode, Goldcode, thông tin…" aria-label="Tìm sản phẩm" /><kbd>⌕</kbd></label>
+        <label className="display-hamper__search"><Search size={18} /><input
+          ref={searchInputRef}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onFocus={() => {
+            if (platform !== 'mobile') return;
+            viewportHeightAtSearchFocusRef.current = window.visualViewport?.height ?? window.innerHeight;
+            setMobileCompositionExpanded(false);
+            setMobileSearchFocused(true);
+          }}
+          onBlur={(event) => {
+            if (platform !== 'mobile') return;
+            const nextFocus = event.relatedTarget;
+            if (nextFocus instanceof HTMLElement && nextFocus.classList.contains('display-hamper__mobile-composition-toggle')) return;
+            viewportHeightAtSearchFocusRef.current = null;
+            setMobileSearchFocused(false);
+            setMobileCompositionExpanded(false);
+          }}
+          placeholder="Tên sản phẩm, barcode, Goldcode, thông tin…"
+          aria-label="Tìm sản phẩm"
+        /><kbd>⌕</kbd></label>
         {scannerAvailable && <button type="button" className="display-hamper__scan" onClick={openScanner}><Barcode size={17} /> Quét barcode</button>}
       </div>
 
       {scannerNotice && <p className="display-hamper__notice" role="status">{scannerNotice}</p>}
       {workingStateError && <p className="display-hamper__notice is-error" role="alert">{workingStateError}</p>}
 
-      <section className="display-hamper__composition" aria-label="Gift Set trong phiên" data-display-reveal="composition">
+      <section id="display-hamper-session-composition" className="display-hamper__composition" aria-label="Gift Set trong phiên" data-display-reveal="composition">
+        {platform === 'mobile' && (
+          <div className="display-hamper__mobile-composition-bar">
+            <div className="display-hamper__mobile-composition-identity">
+              <span>ĐANG THAO TÁC</span>
+              <strong>{activeGiftSet?.name ?? 'Chưa có Gift Set'}</strong>
+              <small>{activeGiftSet ? activeGiftSet.lines.length + ' dòng sản phẩm · ' + activeGiftSet.physicalQuantity + ' Hamper' : 'Thêm Gift Set để bắt đầu'}</small>
+            </div>
+            <button
+              type="button"
+              className="display-hamper__mobile-composition-toggle"
+              aria-controls="display-hamper-session-composition"
+              aria-expanded={mobileCompositionExpanded}
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={() => setMobileCompositionExpanded((current) => !current)}
+            >
+              {mobileCompositionExpanded ? 'Thu gọn' : 'Mở cấu hình'}
+            </button>
+          </div>
+        )}
         <header className="display-hamper__composition-heading">
           <div>
             <span>SESSION COMPOSITION</span>
