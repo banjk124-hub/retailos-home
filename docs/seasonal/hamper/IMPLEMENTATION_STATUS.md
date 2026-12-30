@@ -781,7 +781,7 @@ A working contract has been added to HAMPER_SELF_SELECTED_FOUNDATION.md §12. It
 
 **Historical decision snapshot — superseded:** the former Display-to-Customer conversion/copy step and quantity confirmation during conversion no longer apply. The current unified workflow resolves optional Customer identity at final Review; an employee may create a new Customer association from consultation details or select an existing committed Customer grouping, then choose a new Context or an eligible existing Context.
 
-**Current open gates:** define fields from employee-entered consultation needs and audit any existing committed Customer-associated Picked List records/phone-primary matching behavior; numeric limits and monetary precision/rounding require operational evidence. Deletion authorization, atomicity, audit and non-PII marker retention remain engineering gates. The current integrated specification and staged Runtime sequence are governed by HMP-SPEC-05 and the latest Owner Decisions.
+**Historical open gates — superseded by the 2026-12-30 R4 correction:** Customer input is optional and no name/phone is required. Current R4B gates cover only optional Customer PII visibility/handling and deletion audit where Customer records exist, plus numeric/monetary validation limits. The current integrated specification and staged Runtime sequence are governed by HMP-SPEC-05, HMP-R4 and the latest Owner Decisions.
 
 ## HMP-SPEC-01 owner decision update — committed Hamper editing (2026-12-25)
 
