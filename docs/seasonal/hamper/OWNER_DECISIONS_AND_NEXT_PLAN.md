@@ -624,3 +624,15 @@ The Owner's latest direction is binding: **use the frontend for every responsibi
 The recommended R4 provider allocation and technical contract are recorded in [HMP-R4-FREE-FIRST-ARCHITECTURE.md](./HMP-R4-FREE-FIRST-ARCHITECTURE.md): Supabase Postgres owns committed Hamper aggregates; Supabase Auth and private Broadcast provide identity and invalidation; existing Cloudflare Auth Worker and Data Worker/R2 keep their current roles. Do not add D1, a new Hamper Worker/BFF, Edge Functions, Durable Objects or queues without measured necessity.
 
 This direction does not waive Customer PII/field, transaction, backup/restore or security proof. R4 must close those gates before R5 applies schema/RPC changes. All active employees retain the owner-confirmed Hamper operation scope; server authorization derives from live active employee session, never client role fields.
+
+## R4B owner-confirmed policy — Customer retention and no-Customer Context (2026-12-30)
+
+The following decisions are binding and supersede older “anonymous/display-style Context” terminology:
+
+1. Customer PII is retained until an employee explicitly deletes the Customer through the authorized destructive operation. No automatic TTL, expiry or anonymization.
+2. A Hamper pick without Customer is a normal Context with a nullable Customer association. It is not an anonymous Customer, synthetic Customer or second workflow.
+3. Customer-associated and no-Customer Hampers share one aggregate/lifecycle and one authoritative Picked List source. The list presents no-Customer Hampers directly and Customer-associated Contexts as expandable Customer/pick groups.
+4. Customer deletion cascades to all dependent Hamper business data atomically after explicit scope confirmation and is server-authorized/audited. A restore must not resurrect a Customer deleted after the backup snapshot.
+5. Phone-primary matching remains the prior business direction, but phone is not assumed mandatory or unique. Normalization, shared numbers and duplicate resolution remain open until actual source/intake evidence is reviewed.
+
+R4B remains partially open: confirm exact Customer field requiredness/optional metadata, PII visibility, phone canonicalization/shared-number/duplicate rules, audit field contract, and numeric/monetary limits. Do not invent these values or implement schema from assumptions. R4E must approve finite backup retention and deletion propagation/recovery semantics.
