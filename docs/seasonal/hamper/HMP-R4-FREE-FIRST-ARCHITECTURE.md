@@ -195,7 +195,7 @@ Live DEV verification on 2026-12-30:
 - Use published Workers/R2 Free quotas as the architecture baseline. Measure workload against those limits; do not infer account plan or capacity from Worker `usage_model`.
 
 Published Free-tier reference limits (verify again before rollout; quotas are shared at provider/account/organization scope):
-- Supabase Free: 500 MB database per project, 50,000 MAU, 2 million Realtime messages/month and 200 peak Realtime connections; 5 GB uncached egress, 5 GB cached egress and 1 GB Storage. Published pricing also lists 500,000 Edge Function invocations; R4 adds no Edge Function. Free projects pause after one week of inactivity, so production use must keep the project active.
+- Supabase Free: 500 MB database-size quota per project, 2 GB fixed Postgres disk, 1 GB Storage, 5 GB egress, 50,000 MAU, 500,000 Edge Function invocations, 2 million Realtime messages/month and 200 peak Realtime connections. The 500 MB database-size quota is distinct from the 2 GB physical disk; Free disk enters read-only mode at 95% usage. Free projects pause after one week of inactivity. Hamper adds no Edge Function; all allowances must be budgeted across the organization.
 - Cloudflare Workers Free: 100,000 requests/day, 10 ms CPU per invocation, 128 MB memory and 50 subrequests/request. Existing Workers must remain bounded; R4 adds no Worker.
 - Cloudflare R2 Standard Free: 10 GB-month storage, 1 million Class A and 10 million Class B operations/month; internet egress is free. Existing R2 workload shares these allowances. D1 is not selected for the Hamper aggregate and is outside this quota budget.
 
@@ -232,13 +232,35 @@ Complete before schema:
 - keep Customer association optional and define handling/visibility only for PII voluntarily collected;
 - bind explicit-delete-only Customer retention (no TTL/anonymization), minimum necessary PII fields and employee visibility; specify cascade/audit behavior and backup restore/deletion semantics;
 - encode the confirmed all-active-employee operation scope, trusted active-session checks and a minimal non-PII destructive audit contract;
-- finalize exact persisted fields and numeric/monetary limits from actual business evidence.
+- no Customer name, phone or other PII field is required for any Hamper operation; the default release uses `customer_id = NULL` unless a trusted optional association is separately approved;
+- quantities are positive safe integers; aggregate additions/multiplications must remain within JavaScript's exact integer range (`Number.MAX_SAFE_INTEGER`), otherwise block with an explicit validation issue;
+- VND unit prices, budgets and totals are non-negative safe integers in whole đồng; fractional VND and floating-point rounding are rejected, not silently rounded. No arbitrary business cap is invented; any future operational cap requires evidence.
 
 ### R4C — Transaction proof
-Before remote Save:
-- implement and test Postgres RPC atomicity, revision CAS, idempotency replay, key/hash mismatch, duplicate request, stale revision, concurrent supplement/edit, cascade delete and unknown-outcome read-back;
-- ensure no child writes occur on stale CAS;
-- prove all operations roll back together on any failure.
+Before remote Save, prove the selected Postgres transaction contract in an isolated ephemeral PostgreSQL harness. The harness is test-only and must never be applied to the live Supabase DEV project or shipped as a migration.
+
+**Transaction sequence (normative):**
+1. Derive actor identity from the authenticated session; never accept actor/role/site identity from the request body. Reject inactive, revoked or password-change-required sessions before mutation.
+2. Canonicalize the immutable request payload server-side and compute its hash. Claim an actor-scoped idempotency key under a unique constraint in the same transaction as the aggregate mutation.
+3. If the key already exists, compare operation + target + payload hash. Exact match returns the stored committed receipt; any mismatch returns an idempotency conflict without mutation. Concurrent duplicates serialize on the unique key and converge on the same receipt.
+4. For Context mutations, perform the parent revision compare-and-swap first (`expected_revision` → `expected_revision + 1`) and require exactly one row. A stale/deleted target returns conflict before any child write.
+5. Apply all Gift Set/Product Line inserts, updates and deletes, optional Customer relationship changes, non-PII audit metadata and the idempotency receipt in the same transaction. Any error rolls back the parent revision and every child/audit/receipt write.
+6. Customer detach preserves Context/Gift Sets/Product Lines; supplement appends new Gift Sets only; single-Hamper delete removes only its selected Gift Set/Product Lines; Customer cascade delete removes the Customer and every dependent Context in one transaction. Each destructive operation has explicit scope and authorization.
+7. Emit the minimal invalidation only after the transaction's writes have succeeded; the event must become visible only if the transaction commits. No event for a rolled-back or stale operation.
+8. After a network timeout, query the idempotency receipt using the same actor/key. If committed, return the stored receipt; if absent, retry the exact frozen payload with the same key. Never generate a new key merely because the response was lost.
+
+**Required proof matrix:**
+- happy-path create/update/supplement/detach/delete and exact authoritative read-back;
+- same key + same payload returns the exact original receipt with no duplicate child rows;
+- same key + different payload/operation/target is rejected;
+- two concurrent writes with the same expected revision produce exactly one winner; loser has no child writes;
+- two concurrent requests with the same idempotency key produce one committed mutation and one replay;
+- injected failure after parent CAS, midway through child writes, during audit and before invalidation leaves no partial state or receipt;
+- stale target, deleted target and foreign Customer supplement are rejected;
+- lost response after commit is resolved by receipt read-back; lost response before commit is safely retried with the same key;
+- Customer cascade and one-Hamper delete preserve the exact declared scope and sibling records.
+
+The ephemeral harness validates PostgreSQL semantics and the proposed transaction algorithm, not production RLS/authorization. R4B security evidence and a fresh migration-level review of the existing auth helper remain separate gates. R5 may promote only the reviewed, tested contract into the DEV schema after R4 exit and explicit authorization.
 
 ### R4D — Realtime and recovery proof
 - private Broadcast authorization and no-PII payload tests;
@@ -250,7 +272,7 @@ Before remote Save:
 ### R4E — Backup and Free-tier proof
 - working encrypted export/restore drill;
 - measured query/Realtime/egress capacity using a 60-employee workload model;
-- validate against publicly documented Workers Free and R2 Free quotas and measure actual application workload from available telemetry; no Billing API access or billing-setting change is required;
+- validate against publicly documented Supabase Free, Workers Free and R2 Free quotas and measure actual application workload from available telemetry; no Billing API access, account-plan inspection or billing-setting change is required;
 - static dependency review confirms no paid-only product/feature is required; compare measured workload with published Free quotas;
 
 **R4 exit:** Architecture and contracts documented, provider allocation approved, all R4B–R4E evidence accepted. Only then may R5 create DEV schema/RPC/RLS/Realtime and wire the authoritative Save/Picked List. Production remains a separate approval.
@@ -263,6 +285,10 @@ Official quota references:
 - [Supabase billing and Free quotas](https://supabase.com/docs/guides/platform/billing-on-supabase)
 - [Supabase Realtime Broadcast](https://supabase.com/docs/guides/realtime/broadcast)
 - [Supabase Realtime authorization](https://supabase.com/docs/guides/realtime/authorization)
+- [Supabase Realtime message accounting](https://supabase.com/docs/guides/platform/manage-your-usage/realtime-messages)
+- [Supabase database and disk size](https://supabase.com/docs/guides/platform/database-size)
+- [Cloudflare Workers limits](https://developers.cloudflare.com/workers/platform/limits/)
+- [Cloudflare R2 pricing and Free tier](https://developers.cloudflare.com/r2/pricing/)
 - [Supabase Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security)
 - [Cloudflare Workers limits](https://developers.cloudflare.com/workers/platform/limits/)
 - [Cloudflare D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/)
