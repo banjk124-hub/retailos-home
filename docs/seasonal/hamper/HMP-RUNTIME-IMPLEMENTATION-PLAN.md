@@ -189,7 +189,7 @@ Existing tests that assert the old stock/collection behavior must be replaced, n
 
 ### 7.3 Live Supabase DEV — read-only audit
 
-- DEV project is active/healthy on PostgreSQL 17.11 and the connected organization is on the Free plan.
+- DEV project was observed active/healthy on PostgreSQL 17.11. The connected account plan was not inspected.
 - The migration ledger contains 28 records; the last is `20261217052549_hamper_clean_slate_reset`.
 - No current Hamper tables, Hamper-named database functions, Hamper triggers, Hamper publication tables or Supabase Edge Functions were found.
 - Two legacy policies remain on `realtime.messages`: `tet_hampers_receive_private_broadcast` and `tet_hamper_collections_receive_private_broadcast`. No messages were found for the two old topics. Their policy dependency on the generic operational-access function must be inspected before any cleanup; do not drop the shared function.
@@ -408,7 +408,7 @@ R2 replaces flat-only state ownership with a Context/Gift Set working aggregate 
 
 The owner-confirmed direction is to use both platforms and assign capabilities by feature. The current DEV evidence supports these roles:
 
-- Supabase currently hosts employee Auth and the employee profile/account directory in PostgreSQL. Supabase Realtime is an available platform capability; the current Hamper implementation has no active Customer/Context tables, Hamper RPC or Edge Function. The organization and project are on the Free plan; the project is healthy in `ap-northeast-1`.
+- Supabase currently hosts employee Auth and the employee profile/account directory in PostgreSQL. Supabase Realtime is an available platform capability; the current Hamper implementation has no active Customer/Context tables, Hamper RPC or Edge Function. The project was observed healthy in `ap-northeast-1`; the account plan was not inspected.
 - `retailos-auth-dev` is a Cloudflare Worker that validates the Supabase employee session and returns the trusted employee profile through its internal Auth route. `retailos-data-dev` is the Cloudflare snapshot plane, using R2 + SnapshotHub Durable Object and a scheduled trigger; it calls the Auth Worker through service binding. Keep these responsibilities explicit rather than merging unrelated data domains.
 - Cloudflare DEV currently has zero D1 databases. The Cloudflare account billing tier has not been verified; `usage_model=standard` is not evidence of Free/Paid status.
 
@@ -432,7 +432,7 @@ No D1 or Hamper Supabase schema/API is created by the R4 architecture decision. 
 
 Current official Cloudflare docs describe Workers Free at 100,000 requests/day, 10 ms CPU/request, 128 MB memory and 50 subrequests/request. D1 is not selected for the Hamper aggregate, so D1 quotas are not part of this feature's capacity model. Use published Workers/R2 Free quotas as the design baseline; no account-plan inspection is required.
 
-Current published Supabase Free baseline: 500 MB database-size quota per project, 2 GB fixed disk, 1 GB Storage, 5 GB egress, 50,000 MAU, 500,000 Edge Function invocations, 2 million Realtime messages/month and 200 peak Realtime connections. The Free disk enters read-only mode at 95% usage; database-size quota and physical disk are distinct limits. These allowances must be budgeted across the whole RetailOS organization. The Hamper design adds no Edge Function.
+Current published Supabase Free baseline: 500 MB database-size quota per project, 2 GB fixed disk, 1 GB Storage, 5 GB egress, 50,000 MAU, 500,000 Edge Function invocations, 2 million Realtime messages/month and 200 peak Realtime connections. The Free disk enters read-only mode at 95% usage; database-size quota and physical disk are distinct limits. These published allowances are shared platform resource pools across all current and future RetailOS modules. They are not reserved for Hamper and must be allocated through the consolidated RetailOS-wide budget envelope. The Hamper design adds no Edge Function.
 
 ### R4 gates still open
 
