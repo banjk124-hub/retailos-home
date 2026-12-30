@@ -483,3 +483,13 @@ See [HMP-R4-FREE-FIRST-ARCHITECTURE.md](./HMP-R4-FREE-FIRST-ARCHITECTURE.md) for
 - Customer name, phone, lookup and matching are not required; the default release uses a null Customer association. Any future voluntary Customer association must not make those fields mandatory. Requested quantity and optional per-Hamper reference budget belong to Context; budget is not a hard price cap. Numeric contract is exact: positive safe-integer quantities, non-negative whole-VND safe integers, and blocking overflow/fractional values. Optional PII visibility and non-PII audit retention remain R4B gates only if Customer PII is later persisted.
 - Backup retention is separate from live Customer retention. R4E must define finite encrypted backup retention and ensure restore replays/verifies post-backup deletions before the restored dataset is made available.
 - No schema, RPC, RLS, Realtime, Worker or Production change is authorized by this amendment.
+
+## 2026-12-30 — R4 evidence and platform capacity ledger correction
+
+The canonical shared capacity source is docs/platform/RETAILOS-PLATFORM-CAPACITY-LEDGER.md. Quotas are accounted for at their provider scope across the entire RetailOS application, not per Hamper or per module. Existing Auth/Data Workers and R2/SnapshotHub are part of the baseline. Inventory, Price & Cost, Promotions, Stocktake, Seasonal/Hamper, reporting and future modules must request incremental allocations against the same ledger. Unmeasured demand is not zero.
+
+Exact-head CI #5198 (52762971515) and isolated PostgreSQL R4 proof (52762971523) passed on 17c11ff4f07f07131cf7497b577fe04ea335141b.
+
+The 24-hour baseline flagged the existing Auth Worker approximate maximum sampled CPU at 9.042 ms against its 10 ms Free per-invocation limit. This exceeds the RetailOS 8.5 ms warning threshold. Profile and remeasure before accepting R4E; do not weaken session freshness or cache a live-session authorization result to reduce CPU.
+
+R4A is closed; R4B is closed for the initial no-Customer/no-PII release; R4C's isolated fixture passed. R4D remains open pending actual Supabase Realtime private-channel integration evidence. R4E remains open pending representative monthly/seasonal telemetry, module forecasts, recovery objective acceptance and later actual-schema restore evidence. No schema or Production work is authorized by these evidence updates.
