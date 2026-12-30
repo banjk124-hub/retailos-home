@@ -1272,7 +1272,7 @@ test('Hamper Review resolves an empty Customer association to a valid anonymous 
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.home-main')).toBeVisible();
 
-  await seedHamperFixture(page, 1);
+  const fixture = await seedHamperFixture(page, 1);
   await page.locator('.seasonal-launcher--tet').click();
   await expect(page.locator('.seasonal-page--tet')).toBeVisible();
   await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
@@ -1288,6 +1288,7 @@ test('Hamper Review resolves an empty Customer association to a valid anonymous 
   await basket.getByRole('button', { name: 'Rà soát giỏ' }).click();
   const review = page.getByRole('dialog', { name: 'Rà soát Giỏ Hamper' });
   await expect(review).toBeVisible();
+  await expect(review).toContainText(fixture.productName);
   const routing = review.locator('[data-review-customer-state="anonymous"]');
   await expect(routing).toBeVisible();
   await expect(routing).toHaveAttribute('data-review-route', 'anonymous-new-context');
