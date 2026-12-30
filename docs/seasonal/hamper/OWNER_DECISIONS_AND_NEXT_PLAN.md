@@ -408,7 +408,7 @@ PCR-01 §12 now defines the binding three-way reconciliation (base/local/remote)
 
 This is the binding scope correction for the current release and supersedes older Customer/branch planning language above where it conflicts.
 
-- Customer is an optional association in the unified current Hamper workflow, not a separate workflow. Review resolves anonymous/display-style Contexts when Customer information is empty and Customer-associated Contexts when a Customer is identified. See the binding correction at the end of this file.
+- Customer is an optional association in the unified current Hamper workflow, not a separate workflow. Review resolves no-Customer/display-style Contexts when Customer information is empty and Customer-associated Contexts when a Customer is identified. See the binding correction at the end of this file.
 - RetailOS Hamper serves one internal store. Do not introduce branch/site selection, branch IDs, branch-scoped data partitioning or cross-branch inventory. Keep employee authentication and operation authorization as required security controls.
 - At Review/confirmation, calculate total physical demand as the sum of each product's quantity per Hamper multiplied by the number of identical Hampers in each configuration, aggregated across configurations by stable product identity.
 - If any required quantity exceeds the available valid stock snapshot, show exact demand/available/shortage and block confirmation until the employee adjusts the Hamper count or composition, or refreshes/resolves the source state.
@@ -421,7 +421,7 @@ The worked example and binding UI/data rules are in [HAMPER_SELF_SELECTED_FOUNDA
 
 - One internal store; no branch/site partitioning or cross-branch inventory.
 - One custom Hamper workflow; the existing Display workspace is its runtime foundation, not a separate business capability.
-- Customer is the generalized business model with optional identification at Review. Customer field requirements, matching, visibility, retention and persistence must be specified from the actual data audit; anonymous Hamper creation must not require Customer information.
+- Customer is the generalized business model with optional identification at Review. Customer field requirements, matching, visibility, retention and persistence must be specified from the actual data audit; no-Customer Hamper creation must not require Customer information.
 - Picked Hamper List is shared store-wide. All active employees may view/create/edit and perform Gỡ/Xóa operations. Destructive actions require explicit confirmation and server-side authorization; the Owner-only Archive/Restore rule is retired.
 - One Context may contain multiple Hamper configurations. Context is the transaction and revision unit; Save is all-or-nothing for the Context and all child configurations/lines.
 - Daily stock snapshot cadence is confirmed. Use actual snapshot publication date/release/commit identity; do not invent a fixed TTL or infer freshness from processor-ready status.
@@ -443,10 +443,10 @@ This decision supersedes every conflicting 2026-12-25 statement that Customer is
 
 1. There is one Hamper workflow and one Context aggregate. Customer is the primary/generalized business model, but Customer identification is optional at Review; it is not a separate workflow selector or a prerequisite for composing a Hamper.
 2. The employee always composes Hamper(s) in the same workspace. At Review, the system derives the presentation and association from the Customer information actually supplied/selected:
-   - **No Customer identified:** Customer association is null. The Context is a normal no-Customer Context, not an anonymous/anonymized Customer or separate Display record. The normal case is one Hamper configuration; do not create a fake Customer or require Customer data.
+   - **No Customer identified:** Customer association is null. The Context is a normal no-Customer Context, not an no-Customer/anonymized Customer or separate Display record. The normal case is one Hamper configuration; do not create a fake Customer or require Customer data.
    - **Customer identified:** associate the Context with that Customer. The Customer Context can contain multiple Hamper configurations, because one Customer may pick multiple baskets. Present and manage the result in the Customer context.
 3. The two cases are one data model, not two capabilities, caches, workflows, commit paths or Picked List systems. Use one Context → zero-or-one Customer association → one-or-more Hamper configurations → Product Lines. Customer association is nullable; the Context and Hamper identity remain valid without it.
-4. The generalized model must support the more expressive Customer case (one Customer Context with multiple Hampers) without making the common anonymous/display case cumbersome. A no-Customer Context normally contains one Hamper, but this is a UI/business default, not a schema cardinality restriction.
+4. The generalized model must support the more expressive Customer case (one Customer Context with multiple Hampers) without making the common no-Customer/display case cumbersome. A no-Customer Context normally contains one Hamper, but this is a UI/business default, not a schema cardinality restriction.
 5. Review must not ask the employee to choose “Display” versus “Customer”. It determines the case from the resolved Customer state. If all Customer-identifying fields are empty and no existing Customer is selected, treat it as no Customer. If Customer details are partially entered or ambiguous, do not silently create/match a Customer or misclassify the data; show a clear completion/resolve path and preserve the composition.
 6. Do not invent mandatory Customer fields. If prior Customer-associated records exist in the committed Picked List, audit those records and the previously selected phone-primary matching rule before defining normalization/duplicate resolution. Do not assume an external Customer master/feed: new Customer details originate from employee-entered consultation information at final Review. Define privacy, visibility, retention and persistence only for fields actually collected. An empty Customer is not a Customer record.
 7. Both cases use the same explicit Context Save, revision, local Working State/Edit Working State, shared Picked Hamper List, concurrency, detach/delete and authoritative read-back contracts. Customer association and its authorized fields are included in the same atomic Context aggregate when present.
@@ -456,8 +456,8 @@ This decision supersedes every conflicting 2026-12-25 statement that Customer is
 **Required specification reconciliation**
 
 - Reopen Customer as an in-scope optional association and Review branch, not a deferred feature.
-- Restore Customer data audit and privacy/security decisions as required specification gates only for the fields actually collected/persisted. Do not block anonymous Hamper composition on Customer fields.
-- Define how the Picked List presents anonymous single-Hamper Contexts versus Customer-associated multi-Hamper Contexts without splitting the underlying aggregate.
+- Restore Customer data audit and privacy/security decisions as required specification gates only for the fields actually collected/persisted. Do not block no-Customer Hamper composition on Customer fields.
+- Define how the Picked List presents no-Customer single-Hamper Contexts versus Customer-associated multi-Hamper Contexts without splitting the underlying aggregate.
 - Reconcile Customer matching/selection, Context creation/continuation and the existing phone-primary decision against actual DEV data before finalizing field requirements.
 - Update ED, PCR-01, RD-04 and SPEC-05 consistently. Do not initialize runtime or change schemas until the complete corrected specification and plan are approved.
 
@@ -526,7 +526,7 @@ This correction established the shared platform portfolio principle. Its provide
 
 ### Budget semantics
 
-Budget is normally a **per-Hamper reference**, not a hard validation cap unless the employee or an approved business rule explicitly makes it one. It is contextual planning information. It can be blank for anonymous/display Hamper and must not be treated as a permanent Customer attribute. The employee may revise it in the current Context.
+Budget is normally a **per-Hamper reference**, not a hard validation cap unless the employee or an approved business rule explicitly makes it one. It is contextual planning information. It can be blank for no-Customer/display Hamper and must not be treated as a permanent Customer attribute. The employee may revise it in the current Context.
 
 This earlier correction records business direction, not a requirement to freeze runtime. DEV runtime, ED and PCR-01 are now being advanced with the specification in the same PR #438. Production remains excluded and remote persistence remains subject to R4/R5 gates.
 
@@ -562,7 +562,7 @@ This section is the latest binding decision record and supersedes earlier open q
 - Multiple Contexts for one Customer remain separate and distinguishable.
 
 ### Customer actions
-- Gỡ Customer: remove the association from the selected Context/group and preserve all Hamper configurations, Product Lines and quantities. The Hampers become anonymous entries.
+- Gỡ Customer: remove the association from the selected Context/group and preserve all Hamper configurations, Product Lines and quantities. The Hampers become no-Customer entries.
 - Xóa Customer: delete the Customer and all Hamper data belonging to that Customer. This requires an explicit confirmation naming the complete deletion scope.
 - Xóa one Hamper: delete only that Hamper and its Product Lines.
 - Product Line deletion/edit is a micro-edit staged until explicit Save.
@@ -627,12 +627,12 @@ This direction does not waive Customer PII/field, transaction, backup/restore or
 
 ## R4B owner-confirmed policy — Customer retention and no-Customer Context (2026-12-30)
 
-The following decisions are binding and supersede older “anonymous/display-style Context” terminology:
+The following decisions are binding and supersede older “no-Customer/display-style Context” terminology:
 
 1. Customer PII is retained until an employee explicitly deletes the Customer through the authorized destructive operation. No automatic TTL, expiry or anonymization.
-2. A Hamper pick without Customer is a normal Context with a nullable Customer association. It is not an anonymous Customer, synthetic Customer or second workflow.
+2. A Hamper pick without Customer is a normal Context with a nullable Customer association. It is not an no-Customer Customer, synthetic Customer or second workflow.
 3. Customer-associated and no-Customer Hampers share one aggregate/lifecycle and one authoritative Picked List source. The list presents no-Customer Hampers directly and Customer-associated Contexts as expandable Customer/pick groups.
 4. Customer deletion cascades to all dependent Hamper business data atomically after explicit scope confirmation and is server-authorized/audited. A restore must not resurrect a Customer deleted after the backup snapshot.
 5. Phone-primary matching remains the prior business direction, but phone is not assumed mandatory or unique. Normalization, shared numbers and duplicate resolution remain open until actual source/intake evidence is reviewed.
 
-R4B remains partially open: confirm exact Customer field requiredness/optional metadata, PII visibility, phone canonicalization/shared-number/duplicate rules, audit field contract, and numeric/monetary limits. Do not invent these values or implement schema from assumptions. R4E must approve finite backup retention and deletion propagation/recovery semantics.
+R4B remains partially open: define PII visibility/handling only if Customer details are voluntarily supplied, audit fields for Customer deletion when applicable, and numeric/monetary limits. No Customer field is required for Hamper operation. R4E must approve finite backup retention and deletion propagation/recovery semantics.
