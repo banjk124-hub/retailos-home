@@ -1049,3 +1049,11 @@ Do not mark Runtime accepted from UI appearance alone. Evidence must cover domai
 - The UI remains one Context-owned Working Session; Basket stays scoped to the selected Gift Set, while Review aggregates all Gift Sets. Existing source reconciliation and IndexedDB v3 compatibility are retained.
 - No Customer/PII, authoritative Save, Picked List, backend schema, Cloudflare/Supabase resource, Production resource or deployment change.
 - **Acceptance pending:** the new source and browser tests have been committed to PR #438, but exact-head GitHub Actions has not yet been observed for this updated head. Do not mark R2 complete until exact-head CI is green and failures/diff are reviewed. Physical-device acceptance remains separate.
+
+
+### R2 follow-up — lease-aware resume and stale-tab safety
+
+- `resumeSavedSession` now claims the active checkpoint lease before restoring Context into editable Workspace state. If another tab still owns the checkpoint, resume is rejected and the Session Switcher remains open with explicit error feedback.
+- A persistence failure caused by foreign ownership stops further automatic heartbeat/debounce retries in that tab. This prevents a stale tab from silently taking over when the current owner's lease later expires.
+- Discard reads the active checkpoint and clears it only when session identity and writer ownership still match; a foreign tab's checkpoint is not removed.
+- Added a browser test for Session Switcher resume rejection while a second tab holds a live lease. Exact-head CI for this final source/test head remains pending.
