@@ -671,7 +671,7 @@ The current binding technical direction is documented in [HMP-R4-FREE-FIRST-ARCH
 
 ## R4B binding amendment — Customer retention and unified no-Customer Context (2026-12-30)
 
-- A no-Customer Hamper pick is a normal Context with a nullable Customer association. It is not an no-Customer Customer, anonymized record or separate Display workflow. Both Customer-associated and no-Customer picks share one aggregate, lifecycle and authoritative Picked List source.
+- A no-Customer Hamper pick is a normal Context with a nullable Customer association. It is not an anonymous Customer, anonymized record or separate Display workflow. Both Customer-associated and no-Customer picks share one aggregate, lifecycle and authoritative Picked List source.
 - Customer PII is retained until an employee explicitly invokes the authorized Customer delete operation. No automatic TTL, expiry or anonymization. Customer delete requires explicit cascade-scope confirmation, active-employee authorization, atomic deletion and non-PII audit.
 - Picked List renders no-Customer Hampers directly; Customer-associated Contexts are grouped by Customer/pick context with approved fields, Pick date and Hamper count, expandable to Hampers and Product Lines.
 - Customer name/phone are optional identity attributes only when an employee voluntarily identifies a Customer; company/MST are optional metadata. Requested quantity and optional per-Hamper reference budget belong to Context; budget is not a hard price cap. Optional Customer PII visibility/handling, audit retention where Customer records exist, numeric maxima and currency precision remain specification gates. Customer input is never mandatory.
