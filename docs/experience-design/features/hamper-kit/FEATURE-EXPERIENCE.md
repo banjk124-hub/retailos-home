@@ -740,3 +740,24 @@ See [HMP-R4-FREE-FIRST-ARCHITECTURE.md](../../../seasonal/hamper/HMP-R4-FREE-FIR
 - Offline composition is retained. The committed Picked List is marked unverified while offline; PII is not persisted in the Working Session.
 - Realtime quietly invalidates the affected scope. The UI coalesces events and rereads authoritative state; reconnect/foreground catches up without continuous polling.
 - Provider outage or quota exhaustion preserves composition and avoids a paid fallback. Keep desktop/mobile behavior and existing Basket geometry unchanged.
+## 2026-12-30 — Mobile Product Discovery and Composition M0–M3
+
+The mobile Search and Session Composition surface is a coordinated viewport state machine. Search and Product Discovery remain the primary task; composition is progressively disclosed without changing the underlying Context/Gift Set state.
+
+- **M0 — Idle/browse:** Search is not focused. Show the normal composition surface and active Gift Set context; the product result region remains available.
+- **M1 — Search focused:** Focus collapses the detailed composition into a compact active-Gift-Set summary, freeing vertical space for the query and results. Preserve query, selected Gift Set and Product Lines.
+- **M2 — Keyboard visible:** Use VisualViewport measurements to bound the mobile workspace to the actually visible area. Search results own their scroll container; the employee must not need to scroll the whole page past the keyboard to reach result rows. Do not resize or reposition the fixed Basket as a side effect.
+- **M3 — Composition expanded:** An explicit compact-bar toggle expands the bounded composition panel while leaving search query and results intact and reachable. The toggle must not steal search focus during pointer interaction; focus and keyboard state must remain coherent when the employee returns to Search.
+
+### M0–M3 micro-interaction and invariants
+
+- Search focus transitions M0 → M1 without a route change, modal or loss of composition.
+- Keyboard appearance transitions M1 → M2 using window.visualViewport; viewport resize/scroll events update only the mobile workspace's visible-height constraint.
+- Expanding/collapsing composition transitions M1/M2 ↔ M3 without clearing query, results, active Gift Set or Product Lines.
+- Search result scrolling is isolated to the result region. The document itself must not become the required scroll owner to reach results above the keyboard.
+- Basket remains a fixed lower region with its existing portal ownership and geometry. This slice does not modify Basket component, portal host/outlet, dock sizing or Desktop presentation.
+- Reduced-motion and keyboard accessibility remain part of final acceptance. Playwright responsive evidence is not a substitute for physical iOS Safari and Android Chrome checks.
+
+### Acceptance evidence
+
+Automated browser tests cover M0/M1/M2/M3, keyboard viewport simulation, composition expand/collapse, and query/result retention. Physical-device checks must still verify actual iOS Safari/Android Chrome keyboard occlusion, focus behavior, safe-area insets and touch scrolling before device acceptance is closed.
