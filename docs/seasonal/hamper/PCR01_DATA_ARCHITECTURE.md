@@ -915,25 +915,26 @@ The Review routing decision is a transient state machine separate from `DisplayC
 - Cloudflare DEV has `retailos-auth-dev` and `retailos-data-dev`, but zero D1 databases. The Data Worker is already the R2 + SnapshotHub snapshot plane and must remain separate from Hamper business operations.
 - The Auth Worker exposes internal `GET /auth/me` via service binding. It verifies a live employee session and returns the employee profile. A future Hamper API must use that trusted profile and enforce a server-side operation permission matrix; client-provided role/department/position is not authorization.
 
-### Candidate Hybrid topologies — no provider preselection
+### Binding provider allocation — R4A (2026-12-30)
 
-1. `PWA → Cloudflare Worker/API → Supabase Postgres` for trusted edge routing/authorization integration with one Postgres transaction owner; Supabase Realtime publishes post-commit invalidation. This uses both providers without splitting aggregate authority.
-2. `PWA → Cloudflare Worker/API → D1` for the aggregate store, while Supabase remains employee Auth/profile and a separate, explicitly designed event/reconciliation path connects committed changes to other devices.
-3. Separate data domains may use different providers (for example, business aggregate in Postgres and object assets in R2) where each domain has one clear owner.
-
-The existing Auth Worker validates employee identity/profile, and the Data Worker remains the snapshot delivery plane. Any new API must enforce server-side operation permissions using trusted profile data. No Customer PII in Realtime payloads, no direct public D1 access, and no dual-authoritative writes.
+- PWA owns local product discovery, calculation, composition, Review, Working State and local conflict presentation.
+- Supabase Postgres is the single authoritative owner for committed Customer/Context/Hamper aggregate data and executes atomic operations through narrowly scoped authenticated RPCs.
+- Supabase private Broadcast is the post-commit invalidation plane; clients reread authoritative state and recover missed events through open/foreground/reconnect snapshot catch-up.
+- Existing Cloudflare Auth Worker retains trusted employee profile/session verification. Existing Cloudflare Data Worker + R2/SnapshotHub retain snapshot distribution. They are not repurposed as a second Hamper aggregate writer.
+- Cloudflare D1 is not selected for the Hamper aggregate. No new Hamper Worker/BFF, Edge Function, Durable Object, Queue, KV or extra database is introduced without measured necessity.
+- Cloudflare and Supabase may both participate in one feature, but ownership is explicit and no synchronous dual-write is permitted.
 
 ### Transaction and synchronization contract to prove
 
 - For Supabase Postgres: one atomic transaction/RPC boundary; RLS/grants and server-side role checks; expected-revision CAS; idempotency ledger; conflict/no-child-write behavior; and idempotency-key read-back after uncertain outcomes.
-- For D1: `batch([...])` atomicity, guarded revision CAS, conditional child writes, idempotency ledger and read-back. D1 is single-threaded per database; index Customer/Context paths, bound result sizes and measure peak employee contention.
-- For either store: one aggregate revision and one authoritative commit; a duplicate idempotency key cannot append twice; stale revision cannot mutate children; unknown outcomes are resolved by read-back, not a new logical operation.
+- D1 transaction proof is not part of the selected Hamper path. Do not create a D1 database or implement a parallel D1 transaction model for this aggregate.
+- For the selected Supabase Postgres store: one aggregate revision and one authoritative commit; a duplicate idempotency key cannot append twice; stale revision cannot mutate children; unknown outcomes are resolved by idempotency-key read-back, not a new logical operation.
 - Realtime is post-commit invalidation only. Event payload contains opaque aggregate ID/revision and approved metadata, not Customer PII or full composition. Clients reread authoritative state; reconnect/foreground snapshot catch-up recovers missed events.
 - If Cloudflare and Supabase both participate in a feature, specify which one stores the aggregate, which one executes the API, which one emits/consumes invalidations and how failure/retry is recovered. No synchronous dual-write of the same aggregate.
 
 ### Approval gates
 
-Provider allocation is intentionally open pending comparative proof. Supabase DEV organization/project are confirmed Free and healthy; the current public schema contains only employee/account-directory/audit tables, with no Customer/Context/Hamper tables or RPCs, and no Edge Functions. Cloudflare DEV has Auth and Data Workers but zero D1 databases; the Data Worker remains R2 + SnapshotHub snapshot delivery. Cloudflare billing tier and usage headroom remain unverified. Customer phone normalization/shared-number/duplicate policy, PII visibility/retention/deletion, employee permission matrix, both provider transaction proofs, cross-provider invalidation/recovery, backup/restore and owner approval remain open. Do not create D1, Worker bindings, schema, migration, API routes or remote records until these gates close.
+R4A provider allocation is closed at architecture level: Supabase Postgres owns the committed Hamper aggregate; Supabase private Broadcast carries post-commit invalidation; existing Cloudflare Auth/Data Workers and R2/SnapshotHub retain their current roles. Supabase DEV organization/project are confirmed Free and healthy, but the live schema still has no Customer/Context/Hamper tables or RPCs. Cloudflare DEV has Auth and Data Workers but zero D1 databases; its billing tier and usage headroom remain to be verified in R4E. R4B Customer/PII/matching/validation, R4C selected Postgres transaction proof, R4D Broadcast/recovery proof and R4E backup/restore/capacity remain open. Do not create schema, migrations, RPCs, Realtime publication, new Worker/D1 resources, secrets or remote records before R4 exit and explicit R5 authorization.
 
 ## R2 writer identity hardening — duplicated browser tabs (2026-12-30)
 
