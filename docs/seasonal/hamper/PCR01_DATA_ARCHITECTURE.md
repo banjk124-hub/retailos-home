@@ -970,3 +970,16 @@ The detailed provider and transaction contract is [HMP-R4-FREE-FIRST-ARCHITECTUR
 - Unsaved drafts remain device-local. Offline composition/calculation remains available; an offline Save is not accepted as a remote commit and must preserve the exact draft.
 - R4 does not yet authorize schema deployment. Customer phone normalization/shared-number/duplicate resolution, PII visibility/retention/backup policy and numeric limits must be closed before R5 schema/RPC implementation.
 - Capacity is budgeted across all RetailOS modules. No paid upgrade or hidden paid fallback is permitted.
+
+## R4B binding correction — Customer retention and Picked List read projection (2026-12-30)
+
+This correction supersedes earlier “anonymous Context/anonymous Hamper” terminology where it implies anonymization or a Customer subtype.
+
+- The committed Context aggregate has an optional Customer association. Null association means the employee picked Hamper without a Customer; no Customer row is created and no separate cache, workflow or commit path exists.
+- Customer PII remains in the authoritative Customer domain until explicit employee deletion. No automatic TTL or anonymization. Customer delete is an authorized atomic cascade with audit; replicas reconcile the authoritative deletion and stale clients cannot resurrect it.
+- Picked List is one authoritative projection: no-Customer Contexts appear as direct Hamper entries; Customer-associated Contexts appear as expandable Customer/pick groups with approved fields, Pick date and Hamper count. This is presentation-only differentiation.
+- Do not persist Customer PII in Working State, IndexedDB, URLs, analytics, Realtime or routine logs. Lookup results are minimal and memory-only, cleared on logout, account switch and session expiry.
+- Phone-primary matching is not a unique-phone constraint or proof that phone is mandatory. Normalization, shared numbers, duplicate collisions and match resolution remain gated on actual data/intake evidence.
+- Backup copies require encryption and restricted access. R4E must define finite retention and replay/verify post-backup deletions before restore publication; a tombstone must not retain deleted PII.
+
+R4B is not fully closed until Customer field requiredness/optional metadata, employee PII visibility, destructive audit fields and exact numeric/monetary constraints are evidenced and accepted. No schema/RPC/RLS changes are authorized by this amendment.
