@@ -71,7 +71,7 @@ SELECT public.assert_true((SELECT bool_and(
   AND payload ? 'event_id'
   AND payload ? 'context_id'
   AND payload ? 'revision'
-  AND jsonb_object_length(payload)=4
+  AND (SELECT count(*) FROM jsonb_object_keys(payload))=4
 ) FROM realtime.messages),
  'Broadcast payload contains only the minimal non-PII allowlist');
 SELECT public.assert_true((SELECT count(*)=0 FROM realtime.messages WHERE extension <> 'broadcast'),
