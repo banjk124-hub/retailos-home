@@ -94,3 +94,8 @@ The current owner-confirmed behavior and engineering sequence are governed by:
 Older statements in this README or linked history that treat Customer as excluded, require Archive/Restore, describe event-by-event replay, or state that Runtime must remain permanently unauthorized are superseded by the current authority above.
 
 Current execution gate: PR #429 R1 must pass all required CI checks on its exact head and complete source review before merge. After merge, re-audit DEV main and then start R2 from that verified main. Every slice aligns business, data/PCR-01, ED and executable acceptance. Production remains excluded.
+
+
+## Current R4 architecture
+
+The current frontend-first/free-first provider and data boundary is [HMP-R4-FREE-FIRST-ARCHITECTURE.md](./HMP-R4-FREE-FIRST-ARCHITECTURE.md). It supersedes earlier D1/provider candidate hypotheses for Hamper. See also the current [Implementation Status](./IMPLEMENTATION_STATUS.md).
