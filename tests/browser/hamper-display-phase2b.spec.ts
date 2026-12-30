@@ -3049,3 +3049,193 @@ test('Hamper Gift Sets stay in one Session and scope Basket to the selected Gift
     };
   }, fixture.userId)).toEqual({ giftSetCount: 1, retainedProduct: true });
 });
+
+
+test('Hamper v2 IndexedDB migration preserves active and retained multi-line work, then round-trips a multi-Gift-Set session', async ({ page }) => {
+  await seedAuthenticatedSession(page);
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  const result = await page.evaluate(async (userId) => {
+    const databaseName = 'retailos-hamper-display-cache';
+    await new Promise<void>((resolve, reject) => {
+      const request = indexedDB.deleteDatabase(databaseName);
+      request.onsuccess = () => resolve();
+      request.onerror = () => reject(request.error ?? new Error('Could not clear isolated Hamper database.'));
+      request.onblocked = () => reject(new Error('Hamper database remained open before migration fixture setup.'));
+    });
+
+    const line = {
+      rowId: 'gold:00012345',
+      name: 'Legacy product',
+      goldcode: '00012345',
+      barcode: '8931234567890',
+      quantity: 3,
+      appliedUnitPrice: 42000,
+      regularUnitPrice: 50000,
+      discountPercentage: 16,
+      rawDisplayPrice: '42.000',
+      promotionNote: null,
+      pricePresentation: 'single',
+      sourceFingerprint: 'legacy-source-fingerprint',
+      stockAtSelection: 8,
+      sourceMissing: false,
+      sourceChanged: false,
+    };
+    const createdAt = '2026-12-19T08:00:00.000Z';
+    const active = {
+      userId, sessionId: 'hmp-r2-v2-active', createdAt, updatedAt: createdAt,
+      sourceReleaseId: 'legacy-release', sourceSnapshotDate: '2026-12-19', lines: [line],
+    };
+    const retained = {
+      ...active, sessionId: 'hmp-r2-v2-retained', retainedAt: createdAt,
+      lines: [{ ...line, quantity: 2 }],
+    };
+
+    await new Promise<void>((resolve, reject) => {
+      const request = indexedDB.open(databaseName, 2);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        db.createObjectStore('working-active', { keyPath: 'userId' });
+        const sessions = db.createObjectStore('working-sessions', { keyPath: ['userId', 'sessionId'] });
+        sessions.createIndex('by-user', 'userId', { unique: false });
+      };
+      request.onerror = () => reject(request.error ?? new Error('Could not create v2 migration fixture.'));
+      request.onsuccess = () => {
+        const db = request.result;
+        const tx = db.transaction(['working-active', 'working-sessions'], 'readwrite');
+        tx.objectStore('working-active').put(active);
+        tx.objectStore('working-sessions').put(retained);
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onerror = () => reject(tx.error ?? new Error('Could not seed v2 Working State records.'));
+        tx.onabort = () => reject(tx.error ?? new Error('v2 Working State seed aborted.'));
+      };
+    });
+
+    const module = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    const migratedActive = await module.readDisplayActiveWorkingState(userId);
+    const migratedSessions = await module.listDisplayWorkingSessions(userId);
+    const version = await new Promise<number>((resolve, reject) => {
+      const request = indexedDB.open(databaseName);
+      request.onsuccess = () => { const db = request.result; const value = db.version; db.close(); resolve(value); };
+      request.onerror = () => reject(request.error ?? new Error('Could not verify upgraded database version.'));
+    });
+
+    const secondLine = { ...line, rowId: 'gold:00012346', name: 'Second product', quantity: 1 };
+    const context = {
+      id: 'hmp-r2-roundtrip-context',
+      requestedHamperQuantity: 3,
+      budgetPerHamper: 100000,
+      activeGiftSetId: 'hmp-r2-gift-set-b',
+      giftSets: [
+        { id: 'hmp-r2-gift-set-a', name: 'Hamper A', physicalQuantity: 2, budgetOverridePerHamper: null, lines: [line] },
+        { id: 'hmp-r2-gift-set-b', name: 'Hamper B', physicalQuantity: 1, budgetOverridePerHamper: 120000, lines: [secondLine] },
+      ],
+    };
+    const multiSetSession = {
+      userId, sessionId: 'hmp-r2-multi-gift-set-retained', createdAt, updatedAt: createdAt,
+      sourceReleaseId: 'legacy-release', sourceSnapshotDate: '2026-12-19',
+      lines: [line, secondLine], context, retainedAt: createdAt,
+    };
+    await module.saveDisplayWorkingSession(multiSetSession);
+    const roundTrip = await module.readDisplayWorkingSession(userId, multiSetSession.sessionId);
+    return {
+      version,
+      active: migratedActive ? {
+        sessionId: migratedActive.sessionId,
+        quantity: migratedActive.lines[0]?.quantity,
+        contextId: migratedActive.context?.id,
+        giftSetId: migratedActive.context?.giftSets[0]?.id,
+      } : null,
+      retained: migratedSessions.map((session: { sessionId: string; context?: { giftSets: Array<{ lines: unknown[] }> } }) => ({
+        sessionId: session.sessionId,
+        lineCount: session.context?.giftSets.reduce((count, giftSet) => count + giftSet.lines.length, 0) ?? 0,
+      })),
+      roundTrip: roundTrip ? {
+        contextId: roundTrip.context?.id,
+        activeGiftSetId: roundTrip.context?.activeGiftSetId,
+        giftSets: roundTrip.context?.giftSets.map((giftSet: { id: string; physicalQuantity: number; budgetOverridePerHamper: number | null; lines: Array<{ rowId: string; quantity: number }> }) => ({
+          id: giftSet.id,
+          physicalQuantity: giftSet.physicalQuantity,
+          budgetOverridePerHamper: giftSet.budgetOverridePerHamper,
+          lines: giftSet.lines.map((entry) => ({ rowId: entry.rowId, quantity: entry.quantity })),
+        })),
+      } : null,
+    };
+  }, authTestProfiles.owner.userId);
+
+  expect(result.version).toBe(3);
+  expect(result.active).toEqual({
+    sessionId: 'hmp-r2-v2-active',
+    quantity: 3,
+    contextId: 'context:hmp-r2-v2-active',
+    giftSetId: 'gift-set:hmp-r2-v2-active',
+  });
+  expect(result.retained).toContainEqual({ sessionId: 'hmp-r2-v2-retained', lineCount: 1 });
+  expect(result.roundTrip).toEqual({
+    contextId: 'hmp-r2-roundtrip-context',
+    activeGiftSetId: 'hmp-r2-gift-set-b',
+    giftSets: [
+      { id: 'hmp-r2-gift-set-a', physicalQuantity: 2, budgetOverridePerHamper: null, lines: [{ rowId: 'gold:00012345', quantity: 3 }] },
+      { id: 'hmp-r2-gift-set-b', physicalQuantity: 1, budgetOverridePerHamper: 120000, lines: [{ rowId: 'gold:00012346', quantity: 1 }] },
+    ],
+  });
+});
+
+test('Hamper active Working State lease prevents foreign-tab overwrite and allows one takeover after expiry', async ({ page }) => {
+  await seedAuthenticatedSession(page);
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  const result = await page.evaluate(async (userId) => {
+    const module = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    await module.clearDisplayWorkingState(userId);
+    const now = new Date().toISOString();
+    const baseLine = {
+      rowId: 'gold:00012345', name: 'Lease product', goldcode: '00012345', barcode: '8931234567890',
+      quantity: 1, appliedUnitPrice: 10000, regularUnitPrice: 10000, discountPercentage: null,
+      rawDisplayPrice: '10000', promotionNote: null, pricePresentation: 'single',
+      sourceFingerprint: 'lease-source', stockAtSelection: 5, sourceMissing: false,
+    };
+    const base = {
+      userId, sessionId: 'hmp-r2-lease-session', createdAt: now, updatedAt: now,
+      sourceReleaseId: 'lease-release', sourceSnapshotDate: '2026-12-19', lines: [baseLine],
+      writerId: 'writer-a', leaseExpiresAt: new Date(Date.now() + 60_000).toISOString(),
+    };
+    await module.saveDisplayActiveWorkingState(base);
+    const contender = { ...base, writerId: 'writer-b', updatedAt: new Date().toISOString(), lines: [{ ...baseLine, quantity: 9 }] };
+    let blockedWhileOwned = false;
+    try { await module.saveDisplayActiveWorkingState(contender); } catch { blockedWhileOwned = true; }
+    const afterBlocked = await module.readDisplayActiveWorkingState(userId);
+
+    const malformedLease = { ...base, leaseExpiresAt: 'not-a-date' };
+    await module.saveDisplayActiveWorkingState(malformedLease);
+    let blockedMalformedLease = false;
+    try { await module.saveDisplayActiveWorkingState(contender); } catch { blockedMalformedLease = true; }
+
+    const expiredLease = { ...base, leaseExpiresAt: new Date(Date.now() - 1_000).toISOString() };
+    await module.saveDisplayActiveWorkingState(expiredLease);
+    const takeoverA = { ...contender, writerId: 'writer-b', leaseExpiresAt: new Date(Date.now() + 60_000).toISOString() };
+    const takeoverB = { ...contender, writerId: 'writer-c', leaseExpiresAt: new Date(Date.now() + 60_000).toISOString(), lines: [{ ...baseLine, quantity: 7 }] };
+    const attempts = await Promise.allSettled([
+      module.saveDisplayActiveWorkingState(takeoverA),
+      module.saveDisplayActiveWorkingState(takeoverB),
+    ]);
+    const finalState = await module.readDisplayActiveWorkingState(userId);
+    return {
+      blockedWhileOwned,
+      ownerPreservedAfterBlockedWrite: afterBlocked?.writerId === 'writer-a' && afterBlocked.lines[0]?.quantity === 1,
+      blockedMalformedLease,
+      takeoverFulfilled: attempts.filter((entry) => entry.status === 'fulfilled').length,
+      takeoverRejected: attempts.filter((entry) => entry.status === 'rejected').length,
+      finalWriter: finalState?.writerId,
+      finalQuantity: finalState?.lines[0]?.quantity,
+    };
+  }, authTestProfiles.owner.userId);
+
+  expect(result).toEqual({
+    blockedWhileOwned: true,
+    ownerPreservedAfterBlockedWrite: true,
+    blockedMalformedLease: true,
+    takeoverFulfilled: 1,
+    takeoverRejected: 1,
+    finalWriter: expect.stringMatching(/^writer-[bc]$/),
+    finalQuantity: expect.any(Number),
+  });
+});
