@@ -950,3 +950,9 @@ Provider allocation is intentionally open pending comparative proof. Supabase DE
 - R3A anonymous Review routing and PII-free routing state are implemented. Customer lookup, matching and eligible Context retrieval remain intentionally unavailable until an authoritative read contract exists.
 - R4 must compare hybrid capability allocation by function: employee identity/profile, trusted API/authorization, Customer+Context aggregate transaction, post-commit invalidation, snapshot distribution, object assets, audit and operational recovery. Each aggregate has one authoritative writer; cross-provider API execution and invalidation are allowed, synchronous dual-write is not.
 - Before any remote Customer/Context code, define phone normalization/shared-number/duplicate resolution, PII field visibility and retention/deletion, employee operation permissions, expected-revision CAS, idempotency and unknown-outcome read-back, event replay/catch-up, backup/export/restore and quota/latency headroom. No provider schema, Worker, D1 database, binding, secret or Production resource is created by this specification step.
+
+
+### R3A routing invariant hardening — 2026-12-30
+
+- A `resolved` Customer state must carry a non-empty opaque Customer ID. An empty/whitespace ID cannot arm either a new-Customer Context route or a supplement route.
+- Added a regression test for an empty resolved Customer ID. This closes a model-level gap without adding PII, lookup behavior or persistence.
