@@ -1293,7 +1293,7 @@ test('Hamper Review resolves an empty Customer association to a valid anonymous 
   await expect(routing).toBeVisible();
   await expect(routing).toHaveAttribute('data-review-route', 'anonymous-new-context');
   await expect(routing).toContainText('Chưa gắn khách hàng');
-  await expect(routing).toContainText('Context này tiếp tục theo dạng Hamper ẩn danh');
+  await expect(routing).toContainText('Context này được lưu dưới dạng không gắn Customer');
   await expect(routing).toContainText('Không tạo hồ sơ khách hàng trống');
   await expect(review.getByRole('button', { name: 'Commit chưa khả dụng' })).toBeDisabled();
 });
