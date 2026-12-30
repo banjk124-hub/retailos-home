@@ -1219,3 +1219,58 @@ test("Owner batch account lifecycle supports suspend and activate with session e
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("internal session verification uses the live-session RPC without reading an employee profile", async () => {
+  const originalFetch = globalThis.fetch;
+  let sessionChecks = 0;
+  let profileReads = 0;
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.endsWith("/auth/v1/user")) return Response.json({ id: USER_ID });
+    if (url.endsWith("/rest/v1/rpc/retailos_is_session_live")) {
+      sessionChecks += 1;
+      return Response.json(true);
+    }
+    if (url.includes("/rest/v1/employee_accounts?select=")) {
+      profileReads += 1;
+      throw new Error("session-only verification must not fetch the employee profile");
+    }
+    throw new Error("unexpected request: " + url);
+  };
+  try {
+    const response = await worker.fetch(new Request("https://auth.example/auth/verify", {
+      headers: { origin: ORIGIN, authorization: "Bearer " + TEST_HS256_TOKEN },
+    }), makeEnv());
+    assert.equal(response.status, 204);
+    assert.equal(await response.text(), "");
+    assert.equal(sessionChecks, 1);
+    assert.equal(profileReads, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("internal session verification rejects revoked or password-change-required sessions", async () => {
+  const originalFetch = globalThis.fetch;
+  let profileReads = 0;
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.endsWith("/auth/v1/user")) return Response.json({ id: USER_ID });
+    if (url.endsWith("/rest/v1/rpc/retailos_is_session_live")) return Response.json(false);
+    if (url.includes("/rest/v1/employee_accounts?select=")) {
+      profileReads += 1;
+      throw new Error("session-only verification must not fetch the employee profile");
+    }
+    throw new Error("unexpected request: " + url);
+  };
+  try {
+    const response = await worker.fetch(new Request("https://auth.example/auth/verify", {
+      headers: { origin: ORIGIN, authorization: "Bearer " + TEST_HS256_TOKEN },
+    }), makeEnv());
+    assert.equal(response.status, 401);
+    assert.equal(profileReads, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
