@@ -74,14 +74,14 @@ export function summarizeComposition(lines: readonly CompositionLine[]): Composi
   ).length;
   const unresolvedCount = lines.filter((line) =>
     line.sourceStatus !== 'available' || line.unitPrice === null
-      || !Number.isFinite(line.unitPrice) || line.unitPrice < 0,
+      || !Number.isSafeInteger(line.unitPrice) || line.unitPrice < 0,
   ).length;
   const itemCount = lines.reduce((sum, line) =>
     sum + (Number.isSafeInteger(line.quantity) && line.quantity > 0 ? line.quantity : 0), 0);
   const candidateTotal = lines.length > 0 && unresolvedCount === 0 && invalidQuantityCount === 0
     ? lines.reduce((sum, line) => sum + (line.unitPrice as number) * line.quantity, 0)
     : null;
-  const total = candidateTotal !== null && Number.isFinite(candidateTotal) ? candidateTotal : null;
+  const total = candidateTotal !== null && Number.isSafeInteger(candidateTotal) ? candidateTotal : null;
 
   return { lineCount: lines.length, itemCount, total, unresolvedCount, invalidQuantityCount };
 }
