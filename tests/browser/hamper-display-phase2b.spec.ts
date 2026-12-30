@@ -1265,7 +1265,7 @@ for (const platform of ['desktop', 'mobile'] as const) {
 
 
 
-test('Hamper Review resolves an empty Customer association to a valid anonymous Context', async ({ page }) => {
+test('Hamper Review defaults to a valid no-Customer Context without requiring Customer input', async ({ page }) => {
   await emulatePlatform(page, 'desktop', 1440, 900);
   await seedAuthenticatedSession(page);
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -1289,9 +1289,9 @@ test('Hamper Review resolves an empty Customer association to a valid anonymous 
   const review = page.getByRole('dialog', { name: 'Rà soát Giỏ Hamper' });
   await expect(review).toBeVisible();
   await expect(review).toContainText(fixture.productName);
-  const routing = review.locator('[data-review-customer-state="anonymous"]');
+  const routing = review.locator('[data-review-customer-state="none"]');
   await expect(routing).toBeVisible();
-  await expect(routing).toHaveAttribute('data-review-route', 'anonymous-new-context');
+  await expect(routing).toHaveAttribute('data-review-route', 'no-customer-new-context');
   await expect(routing).toContainText('Chưa gắn khách hàng');
   await expect(routing).toContainText('Context này được lưu dưới dạng không gắn Customer');
   await expect(routing).toContainText('Không tạo hồ sơ khách hàng trống');
