@@ -1215,3 +1215,11 @@ No Supabase schema/RPC/RLS/Realtime publication, Cloudflare resource, secret, bi
 - Auth/Data endpoint tests were updated. This source change is not deployed and its performance effect is unmeasured until a separately approved DEV deployment and telemetry sample.
 - CI #5200 (run 52778277240) completed SUCCESS on the prior docs-only head e02dce7ea40cd0d89617aef173e2b962503a7f8c. The later Auth/Data optimization commits and this evidence amendment require a new exact-head CI run; do not transfer the previous green result to the new head.
 - R4E remains open pending a complete 30-day/seasonal baseline, post-optimization Auth CPU measurement, module demand forecasts, missing Supabase/R2 usage dimensions and owner acceptance of recovery objectives.
+
+
+## 2026-12-30 — Latest Auth/Data optimization CI result
+
+- Exact-head RetailOS CI #5206, run 52779750629, completed **SUCCESS** on source head 7c55cbed0b5394dcdb32c978f702e8c37e75856a. Preflight, Auth Worker security tests (including session-only verification), Data Worker contract tests, responsive/runtime Playwright, IndexedDB/recovery and Hamper geometry evidence all passed. The responsive evidence upload remains conditionally skipped on successful runs.
+- Exact-head isolated PostgreSQL R4 proof run 52779750614 completed **SUCCESS** on the same source head.
+- The following documentation-only correction clarifies that Workers memory is a per-isolate ceiling, not a per-invocation pool, and that the analytics memory field is not an isolate high-water measurement. Memory headroom remains unmeasured.
+- PR #438 remains Draft/Open/unmerged. R4D and R4E remain open; no live Supabase or Cloudflare settings/resources were changed.
