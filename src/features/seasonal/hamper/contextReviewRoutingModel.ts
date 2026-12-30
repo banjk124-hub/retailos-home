@@ -81,7 +81,10 @@ export function chooseReviewSupplement(
 }
 
 export function getReviewRoutingReadiness(state: ReviewRoutingState): ReviewRoutingReadiness {
-  if (state.customer.kind === 'unresolved') return { ready: false, reason: 'customer-resolution-required' };
+  if (state.customer.kind === 'unresolved'
+    || (state.customer.kind === 'resolved' && !state.customer.customerId.trim())) {
+    return { ready: false, reason: 'customer-resolution-required' };
+  }
   if (!state.destination) return { ready: false, reason: 'destination-required' };
   if (state.destination.kind === 'new-context') {
     return {
