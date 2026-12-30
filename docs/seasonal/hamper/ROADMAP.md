@@ -186,7 +186,7 @@ The former shorthand “non-monetary discovery/composition” is superseded. Dis
 | ED journey, opportunities and problem statements | Documented in VS-01A | Owner acceptance |
 | Exact View architecture, motion choreography and interactive prototype | Not started | VS-01B → VS-01D |
 | Detailed data/state/test contracts | Partially specified | VS-01E |
-| Runtime implementation | Ready after docs merge and main audit | Begin from verified merged main; every slice must satisfy ED + PCR-01 and technical gates |
+| Runtime implementation | Active — integrated PR #438 | Runtime, business specification, ED and PCR-01 proceed together in dependency-ordered vertical slices; remote persistence remains gated by R4 exit and R5 approval |
 
 Historical status; VS-01A was subsequently accepted. Current delivery follows the unified Hamper Runtime sequence in HMP-SPEC-05/06 after exact-head CI, documentation merge and merged-main re-audit.
 
