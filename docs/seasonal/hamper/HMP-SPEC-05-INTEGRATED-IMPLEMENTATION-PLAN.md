@@ -3,7 +3,7 @@
 **Status:** Owner-confirmed integrated specification; DEV Runtime is authorized through dependency-ordered vertical slices. Provider/schema/security decisions remain separately gated.  
 **Scope:** One internal store, one Hamper workflow, optional Customer association resolved at Review; no separate Customer workflow or cache.  
 **Authority:** HMP-SPEC-01 business contract, HMP-SPEC-02 ED/View contracts, HMP-SPEC-03 PCR-01 data/cache contract and HMP-SPEC-04 commit/security contract.  
-**Runtime boundary:** DEV Runtime proceeds from the verified merged main in isolated vertical slices. Production remains excluded; no prototype approval gate is inserted between owner-confirmed specifications and source implementation.
+**Runtime boundary:** DEV Runtime, business/data specification, ED and PCR-01 proceed together in dependency-ordered vertical slices on the integrated PR #438 workstream. Re-audit main/source before each slice; no documentation-only merge prerequisite or mandatory prototype gate. Production remains excluded.
 
 ## 1. Delivery objective
 
@@ -26,7 +26,7 @@ The implementation must preserve local-first composition, explicit Save/Commit, 
 - Accessible responsive UI, tests, CI, device acceptance and rollback.
 
 ### Excluded from this release
-- Customer association, Review-time identity resolution and Context destination routing are **included in the unified workflow**. Customer lookup/creation and PII-bearing remote persistence remain gated by the R4B data/privacy contract; no-Customer Context remains valid and uses the same aggregate with a null Customer association.
+- Customer association is optional, never a required intake step. The default Review route is a valid no-Customer Context; no name, phone, lookup or matching is required to compose, review or save. Optional Customer association/destination handling is a separate voluntary path and remains gated by R4B privacy/security contracts; the same aggregate supports `customer_id = NULL`.
 - Branch/site selection, branch partitioning, cross-branch inventory or transfers.
 - Stock reservation, stock decrement, POS bundle behavior or inventory posting.
 - Ready-made catalog until its upstream feed is approved.
