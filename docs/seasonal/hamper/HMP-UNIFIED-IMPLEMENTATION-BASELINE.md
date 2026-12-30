@@ -250,3 +250,12 @@ R2 is active on PR #438. The existing Context aggregate, Workspace ownership and
 - New browser tests cover v2 active/retained migration, multi-Gift-Set persistence round-trip, explicit full-Context resume, live-lease resume rejection and real two-tab concurrent lease takeover with exactly one winner.
 - Existing UI coverage continues to verify active Gift Set selection, Basket scoping, physical Hamper count and Gift Set removal isolation.
 - R2 is **not accepted yet**: the exact-head CI for the new tests must pass and the diff must be reviewed. No Customer/PII, remote Save, provider/schema, Picked List, Production or deployment work is included.
+
+
+## 12. R2 acceptance and R3A routing implementation — 2026-12-30
+
+- R2 passed exact-head RetailOS CI #5076 at `cf454b28463ff00e8bfc302c51416d35aecfb354`. This closes automated DEV CI acceptance for Context/Gift Set Working State, IndexedDB v3 migration and writer lease continuity; physical-device acceptance remains open.
+- R3A adds a PII-free Review routing model and the valid anonymous/new-Context route. Customer identity and destination remain separate decisions; changing Customer invalidates the previous destination; supplement requires a same-Customer eligible Context and expected revision.
+- The Review routing model is transient and does not enter the local Working State, IndexedDB session records or Realtime events. The anonymous Review state does not create a blank Customer profile and does not enable Commit.
+- Existing Customer lookup/new-Customer resolution/supplement UI is not yet implemented. The current DEV Supabase project has no public Customer or Hamper tables after its clean-slate migration; Cloudflare DEV currently has no D1 database and its existing Workers do not bind D1. No authoritative Customer/Context read API is available.
+- Continue with the R4 provider/read-contract proof. No D1 creation, Supabase schema change, Worker deployment, remote Save, Picked List or Production mutation is authorized by this checkpoint.
