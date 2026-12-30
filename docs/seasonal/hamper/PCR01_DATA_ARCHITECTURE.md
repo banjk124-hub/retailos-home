@@ -1021,3 +1021,11 @@ Hamper is not assigned the published provider quota. Supabase organization/proje
 The first R5 Hamper release is no-Customer and does not accept or persist Customer PII. No Customer lookup, matching, manual identity entry or Customer CRUD is included. The Context-to-Customer relationship remains nullable as a domain extension, but no synthetic Customer or untrusted source is introduced. Future optional Customer association must pass a separate privacy/source/visibility/retention/deletion gate.
 
 Initial audit is non-PII operational metadata only: trusted actor UUID, operation, opaque aggregate target, before/after revision, outcome, server timestamp and correlation/idempotency reference. No payload or Customer/product/price/budget fields. Proposed retention is 12 months with controlled purge; staff Picked List does not expose audit rows. R4B is closed for this initial scope; future Customer PII reopens the gate.
+
+## 2026-12-30 — Whole-RetailOS capacity and R4 evidence
+
+The canonical quota ledger is docs/platform/RETAILOS-PLATFORM-CAPACITY-LEDGER.md. Supabase project/org and Cloudflare account/Workers/R2 resource ceilings are shared by every RetailOS module and future module; Hamper does not receive a standalone allowance. PCR-01 forecasts must use the common provider resource unit and accounting window, add existing platform baseline and retry/recovery allowance, and preserve at least 15% unallocated platform reserve. Unknown demand remains unmeasured, not zero.
+
+The first read-only 24-hour snapshot recorded 2,964 estimated Cloudflare Worker invocations, a 9.042 ms approximate maximum sampled Auth Worker CPU value against a 10 ms hard limit, 12 published R2 objects / 1,848,403 payload bytes, and 12,777,139 bytes of Supabase database size. It is insufficient to establish monthly or seasonal headroom. Supabase egress, Realtime messages, peak clients, MAU, Storage bytes and physical disk, plus R2 GB-month and Class A/Class B operations, remain unmeasured.
+
+CI #5198 and the isolated PostgreSQL R4 proof passed on 17c11ff4f07f07131cf7497b577fe04ea335141b. R4D actual Supabase Realtime integration and R4E complete platform capacity acceptance remain open. No provider schema, Realtime setting or Production change is implied.
