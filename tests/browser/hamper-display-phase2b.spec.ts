@@ -3395,7 +3395,7 @@ test('Hamper Session Switcher refuses to resume an interrupted checkpoint owned 
 
     await expect(sessions).toBeVisible();
     await expect(page.locator('.display-hamper__gift-card')).toHaveCount(0);
-    await expect(sessions.getByRole('alert')).toContainText('đang được một tab khác sở hữu');
+    await expect(page.getByRole('alert')).toContainText('đang được một tab khác sở hữu');
     const owner = await ownerTab.evaluate(async (userId) => {
       const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
       const state = await display.readDisplayActiveWorkingState(userId);
