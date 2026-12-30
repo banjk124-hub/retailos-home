@@ -956,3 +956,17 @@ Provider allocation is intentionally open pending comparative proof. Supabase DE
 
 - A `resolved` Customer state must carry a non-empty opaque Customer ID. An empty/whitespace ID cannot arm either a new-Customer Context route or a supplement route.
 - Added a regression test for an empty resolved Customer ID. This closes a model-level gap without adding PII, lookup behavior or persistence.
+
+
+## R4 binding data boundary — frontend-first / free-first (2026-12-30)
+
+The detailed provider and transaction contract is [HMP-R4-FREE-FIRST-ARCHITECTURE.md](./HMP-R4-FREE-FIRST-ARCHITECTURE.md). This section supersedes earlier candidate wording that left D1 and Supabase Postgres as equal Hamper aggregate owners.
+
+- **Authoritative committed owner:** Supabase Postgres, one Context aggregate and one monotonic revision. No D1/Supabase dual write.
+- **Frontend owns:** product discovery over cached snapshots, price projection, stock/demand calculations, composition, Review, local validation, Working State, retained sessions and local three-way conflict resolution.
+- **Server owns only shared truth:** employee/session authorization, Customer identity/matching, committed Context/Gift Set/Product Line records, revision/CAS, idempotency, audit and post-commit invalidation.
+- PWA calls narrowly scoped Supabase RPCs using the employee's authenticated JWT. No service-role key in the client, no extra Hamper Worker/BFF, no Edge Function, D1, Durable Object, Queue or KV by default.
+- Supabase Realtime private Broadcast is a minimal post-commit invalidation hint. The receiver rereads the authoritative projection; app open/foreground/reconnect performs snapshot catch-up. No continuous polling and no PII in events.
+- Unsaved drafts remain device-local. Offline composition/calculation remains available; an offline Save is not accepted as a remote commit and must preserve the exact draft.
+- R4 does not yet authorize schema deployment. Customer phone normalization/shared-number/duplicate resolution, PII visibility/retention/backup policy and numeric limits must be closed before R5 schema/RPC implementation.
+- Capacity is budgeted across all RetailOS modules. No paid upgrade or hidden paid fallback is permitted.
