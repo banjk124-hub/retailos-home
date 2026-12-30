@@ -261,21 +261,36 @@ WHERE context_id IN (
 );
 
 -- Foreign Customer supplement must be rejected before any child mutation.
-DO $$
-DECLARE current_customer uuid; before_children bigint;
+CREATE OR REPLACE FUNCTION assert_supplement_customer(p_context uuid, p_customer uuid)
+RETURNS void LANGUAGE plpgsql
+SET search_path = hamper_r4_test, pg_temp
+AS $
+DECLARE current_customer uuid;
 BEGIN
- SELECT customer_id INTO current_customer FROM contexts
- WHERE id='00000000-0000-0000-0000-000000000007';
- SELECT count(*) INTO before_children FROM gift_sets;
- IF current_customer IS DISTINCT FROM '20000000-0000-0000-0000-000000000002'::uuid THEN
-   PERFORM assert_true((SELECT revision=0 FROM contexts WHERE id='00000000-0000-0000-0000-000000000007'),
-     'foreign Customer supplement leaves revision unchanged');
-   PERFORM assert_true((SELECT count(*) FROM gift_sets)=before_children,
-     'foreign Customer supplement leaves children unchanged');
- ELSE
-   RAISE EXCEPTION 'fixture unexpectedly has matching foreign Customer';
+ SELECT customer_id INTO current_customer FROM contexts WHERE id=p_context AND deleted_at IS NULL;
+ IF NOT FOUND OR current_customer IS DISTINCT FROM p_customer THEN
+   RAISE EXCEPTION 'FOREIGN_CUSTOMER_SUPPLEMENT';
  END IF;
-END $$;
+END $;
+
+DO $
+DECLARE before_children bigint;
+BEGIN
+ SELECT count(*) INTO before_children FROM gift_sets;
+ BEGIN
+  PERFORM assert_supplement_customer(
+   '00000000-0000-0000-0000-000000000007',
+   '20000000-0000-0000-0000-000000000002'
+  );
+  RAISE EXCEPTION 'expected foreign Customer rejection';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM <> 'FOREIGN_CUSTOMER_SUPPLEMENT' THEN RAISE; END IF;
+ END;
+ PERFORM assert_true((SELECT revision=0 FROM contexts WHERE id='00000000-0000-0000-0000-000000000007'),
+   'foreign Customer supplement leaves revision unchanged');
+ PERFORM assert_true((SELECT count(*)=before_children FROM gift_sets),
+   'foreign Customer supplement leaves children unchanged');
+END $;
 
 -- Detach increments Context revision but preserves every Gift Set/Product Line.
 UPDATE contexts SET customer_id=NULL, revision=revision+1
