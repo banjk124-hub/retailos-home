@@ -463,3 +463,12 @@ See [HMP-R4-FREE-FIRST-ARCHITECTURE.md](./HMP-R4-FREE-FIRST-ARCHITECTURE.md) for
 - No new Worker, D1, Supabase Edge Function, Durable Object, Queue or KV is needed for the current Hamper workload. Direct authenticated RPC avoids extra infrastructure and a second authorization hop.
 - R4B–R4E remain required proof slices: Customer/PII contract, RLS/RPC security, atomic transaction/CAS/idempotency, Broadcast authorization/recovery, encrypted backup/restore and whole-RetailOS Free quota measurement.
 - Do not apply a Hamper migration or deploy remote Save until those gates pass. R5 owns schema/RPC/authoritative Save/Picked List implementation after R4 exit.
+
+## R4B binding amendment — Customer retention and unified no-Customer Context (2026-12-30)
+
+- A no-Customer Hamper pick is a normal Context with a nullable Customer association. It is not an anonymous Customer, anonymized record or separate Display workflow. Both Customer-associated and no-Customer picks share one aggregate, lifecycle and authoritative Picked List source.
+- Customer PII is retained until an employee explicitly invokes the authorized Customer delete operation. No automatic TTL, expiry or anonymization. Customer delete requires explicit cascade-scope confirmation, active-employee authorization, atomic deletion and non-PII audit.
+- Picked List renders no-Customer Hampers directly; Customer-associated Contexts are grouped by Customer/pick context with approved fields, Pick date and Hamper count, expandable to Hampers and Product Lines.
+- Customer name/phone are core identity fields when Customer is identified; company/MST are optional. Requested quantity and optional per-Hamper reference budget belong to Context; budget is not a hard price cap. Exact requiredness, phone normalization/shared-number/duplicate policy, PII visibility, audit retention, numeric maxima and currency precision remain evidence/owner-approval gates.
+- Backup retention is separate from live Customer retention. R4E must define finite encrypted backup retention and ensure restore replays/verifies post-backup deletions before the restored dataset is made available.
+- No schema, RPC, RLS, Realtime, Worker or Production change is authorized by this amendment.
