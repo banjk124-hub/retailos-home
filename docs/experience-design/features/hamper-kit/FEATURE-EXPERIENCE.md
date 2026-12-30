@@ -676,3 +676,30 @@ The Display workspace must treat Gift Sets as business entities inside the curre
 - Desktop uses a compact horizontal/grid arrangement that keeps discovery primary. Mobile uses a vertical, touch-sized sequence with stable card geometry and no horizontal overflow. Respect reduced motion and keyboard focus.
 
 The prior detached “Cấu hình Gift Set” row/input treatment is rejected. This correction changes presentation and interaction only; it does not alter the Context data model, local persistence contract, authoritative Save, Supabase, Realtime or customer routing.
+
+
+## 2026-12-30 — R2 Context continuity and R3A Review routing
+
+### R2 runtime/ED binding
+
+- The active Hamper workspace remains one Context with independently selectable Gift Sets. Search, Detail and Basket act on the active Gift Set; Review and stock assessment cover the complete Context.
+- Session Switcher is the only resume entry. Resume must acquire the active writer lease before restored composition becomes editable. A foreign live/malformed lease blocks resume; a tab that loses ownership stops automatic retries. No automatic resume or new resume surface is introduced.
+- The Basket remains the fixed lower region and is outside this slice's geometry changes. Desktop presentation remains protected.
+
+### R3A — Review-time anonymous route
+
+The current Review opens with the anonymous route when no Customer identity has been resolved:
+
+- Present a compact inline section inside the existing Review surface; do not add another modal, page, Customer workflow or Landing entry.
+- State is explicit: “Chưa gắn khách hàng” and “Context này tiếp tục theo dạng Hamper ẩn danh.”
+- Explain that no empty Customer profile is created and no Customer information is written into the local Working Session.
+- Keep the route section in the Review content flow; do not move focus away from Review, change Basket geometry, or reset the underlying Context/Gift Set composition.
+- Customer lookup, new Customer identity resolution and existing-Context destination selection remain unavailable until a trusted Customer data/read contract and privacy/matching audit are complete. Do not show fake search results or a disabled control that implies a working Customer source.
+- When these routes are added, partial/ambiguous identity must be a visible blocking state, not an anonymous fallback. Changing Customer must clear the old destination in place. A resolved Customer must explicitly choose new Context or an eligible existing Context; Customer equality never auto-supplements.
+- Supplement is a distinct operation: append incoming Gift Set configuration(s), preserving every existing configuration and Product Line. It is not an edit.
+
+### R3A micro-interaction and acceptance
+
+- Review entry reveals the routing summary as part of the existing Review content; no independent transition or delayed overlay is introduced.
+- Review close returns focus through the existing Review coordinator. The routing summary is informational and does not claim Save success.
+- Automated browser acceptance checks the anonymous state, explicit new-Context route, no placeholder Customer, preserved composition and disabled Commit. Customer lookup, supplement and committed lifecycle remain gated, not visually simulated.
