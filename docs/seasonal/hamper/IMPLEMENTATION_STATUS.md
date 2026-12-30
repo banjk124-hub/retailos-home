@@ -1021,3 +1021,19 @@ Do not mark Runtime accepted from UI appearance alone. Evidence must cover domai
 - HMP-SPEC-05/06 authorize DEV Runtime in dependency-ordered slices, while provider/security/transaction and Customer privacy gates still constrain authoritative remote writes. Production remains excluded.
 - Detailed source-backed findings and dependency order are recorded in `HMP-UNIFIED-IMPLEMENTATION-BASELINE.md` §9.
 - No runtime source, backend schema, provider resource or Production resource changed in this audit checkpoint. Build/Playwright/CI have not been run in this session; exact-head CI evidence is still required.
+
+## 2026-12-30 — Unified runtime implementation Slice 1 (CI pending)
+
+- Implementation remains on the sole DEV branch feat/hamper-self-selected-unified-completion, based on main 1d659e0d8090d88b55eb66b3ad47940cdc22a0bf. No second Mobile branch or parallel PR was created.
+- Runtime changed:
+  - DisplayHamperPresentation.tsx: presentation-owned mobile Search focus, VisualViewport keyboard detection and M0–M3 composition state; compact active Gift Set identity bar; query and result state preserved during expand/collapse.
+  - display-hamper-workspace.css: bounded keyboard viewport, mobile-only flex/scroll ownership and composition compact/expanded states. Desktop selectors and Basket geometry are outside the change.
+  - scripts/test-hamper-context-working-model.mjs: upgraded actual domain model tests for Context/Gift Set identity, command guards, independent composition, append-as-new-Gift Set supplement semantics and aggregate Review.
+  - scripts/preflight.mjs: registers that domain test.
+  - tests/browser/hamper-display-phase2b.spec.ts: extends existing Hamper journey with M0, M1, simulated M2 viewport occlusion, M3 expand/collapse and query/result retention assertions.
+- Existing source retained: Context Working Model, IndexedDB v3 migration, Review and stock assessment models, Workspace as state owner. No additional store/persistence abstraction was introduced.
+- Not changed: Basket component, Basket portal/dock/ResizeObserver, Desktop view behavior, provider schema, Supabase, Cloudflare resources, Customer/PII fields, Production or deployment.
+- The local Context test and mobile browser test have been committed to the branch, but GitHub Actions has not yet provided exact-head results. Compilation, Playwright and runtime acceptance are therefore pending, not passed.
+- Fresh DEV Supabase read-only audit found no Customer or Hamper records/tables or aggregate Save endpoint in the current application schema. Historical Customer phone-primary matching and retention cannot be proven against this DEV dataset. This is a real dependency for Customer routing and authoritative Save, not a reason to fabricate local fields or a fake commit.
+- Full specification and next gates: HMP-UNIFIED-IMPLEMENTATION-BASELINE.md §10. No PR merge or Production change is implied.
+
