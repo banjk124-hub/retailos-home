@@ -508,3 +508,18 @@ Read-only 24-hour telemetry was captured for 2026-12-29 15:08 UTC through 2026-1
 - R4E — encrypted fixture restore and deletion-tombstone replay PASSED; whole-platform capacity acceptance remains open because monthly/seasonal telemetry, module forecasts, Auth CPU profiling and owner acceptance of recovery objectives are incomplete.
 
 The exact-head RetailOS CI #5198 (52762971515) completed SUCCESS on 17c11ff4f07f07131cf7497b577fe04ea335141b. This is CI evidence, not R4 exit acceptance or physical-device acceptance.
+
+## 2026-12-30 — Longer-range shared capacity finding and Auth verification optimization
+
+The canonical whole-app ledger now includes a longer-range Cloudflare query. Although the query range was 30 days, available Worker events covered only about 18.4 days (2026-12-12 through 2026-12-30); R2 event coverage was about 22 days. Do not call this a complete 30-day baseline.
+
+- Workers estimated 36,906 invocations over available coverage; the highest daily bin was about 5,165 on 2026-12-23.
+- Auth Worker is the principal Free-first risk: estimated 102 successful invocations exceeded 10 ms CPU and 239 exceeded 8.5 ms; approximate max sampled CPU was 17.308 ms. No Billing/plan inspection was performed. The present runtime's success status is not evidence of compliance with the published Free CPU baseline.
+- R4E therefore requires profiling and a new representative sample after an optimization; it cannot be closed by request-volume headroom alone.
+
+A source-only shared-service optimization was added to PR #438:
+- Data Worker calls the Auth Worker's internal /auth/verify service-binding route rather than /auth/me.
+- /auth/verify validates the JWT and invokes the existing authoritative retailos_is_session_live RPC, returning 204 only for a live operational session.
+- That RPC checks employee status active, must_change_password = false, and session creation at/after credential_updated_at. The new route avoids the separate employee-profile query and never returns profile data to Data Worker.
+- No live-session result is cached; revocation/credential freshness remains checked on each call. /auth/me remains unchanged for the PWA profile flow.
+- The change is not deployed and has no measured CPU result yet. Exact-head Auth/Data tests and full CI are required before it can be accepted as source behavior.
