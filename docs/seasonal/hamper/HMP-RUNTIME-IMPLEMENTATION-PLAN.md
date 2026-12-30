@@ -443,3 +443,12 @@ Current Supabase Free documentation describes 500 MB database/project, 50,000 MA
 - Do not close R2 until exact-head CI passes this case and the full diff is reviewed.
 
 - The Web Lock is document-scoped, not component-scoped. Cache the claim promise at module scope so React StrictMode's development remount and workspace navigation do not release/reacquire the same writer identity while the document remains alive.
+
+
+## 13. Exact-head checkpoint and R4 execution boundary — 2026-12-30
+
+- RetailOS CI #5106 / run `52688338802` passed on exact head `99e5fe19cb199423cf43a9841dbe09331363f913`. Hamper browser suite: 42 passed; Data Platform IndexedDB/recovery and responsive/runtime suites passed. R2 automated DEV CI is accepted; physical device/accessibility acceptance remains separate.
+- R3A is implemented only to the safe boundary: PII-free Review routing model and anonymous/new-Context route. Customer lookup, Customer creation/matching, existing-Context retrieval and supplement UI remain blocked by missing authoritative Customer/Context read contract.
+- Proceed with R4 as a specification/proof slice: define the provider-neutral API contract and compare per-function Hybrid Cloudflare + Supabase allocation. Candidate execution may be Cloudflare Worker/API with Supabase Postgres aggregate authority and Supabase Realtime invalidation; D1 remains a valid alternative only if transaction, authorization, recovery and total cost evidence wins. The existing Auth Worker and Data snapshot Worker retain their current responsibilities.
+- R4 must specify the single aggregate owner, server-side permission checks, expected revision/CAS, idempotency, atomic child writes, uncertain-outcome read-back, post-commit invalidation, missed-event recovery, PII-safe payloads, backup/restore and quota headroom. Do not create schema/resources or implement remote Save during this proof step.
+- CSS minifier warning in CI #5106 (`Unexpected "}"` at concatenated CSS line 1427) is non-fatal and not yet attributed to a source file. Keep it as an audit item; no speculative brace removal.
