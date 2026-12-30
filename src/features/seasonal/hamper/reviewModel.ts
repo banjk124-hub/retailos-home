@@ -62,7 +62,7 @@ export function buildReview(lines: readonly CompositionLine[]): ReviewProjection
           'Không đủ dữ liệu để xác định nguyên nhân trạng thái nguồn cũ.', 'Kiểm tra lại sản phẩm trước khi tiếp tục.'));
         break;
     }
-    if (line.unitPrice === null || !Number.isFinite(line.unitPrice) || line.unitPrice < 0) {
+    if (line.unitPrice === null || !Number.isSafeInteger(line.unitPrice) || line.unitPrice < 0) {
       issues.push(issue('PRICE_UNRESOLVED', 'blocking', line.rowId,
         'Chưa xác định được đơn giá hợp lệ.', 'Kiểm tra dữ liệu giá trong danh mục.'));
     }
@@ -83,10 +83,10 @@ export function buildReview(lines: readonly CompositionLine[]): ReviewProjection
     summary,
     lines: lines.map((line) => {
       const validQuantity = Number.isSafeInteger(line.quantity) && line.quantity > 0;
-      const validPrice = line.unitPrice !== null && Number.isFinite(line.unitPrice) && line.unitPrice >= 0;
+      const validPrice = line.unitPrice !== null && Number.isSafeInteger(line.unitPrice) && line.unitPrice >= 0;
       const candidateLineTotal = line.sourceStatus === 'available' && validQuantity && validPrice
         ? line.unitPrice! * line.quantity : null;
-      const lineTotal = candidateLineTotal !== null && Number.isFinite(candidateLineTotal) ? candidateLineTotal : null;
+      const lineTotal = candidateLineTotal !== null && Number.isSafeInteger(candidateLineTotal) ? candidateLineTotal : null;
       return {
         rowId: line.rowId, name: line.name, quantity: line.quantity,
         unitPrice: line.unitPrice, lineTotal,
