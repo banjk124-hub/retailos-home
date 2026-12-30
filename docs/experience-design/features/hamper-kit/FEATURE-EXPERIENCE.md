@@ -702,12 +702,12 @@ The current Review opens with the no-Customer route when no Customer identity ha
 
 - Review entry reveals the routing summary as part of the existing Review content; no independent transition or delayed overlay is introduced.
 - Review close returns focus through the existing Review coordinator. The routing summary is informational and does not claim Save success.
-- Automated browser acceptance checks the anonymous state, explicit new-Context route, no placeholder Customer, preserved composition and disabled Commit. Customer lookup, supplement and committed lifecycle remain gated, not visually simulated.
+- Automated browser acceptance checks the no-Customer state, explicit new-Context route, no placeholder Customer, preserved composition and disabled Commit. Customer lookup, supplement and committed lifecycle remain gated, not visually simulated.
 
 
 ## R4 data-boundary guard for Customer Review — 2026-12-30
 
-- Review may show the anonymous/new-Context route without requiring Customer data.
+- Review may show the no-Customer/new-Context route without requiring Customer data.
 - Do not present a fake Customer search, pretend lookup result, or selectable supplement target until the trusted Customer/Context read contract is available.
 - Partial or ambiguous Customer identity must retain the composition and show a resolve path; it must never silently become anonymous.
 - Customer PII must not appear in local Working Session persistence, URLs, analytics, Realtime payloads or routine error messages. Only approved Customer fields may be displayed to employees authorized for that operation.
