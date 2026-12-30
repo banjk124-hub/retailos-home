@@ -377,3 +377,44 @@ Hamper's current local-first runtime adds no remote Save/Broadcast workload beca
 ### R4E acceptance consequence
 
 R4E cannot be accepted by showing that Hamper alone fits published Free quotas. It requires a whole-RetailOS inventory of shared provider resources, existing baseline measurement, workload forecasts for currently implemented modules, explicit reserve, and a 60-employee peak scenario with future-module reserve. Any unknown workload remains a named risk, not assumed spare capacity.
+
+## R4D — Private Broadcast and recovery contract (2026-12-30 amendment)
+
+### Topic and authorization boundary
+
+- Use private-only Supabase Realtime channels. Disable public channel access as a rollout requirement; every client subscription sets `config.private = true`.
+- Store-wide Picked List topic: `retailos:hamper:store:v1`. Optional open-Context topic: `retailos:hamper:context:<canonical-uuid>`. Subscribe only while the corresponding view is active; do not subscribe per Context in the background.
+- Receive authorization is a SELECT policy on `realtime.messages`, limited to `extension = 'broadcast'`, the two exact topic patterns above, and the trusted live-employee helper after migration-level review. Invalid, revoked, suspended, password-change-required and anonymous sessions must not receive.
+- No authenticated client INSERT policy/grant for Hamper invalidations. Clients cannot forge authoritative invalidations. Database-originated transaction code is the only publisher.
+- Do not alter the two existing receive-only policies until their consumers and helper dependencies are reviewed. Add narrowly scoped policy names and topic predicates; no broad `USING (true)`.
+- Supabase caches authorization for a channel connection. A permission change is not guaranteed to revoke an already-open subscription immediately; session/JWT expiry and reconnect must be included in revocation behavior. The event contains no PII, so stale authorization cannot disclose Customer identity or composition.
+
+### Event envelope and commit ordering
+
+Allowlist only:
+- `schema_version`
+- `event_id` (opaque UUID)
+- `event_type` (e.g. `context.changed`, `context.deleted`, `picked-list.changed`)
+- `context_id` (opaque UUID where applicable)
+- `revision` (committed monotonic revision)
+
+Never include Customer name/phone, product identifiers, Gift Set/Product Line contents, quantities, prices, budget, actor profile or raw request payload. Client-originated Broadcast is not used.
+
+Database mutation and `realtime.send(..., private => true)` must execute in the same Postgres transaction, after all aggregate/child/audit/idempotency writes. The Broadcast row is therefore invisible if the transaction rolls back and visible only after commit. The event is an invalidation hint, not the committed record or a durable business outbox. Supabase documents that database-originated Broadcast rows are retained in its partitioned `realtime.messages` table for a short provider-managed period (currently three days); this retention is not an application archive or recovery source. Do not enable client `persist`/Replay for Hamper invalidations.
+
+### Client convergence and failure behavior
+
+- Coalesce duplicate events by `event_id`; compare revisions per Context and ignore an event whose revision is not newer than the last authoritative projection.
+- On any relevant store event, reread the bounded authoritative Picked List projection; when a Context is open, reread that Context only. Never patch committed records from event payload.
+- On foreground, network recovery, channel reconnect, token refresh/re-authentication or suspected message gap, perform a full authoritative Picked List catch-up and reconcile the local committed replica. Realtime is an optimization, not the correctness path.
+- If Broadcast is unavailable or quota-throttled, keep the last projection labelled stale/sync delayed and preserve local composition. Retry catch-up on reconnect/foreground with bounded backoff; no continuous polling.
+- Test fan-out as one message sent plus one per receiving subscriber. Budget channel joins, token refresh authorization queries, messages, peak connections and database connection pool together across the whole RetailOS application.
+
+### R4D proof status
+
+Added `tests/postgres/hamper-r4-realtime-policy-proof.sql` as a test-only policy-semantics fixture. It checks active-session topic filtering, anonymous/inactive denial, extension filtering, minimal non-PII envelope, client-send denial and commit-versus-rollback visibility. It does **not** run inside Supabase Realtime and is not production RLS proof. Actual Realtime channel join, private-only project setting, revocation/cache behavior, fan-out, reconnect and foreground catch-up remain R4D acceptance evidence and must be verified against an isolated Supabase environment before R4D is accepted.
+
+Official implementation references:
+- Supabase Realtime Authorization: https://supabase.com/docs/guides/realtime/authorization
+- Supabase Broadcast from Database: https://supabase.com/docs/guides/realtime/broadcast
+- Supabase Realtime architecture and message retention: https://supabase.com/docs/guides/realtime/architecture
