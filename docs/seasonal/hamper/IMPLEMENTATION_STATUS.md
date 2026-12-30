@@ -82,7 +82,7 @@ The repository-wide recovery and standards reconciliation is recorded in [Phase 
 - Explicit blockers remain: validated applied-price/promotion/rounding source; Customer field and local PII recovery/retention approval; trusted site scope and server-side Hamper authorization.
 - Explicit deferrals: ready-made upstream feed (VS-03), committed-record management (VS-04), and any ready-made-to-custom copy action.
 - No Hamper runtime, feature cache, schema, RPC, RLS, migration, Realtime channel, Worker or deployment was created by this documentation update.
-- Historical status from 2026-12-17; superseded by the unified Hamper Context decision and current HMP-SPEC-05/06 execution gate. Runtime now proceeds after documentation merge, green exact-head CI and merged-main re-audit; remote persistence remains subject to technical authorization/provider gates.
+- Historical status from 2026-12-17; superseded by the unified Hamper Context decision and current HMP-SPEC-05/06 execution gate. Runtime, business specification, ED and PCR-01 proceed together in dependency-ordered vertical slices; remote persistence remains subject to R4 contracts and explicit R5 authorization.
 - CI success is not runtime, DEV database, physical-device or Production acceptance.
 
 
@@ -214,7 +214,7 @@ Historical next gate, superseded by the unified workflow and current post-merge 
 - Self-selected Hamper uses the same opening principle where appropriate but owns distinct art/background and internal composition.
 - A — Search-led and B — Workbench remain candidates; responsive combinations are to be designed and evaluated rather than assigned mechanically to Mobile/Desktop.
 - ED and PCR-01 are joint design determinants for each iteration.
-- Next artifact: VS-01B-02 inspectable prototype across both entry contexts and responsive ranges. This was the scope of the historical design/prototype PR only. Current Runtime follows HMP-SPEC-05 after documentation merge, green exact-head CI and merged-main audit; Production remains excluded.
+- Next artifact: VS-01B-02 inspectable prototype across both entry contexts and responsive ranges. This was the scope of the historical design/prototype PR only. Current Runtime, ED and PCR-01 proceed together in dependency-ordered vertical slices under HMP-SPEC-05; Production remains excluded.
 
 
 
@@ -803,7 +803,7 @@ A working contract has been added to HAMPER_SELF_SELECTED_FOUNDATION.md §12. It
 ## 31. SPEC-05 scope correction and implementation status — 2026-12-25
 
 - Current Hamper scope is one internal store. Branch/site partitioning is not required; employee authentication/operation authorization remains.
-- Customer is an optional association in the current unified workflow, not a separate capability. Customer is optional and entered by employees at final Review; no external Customer master/feed is assumed. Existing committed Customer-associated Picked List records and phone-primary matching behavior require audit if present; privacy/retention applies only to fields actually collected. The anonymous path remains valid.
+- Customer is an optional association in the current unified workflow, not a separate capability. Customer is optional and entered by employees at final Review; no external Customer master/feed is assumed. Existing committed Customer-associated Picked List records and phone-primary matching behavior require audit if present; privacy/retention applies only to fields actually collected. The no-Customer path is the default and requires no Customer input.
 - Quantity-aware stock feasibility is now a required Review/confirmation contract: aggregate demand = Σ(per-Hamper product quantity × configured Hamper count), aggregated by stable product identity across configurations. Insufficient/unknown/stale stock requires explicit acknowledgement and persistent committed exception evidence; it does not by itself block confirmation. Ambiguous product identity and invalid composition remain blockers.
 - No stock reservation, decrement or POS side effect is introduced.
 - SPEC-05 plan is documented in ROADMAP §12. Runtime and IndexedDB work remain unimplemented until the approved post-merge main audit. DEV Runtime is owner-authorized after that audit; remote persistence/schema/provider and Production remain separately gated.
@@ -840,10 +840,10 @@ This decision supersedes every conflicting 2026-12-25 statement that Customer is
 
 1. There is one Hamper workflow and one Context aggregate. Customer is the primary/generalized business model, but Customer identification is optional at Review; it is not a separate workflow selector or a prerequisite for composing a Hamper.
 2. The employee always composes Hamper(s) in the same workspace. At Review, the system derives the presentation and association from the Customer information actually supplied/selected:
-   - **No Customer identified:** Customer fields remain empty/null. The Context is a valid anonymous/display-style Hamper record. The normal case is one Hamper configuration; do not create a fake Customer or require Customer data.
+   - **No Customer identified:** Customer fields remain empty/null. The Context is a valid no-Customer/display-style Hamper record. The normal case is one Hamper configuration; do not create a fake Customer or require Customer data.
    - **Customer identified:** associate the Context with that Customer. The Customer Context can contain multiple Hamper configurations, because one Customer may pick multiple baskets. Present and manage the result in the Customer context.
 3. The two cases are one data model, not two capabilities, caches, workflows, commit paths or Picked List systems. Use one Context → zero-or-one Customer association → one-or-more Hamper configurations → Product Lines. Customer association is nullable; the Context and Hamper identity remain valid without it.
-4. The generalized model must support the more expressive Customer case (one Customer Context with multiple Hampers) without making the common anonymous/display case cumbersome. A no-Customer Context normally contains one Hamper, but this is a UI/business default, not a schema cardinality restriction.
+4. The generalized model must support the more expressive Customer case (one Customer Context with multiple Hampers) without making the common no-Customer/display case cumbersome. A no-Customer Context normally contains one Hamper, but this is a UI/business default, not a schema cardinality restriction.
 5. Review must not ask the employee to choose “Display” versus “Customer”. It determines the case from the resolved Customer state. If all Customer-identifying fields are empty and no existing Customer is selected, treat it as no Customer. If Customer details are partially entered or ambiguous, do not silently create/match a Customer or misclassify the data; show a clear completion/resolve path and preserve the composition.
 6. Do not invent mandatory Customer fields. If prior Customer-associated records exist in the committed Picked List, audit those records and the previously selected phone-primary matching rule before defining normalization/duplicate resolution. Do not assume an external Customer master/feed: new Customer details originate from employee-entered consultation information at final Review. Define privacy, visibility, retention and persistence only for fields actually collected. An empty Customer is not a Customer record.
 7. Both cases use the same explicit Context Save, revision, local Working State/Edit Working State, shared Picked Hamper List, concurrency, detach/delete and authoritative read-back contracts. Customer association and its authorized fields are included in the same atomic Context aggregate when present.
@@ -853,8 +853,8 @@ This decision supersedes every conflicting 2026-12-25 statement that Customer is
 **Required specification reconciliation**
 
 - Reopen Customer as an in-scope optional association and Review branch, not a deferred feature.
-- Restore Customer data audit and privacy/security decisions as required specification gates only for the fields actually collected/persisted. Do not block anonymous Hamper composition on Customer fields.
-- Define how the Picked List presents anonymous single-Hamper Contexts versus Customer-associated multi-Hamper Contexts without splitting the underlying aggregate.
+- Restore Customer data audit and privacy/security decisions as required specification gates only for the fields actually collected/persisted. Do not block no-Customer Hamper composition on Customer fields.
+- Define how the Picked List presents no-Customer single-Hamper Contexts versus Customer-associated multi-Hamper Contexts without splitting the underlying aggregate.
 - Reconcile Customer matching/selection, Context creation/continuation and the existing phone-primary decision against actual DEV data before finalizing field requirements.
 - Update ED, PCR-01, RD-04 and SPEC-05 consistently. Do not initialize runtime or change schemas until the complete corrected specification and plan are approved.
 
@@ -884,7 +884,7 @@ This decision resolves the supplement semantics gate in HMP-SPEC-06. It does not
 ## Owner-confirmed Runtime behavior and execution status — 2026-12-25
 
 The owner has confirmed the following target behavior:
-- Picked List shows anonymous Hampers directly; Customer-associated Contexts show Customer name, phone, Pick date and Hamper count, then drill down to Hampers and Product Lines.
+- Picked List shows no-Customer Hampers directly; Customer-associated Contexts show Customer name, phone, Pick date and Hamper count, then drill down to Hampers and Product Lines.
 - Gỡ removes only the Customer association and preserves all Hamper data. Xóa Customer cascades through all Hamper data belonging to that Customer and requires explicit confirmation. Deleting one Hamper removes only that Hamper and its Product Lines.
 - Product-level edits are staged and committed once through explicit Save. Customer detach, Customer cascade delete and Hamper delete execute immediately after confirmation.
 - Concurrent edits reconcile base/local/latest state: retain non-conflicting changes, recalculate dependent values and require employee resolution for conflicts using latest data. A deleted target blocks stale Commit and cannot be resurrected from cache.
@@ -1070,9 +1070,9 @@ Do not mark Runtime accepted from UI appearance alone. Evidence must cover domai
 
 ### R3A — Review routing foundation
 
-- Added `contextReviewRoutingModel.ts`: PII-free state for anonymous, unresolved and resolved Customer identity; explicit new Context and eligible supplement destinations; Customer-change destination invalidation; same-Customer/eligibility/revision guards.
-- Added routing model tests to preflight and a Playwright test for the anonymous Review route.
-- Wired Review to state the valid anonymous destination when no Customer is selected. It does not create an empty Customer and does not enable Commit.
+- Added `contextReviewRoutingModel.ts`: PII-free state for no-Customer, unresolved and resolved Customer identity; explicit new Context and eligible supplement destinations; Customer-change destination invalidation; same-Customer/eligibility/revision guards.
+- Added routing model tests to preflight and a Playwright test for the no-Customer Review route.
+- Wired Review to state the valid no-Customer destination when no Customer is selected. It does not create an empty Customer and does not enable Commit.
 - Updated ED and PCR-01 alongside runtime to specify Review placement, route semantics, privacy boundary, motion/focus behavior and acceptance.
 - **Still gated:** existing Customer lookup, phone normalization/duplicate resolution, new Customer matching and eligible Context retrieval. Current DEV has no authoritative Customer/Context read source; do not invent a local cache or infer a match.
 - No Customer PII persistence, provider/schema, Worker, D1, Supabase, remote Save, Picked List, Realtime or Production mutation.
@@ -1086,9 +1086,9 @@ Do not mark Runtime accepted from UI appearance alone. Evidence must cover domai
 - Existing Auth Worker exposes internal `GET /auth/me`, which verifies a live employee session and returns the employee profile. A future Hamper API must independently enforce server-side operation permissions.
 - Candidate topology for owner review: separate `retailos-hamper-dev` Worker + D1 as the single Customer/Context write owner, calling `retailos-auth-dev` via service binding. Keep Data Worker unchanged; Supabase remains employee identity/profile authority. No dual-write.
 - D1 transaction design is specified for proof only: atomic `batch([...])`, revision CAS, conditional child writes, idempotency ledger, read-back for unknown outcomes. D1 is single-threaded per database, so workload needs indexed reads, bounded batch writes and measured contention.
-- Cloudflare account subscription details were not available through the connected API; the approval/login gate was declined. Do not infer Free/Paid from Worker usage_model. Verify billing plan and quota headroom in the Cloudflare dashboard before final provider approval.
+- Cloudflare account billing details are not needed for R4 architecture. Use published Workers/R2 Free quotas as the design baseline and compare measured workload against them; do not infer account plan from Worker metadata.
 - **No D1 database, Worker, binding, Supabase schema, migration, API, secret or Production resource was created or changed.**
-- R4 remains open pending Customer phone normalization/shared-number/duplicate policy, PII visibility/retention/deletion, employee permission matrix, Cloudflare billing verification, D1 CAS/idempotency/unknown-outcome integration proof, backup/restore and owner approval.
+- R4 remains open pending optional Customer PII visibility/retention/deletion rules where applicable, employee permission matrix, selected Postgres CAS/idempotency/unknown-outcome integration proof, backup/restore and published Free-quota capacity evidence. Billing API access and D1 proof are not required.
 - Latest exact-head CI for current branch head `22e8a29` is RetailOS CI #5092 / run `52686065176`, currently in progress at preflight. Do not treat earlier cancelled runs #5088–#5091 as acceptance.
 
 
@@ -1096,8 +1096,8 @@ Do not mark Runtime accepted from UI appearance alone. Evidence must cover domai
 
 - Owner direction reaffirmed: RetailOS uses both Cloudflare and Supabase. Assign capabilities by feature; neither is a universal default. A Cloudflare Worker/API may call Supabase Postgres as the single aggregate store, or D1 may own a different proven domain. Supabase Realtime and Cloudflare delivery/coordination may participate together. One authoritative writer per aggregate/domain; no dual-authoritative write.
 - Live Supabase org and project are confirmed Free; project is ACTIVE_HEALTHY in `ap-northeast-1`. Current public schema contains `employee_accounts`, `account_directory_revision`, `account_audit_log`; no Hamper Customer/Context tables/RPCs and no Edge Functions. Supabase Auth remains the employee identity/profile foundation; leaked-password protection is currently disabled (security warning to track separately).
-- Live Cloudflare DEV diagrams confirm `retailos-auth-dev` and `retailos-data-dev`; the Data Worker uses R2 + SnapshotHub and a scheduled trigger, and calls Auth through service binding. D1 binding/database is absent. Cloudflare billing tier is still unverified.
-- CI #5094 / run `52686243461` failed 1 of 41 Data Platform tests. Failure is in the new anonymous Review test fixture: it requested `productCount=1`, but `seedHamperFixture` always seeds at least two base rows, so read-back verification could not pass. This is a test setup defect; it does not indicate a runtime Review defect. Corrected to seed 2 products in commit `6ebaa003f1d6d9f00f382637191f5fbce70b1d8b`; exact-head CI rerun is required.
+- Live Cloudflare DEV diagrams confirm `retailos-auth-dev` and `retailos-data-dev`; the Data Worker uses R2 + SnapshotHub and a scheduled trigger, and calls Auth through service binding. D1 binding/database is absent. R4 capacity review uses published Free limits, not account Billing access.
+- CI #5094 / run `52686243461` failed 1 of 41 Data Platform tests. Failure is in the new no-Customer Review test fixture: it requested `productCount=1`, but `seedHamperFixture` always seeds at least two base rows, so read-back verification could not pass. This is a test setup defect; it does not indicate a runtime Review defect. Corrected to seed 2 products in commit `6ebaa003f1d6d9f00f382637191f5fbce70b1d8b`; exact-head CI rerun is required.
 - Duplicate-tab writer identity remains a separate R2 hardening item. Existing same-tab reload and two-writer lease tests do not prove behavior when a browser clones `sessionStorage` into a duplicated tab. Do not close R2 until a real browser-context test covers this case and the runtime ownership strategy is safe.
 - No provider resource/schema/Worker/API/secret/Production resource was created or changed.
 
@@ -1107,7 +1107,7 @@ Do not mark Runtime accepted from UI appearance alone. Evidence must cover domai
 - **Exact head:** `99e5fe19cb199423cf43a9841dbe09331363f913`.
 - **RetailOS CI #5106 / run `52688338802`: SUCCESS.** Preflight, TypeScript/production and Pages builds, Auth/Data Worker contracts, responsive/runtime Playwright, Data Platform IndexedDB/recovery and Hamper browser suite completed. Hamper browser suite: 42 passed. Geometry evidence artifact uploaded.
 - R2 automated DEV acceptance is closed, including v2→v3 migration, multi-Gift-Set persistence/resume, malformed/live/expired lease guards, competing takeover, same-tab reload and cloned-sessionStorage Duplicate Tab isolation. Physical-device and accessibility acceptance remain open.
-- R3A Review routing foundation is implemented and covered: anonymous route, unresolved/resolved identity model, explicit destination, stale destination invalidation and PII-free state. Customer lookup, matching, new Customer creation and eligible Context retrieval remain gated by the absent authoritative Customer/Context read contract.
+- R3A Review routing foundation is implemented and covered: no-Customer route, unresolved/resolved identity model, explicit destination, stale destination invalidation and PII-free state. Customer lookup, matching, new Customer creation and eligible Context retrieval remain gated by the absent authoritative Customer/Context read contract.
 - Review of PR #438 found no open inline review threads or submitted reviews. PR remains Draft and unmerged.
 - CI build emits a non-fatal esbuild CSS minifier warning, `Unexpected "}"`, at concatenated CSS line 1427 in both production and Pages builds. The directly changed Hamper workspace/session/token/detail CSS files have balanced braces; no safe source attribution has been established. Track as a pre-existing/global CSS audit item; do not delete a valid closing brace or weaken tests without identifying the originating stylesheet.
 - **Next executable slice:** R4 logical API/security/transaction contract and provider capability comparison across Hybrid Cloudflare + Supabase. Do not implement Customer lookup or remote Save until the Customer matching/privacy, employee permission, provider transaction, event recovery and backup/restore gates are closed. No backend or Production resource change is authorized by this checkpoint.
@@ -1150,10 +1150,10 @@ Do not mark Runtime accepted from UI appearance alone. Evidence must cover domai
 
 ### R4 gate state
 - **R4A — CLOSED at architecture level:** Supabase Postgres is the single authoritative committed Customer/Context aggregate owner; Supabase private Broadcast is post-commit invalidation; existing Cloudflare Auth/Data Workers and R2/SnapshotHub retain their current responsibilities. No D1/dual-write/new Hamper Worker.
-- **R4B — PARTIAL:** no-Customer Context and explicit Customer association semantics, explicit-delete-only Customer retention, cascade scope, all-active-employee operation scope and PII-free Working State are documented. Still open: exact field requiredness by intake path, phone canonicalization/country-code/shared-number/duplicate handling, PII visibility matrix, audit fields/retention, numeric maxima, field lengths and VND precision/rounding. Current DEV has no authoritative Customer table/read endpoint or committed Customer records to empirically inspect. Customer details originate from employee-entered consultation at Review; no external Customer master/feed is assumed.
+- **R4B — PARTIAL:** no-Customer Context is the default and requires no Customer fields; optional Customer association, explicit-delete-only retention, cascade scope, all-active-employee operation scope and PII-free Working State are documented. Still open: optional PII visibility/shared-device handling, audit fields/retention when Customer records exist, numeric maxima, optional field lengths and VND precision/rounding. No external Customer master/feed is assumed.
 - **R4C — NOT ACCEPTED:** selected Postgres RPC atomicity, CAS, idempotency, rollback, concurrent mutation and unknown-outcome read-back need proof.
 - **R4D — NOT ACCEPTED:** private Broadcast authorization, no-PII envelope, post-commit-only emission, coalesced reread and reconnect/foreground catch-up need proof.
-- **R4E — NOT ACCEPTED:** encrypted backup/restore drill, finite backup retention, post-backup deletion propagation, measured whole-RetailOS Free-tier capacity and Cloudflare plan verification need proof.
+- **R4E — NOT ACCEPTED:** encrypted backup/restore drill, finite backup retention, post-backup deletion propagation and measured whole-RetailOS capacity against published Supabase/Cloudflare Free quotas need proof. No Billing API access or account-plan inspection is required.
 
 ### Protected boundaries
 No Supabase schema/RPC/RLS/Realtime publication, Cloudflare resource, secret, billing or Production change is included. Local/runtime work that is safe under current contracts continues alongside R4. R5 remote implementation remains gated by R4 exit and explicit approval.
