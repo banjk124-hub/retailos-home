@@ -218,8 +218,8 @@ async function settleSearchResultInteraction(
         resultsBottom: results?.getBoundingClientRect().bottom ?? 0,
         catalogBottom: catalog?.getBoundingClientRect().bottom ?? 0,
         basketExpanded: basket?.classList.contains('is-expanded') ?? false,
-        basketMarginRight: basket ? getComputedStyle(basket).marginRight : '',
-        basketMarginBottom: basket ? getComputedStyle(basket).marginBottom : '',
+        basketRightGap: basket ? window.innerWidth - basket.getBoundingClientRect().right : 0,
+        basketBottomGap: basket ? window.innerHeight - basket.getBoundingClientRect().bottom : 0,
         workspacePaddingRight: rootStyle?.paddingRight ?? '',
         workspacePaddingBottom: rootStyle?.paddingBottom ?? '',
       };
@@ -228,8 +228,10 @@ async function settleSearchResultInteraction(
     expect(arenaGeometry.resultsHeight, 'Desktop Search keeps a useful, flexible observation area').toBeGreaterThan(200);
     expect(arenaGeometry.resultsBottom, 'Search result scrolling ends within the catalog track').toBeLessThanOrEqual(arenaGeometry.catalogBottom + 1);
     if (arenaGeometry.basketExpanded) {
-      expect(Number.parseFloat(arenaGeometry.basketMarginRight)).toBeGreaterThanOrEqual(8);
-      expect(Number.parseFloat(arenaGeometry.basketMarginBottom)).toBeGreaterThanOrEqual(14);
+      // Expanded desktop Basket is a viewport-anchored surface. Validate its
+      // actual visible edge clearance, not CSS margins (fixed elements use 0).
+      expect(arenaGeometry.basketRightGap, 'Expanded Basket keeps a visible right-edge gutter').toBeGreaterThanOrEqual(8);
+      expect(arenaGeometry.basketBottomGap, 'Expanded Basket clears the viewport bottom edge').toBeGreaterThanOrEqual(14);
     }
     for (let index = 1; index < rowGeometry.rows.length; index += 1) {
       expect(rowGeometry.rows[index - 1].bottom, 'Desktop Search card rows do not overlap').toBeLessThanOrEqual(rowGeometry.rows[index].top + 1);
@@ -2517,13 +2519,24 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
   // every line-level management control remain usable at the bottom of the list.
   await page.mouse.wheel(0, 1800);
   const basketLines = basket.locator('.display-hamper-basket__lines');
-  await expect.poll(() => basketLines.evaluate((element) => {
+  const lastLineFullyVisible = () => basketLines.evaluate((element) => {
     const last = element.lastElementChild as HTMLElement | null;
     if (!last) return false;
     const viewport = element.getBoundingClientRect();
     const line = last.getBoundingClientRect();
     return line.bottom <= viewport.bottom + 1 && line.top >= viewport.top - 1;
-  })).toBe(true);
+  });
+  // Chromium may coalesce a large wheel delta while the scroll container is
+  // settling after the first input. Keep using real wheel input until the last
+  // line is fully reachable; never set scrollTop directly in this interaction test.
+  for (let attempt = 0; attempt < 12 && !(await lastLineFullyVisible()); attempt += 1) {
+    const hitArea = await basketLines.boundingBox();
+    if (!hitArea) throw new Error('Desktop Basket line viewport disappeared during scroll.');
+    await page.mouse.move(hitArea.x + hitArea.width / 2, hitArea.y + hitArea.height / 2);
+    await page.mouse.wheel(0, 900);
+    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+  }
+  await expect.poll(lastLineFullyVisible).toBe(true);
   const lastLine = basket.locator('.display-hamper-basket__line').last();
   await expect(lastLine).toContainText('HMP PHASE 2B PRODUCT');
   const increaseLast = lastLine.getByRole('button', { name: /Tăng số lượng/ });
@@ -2857,23 +2870,41 @@ async function verifySearchReducedMotion(
   await page.locator('.hamper-capability--display').click();
   await expect(page.locator('.display-hamper')).toBeVisible();
 
+  // Quick Add is scoped to the active Gift Set. A new Session intentionally
+  // starts without one, so establish the business context through the same
+  // first-Gift-Set action a staff member must use in the runtime.
+  await page.getByRole('button', { name: 'Tạo Gift Set đầu tiên' }).click();
+  await expect(page.locator('.display-hamper__gift-card.is-active')).toBeVisible();
+
   const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
   await search.fill('HMP PHASE 2B SECOND PRODUCT');
   const result = page.locator('.display-hamper__result[data-display-result-id="gold:00012346"]');
   await expect(result).toBeVisible();
   const add = result.getByRole('button', { name: 'Thêm HMP PHASE 2B SECOND PRODUCT vào giỏ' });
+  // Workspace readiness depends on the device-local scope and IndexedDB session
+  // index. Wait for the real Quick Add control to become actionable before
+  // synthesizing a pointer press, rather than pressing a disabled button.
+  await expect(add).toBeEnabled();
+  // The pointer test uses physical coordinates, so first bring the real control into the viewport.
+  // boundingBox() alone does not scroll a nested Search surface into view.
+  await add.scrollIntoViewIfNeeded();
   const addBox = await add.boundingBox();
   expect(addBox, 'Quick Add control has a measurable hit target').not.toBeNull();
   await page.mouse.move(addBox!.x + addBox!.width / 2, addBox!.y + addBox!.height / 2);
   await page.mouse.down();
   expect(await add.evaluate((element) => getComputedStyle(element).transform), 'Reduced Motion removes pressed scale on Quick Add').toBe('none');
   await page.mouse.up();
-  await expect(result.getByRole('button', { name: 'HMP PHASE 2B SECOND PRODUCT đã có trong giỏ' })).toBeDisabled();
-  await expect(page.locator('.display-hamper-basket')).toContainText('1 mặt hàng · 1 đơn vị');
+  const basket = page.locator('.display-hamper-basket');
+  // Assert the accepted business mutation and durable device checkpoint;
+  // button copy is presentation, not the source of truth for Quick Add.
+  await expect(basket).toContainText('HMP PHASE 2B SECOND PRODUCT');
+  await expect(basket).toContainText('1 mặt hàng · 1 đơn vị');
+  await expect(result.locator('button.display-search-result__add')).toBeDisabled();
   await expect.poll(async () => page.evaluate(async (userId) => {
     const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
     const state = await display.readDisplayActiveWorkingState(userId);
-    return state?.lines.find((line: { rowId: string }) => line.rowId === 'gold:00012346')?.quantity ?? 0;
+    const active = state?.context?.giftSets.find((giftSet: { id: string }) => giftSet.id === state.context.activeGiftSetId);
+    return active?.lines.find((line: { rowId: string }) => line.rowId === 'gold:00012346')?.quantity ?? 0;
   }, fixture.userId)).toBe(1);
 }
 
@@ -2883,4 +2914,84 @@ test('Hamper Desktop Search controls honor Reduced Motion during pointer press',
 
 test('Hamper Mobile Search controls honor Reduced Motion during touch-sized pointer press', async ({ page }) => {
   await verifySearchReducedMotion(page, 'mobile', 390, 844);
+});
+
+
+test('Hamper Gift Sets stay in one Session and scope Basket to the selected Gift Set', async ({ page }) => {
+  test.setTimeout(90_000);
+  await emulatePlatform(page, 'desktop', 1440, 900);
+  await seedAuthenticatedSession(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.home-main')).toBeVisible();
+  const fixture = await seedHamperFixture(page);
+  await page.locator('.seasonal-launcher--tet').click();
+  await expect(page.locator('.seasonal-page--tet')).toBeVisible();
+  await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
+  await page.locator('.hamper-capability--display').click();
+  await expect(page.locator('.display-hamper')).toBeVisible();
+
+  const composition = page.locator('.display-hamper__composition');
+  await expect(composition.getByRole('heading', { name: 'Gift Set trong phiên' })).toBeVisible();
+  await composition.getByRole('button', { name: 'Tạo Gift Set đầu tiên' }).click();
+  const cards = composition.locator('.display-hamper__gift-card');
+  await expect(cards).toHaveCount(1);
+  await expect(cards.nth(0).locator('.display-hamper__gift-card-select')).toHaveAttribute('aria-pressed', 'true');
+  await composition.getByRole('button', { name: 'Thêm Gift Set' }).click();
+  await expect(cards).toHaveCount(2);
+
+  const first = cards.nth(0);
+  const second = cards.nth(1);
+  await expect(first).toContainText('Hamper 1');
+  await expect(second).toContainText('Hamper 2');
+  await second.locator('.display-hamper__gift-card-select').click();
+  await expect(second.locator('.display-hamper__gift-card-select')).toHaveAttribute('aria-pressed', 'true');
+  await expect(first.locator('.display-hamper__gift-card-select')).toHaveAttribute('aria-pressed', 'false');
+  await second.getByRole('button', { name: 'Tăng số lượng Hamper 2' }).click();
+  await expect(second.locator('.display-hamper__quantity-stepper strong')).toHaveText('2');
+
+  const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
+  await search.fill('HMP PHASE 2B SECOND PRODUCT');
+  const secondResult = page.locator('.display-hamper__result[data-display-result-id="gold:00012346"]');
+  const secondAdd = secondResult.getByRole('button', { name: 'Thêm HMP PHASE 2B SECOND PRODUCT vào giỏ' });
+  await expect(secondAdd).toBeEnabled();
+  await secondAdd.click();
+  const basket = page.locator('.display-hamper-basket');
+  await expect(basket).toContainText('HMP PHASE 2B SECOND PRODUCT');
+  await expect(basket).not.toContainText('HMP PHASE 2B PRODUCT');
+
+  await first.locator('.display-hamper__gift-card-select').click();
+  await search.fill('HMP PHASE 2B PRODUCT');
+  const firstResult = page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]');
+  const firstAdd = firstResult.getByRole('button', { name: 'Thêm HMP PHASE 2B PRODUCT vào giỏ' });
+  await expect(firstAdd).toBeEnabled();
+  await firstAdd.click();
+  await expect(basket).toContainText('HMP PHASE 2B PRODUCT');
+  await expect(basket).not.toContainText('HMP PHASE 2B SECOND PRODUCT');
+
+  await second.getByRole('button', { name: 'Xóa Hamper 2' }).click();
+  const removeConfirmation = composition.getByRole('alertdialog');
+  await expect(removeConfirmation).toContainText('Xóa Gift Set này?');
+  await expect(removeConfirmation).toContainText('Các Gift Set còn lại không bị ảnh hưởng');
+  await removeConfirmation.getByRole('button', { name: 'Giữ lại' }).click();
+  await expect(cards).toHaveCount(2);
+  await second.getByRole('button', { name: 'Xóa Hamper 2' }).click();
+  await composition.getByRole('alertdialog').getByRole('button', { name: 'Xóa Gift Set' }).click();
+  await expect(cards).toHaveCount(1);
+  await expect(first).toContainText('1 dòng sản phẩm · 1 đơn vị / Hamper');
+  await expect(basket).toContainText('HMP PHASE 2B PRODUCT');
+  await expect(basket).not.toContainText('HMP PHASE 2B SECOND PRODUCT');
+  await expect(page.getByRole('button', { name: 'Mở các phiên làm việc' })).toBeVisible();
+
+  // Both Gift Sets belonged to one local session; deleting one must preserve
+  // the remaining Gift Set's own product line in the active context.
+  await expect.poll(async () => page.evaluate(async (userId) => {
+    const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    const state = await display.readDisplayActiveWorkingState(userId);
+    const giftSets = state?.context?.giftSets ?? [];
+    return {
+      giftSetCount: giftSets.length,
+      retainedProduct: giftSets[0]?.lines.some((line: { rowId: string }) => line.rowId === 'gold:00012345') ?? false,
+    };
+  }, fixture.userId)).toEqual({ giftSetCount: 1, retainedProduct: true });
 });

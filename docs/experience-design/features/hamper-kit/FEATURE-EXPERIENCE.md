@@ -659,3 +659,20 @@ The UI may use multiple components, buttons, menus and confirmation surfaces. Do
 - The old zero-stock “Đã gom / Chưa gom” physical-collection prompt is retired. A zero-stock item remains selected demand for Review; acknowledgement is not physical collection evidence. Older `collectionState` values are ignored and stripped during local Working Line reconciliation, with read compatibility retained and no IndexedDB version migration.
 - Acknowledgement is transient to the open Review and is reset when source/demand evidence or Review lifecycle changes. It is not shown as saved/committed evidence. Commit remains unavailable until authoritative Save stores revision-bound evidence.
 - Use the existing crimson/ivory Hamper visual grammar and DS typography/status roles. Keep the stock breakdown scannable, keyboard operable, internally scrollable on constrained surfaces and reduced-motion safe. Update affected values without replaying all Review entrance choreography after each source refresh.
+
+
+## 2026-12-28 — ED correction: Session-owned Gift Set composition
+
+The Display workspace must treat Gift Sets as business entities inside the current local Working Session, not as UI configurations or templates.
+
+- Keep the existing Session Switcher as the only employee-facing entry to retained/interrupted Working Sessions. Opening it must preserve the current exit/retain/discard guard. Resume is always explicit and restores the saved Context, all Gift Sets, their physical quantities, Product Lines and active Gift Set.
+- The workspace itself owns the composition surface. It presents the Gift Sets belonging to the open Context as selectable cards; selecting one changes the active target for Product Discovery, Quick Add, Detail Add and Basket.
+- Each card communicates the Gift Set's own product-line count and physical Hamper quantity. Quantity changes are direct stepper interactions, not raw number inputs or a separate configuration form.
+- Adding a Gift Set creates another business entity in the same Context. It does not create another Working Session, route, page or configuration editor.
+- Removing a Gift Set is an in-context destructive action with an application-owned confirmation that names the affected Gift Set and clarifies that its Product Lines are removed with it. Other Gift Sets and the enclosing Session remain intact.
+- The Session Switcher summary must describe the saved Context (Gift Set count and Product Line count), not flatten it into an undifferentiated basket count.
+- Preserve the existing Search, Scanner, Product Detail, Basket, Context Review and Stock Review surfaces. Search/Detail/Basket remain scoped to the active Gift Set; Review and Stock Review remain Context-wide.
+- Visual direction: use the established Hamper seasonal visual grammar with a restrained gift-seal/packaging motif, layered ivory surfaces, deep garnet selection state, warm metallic detail and purposeful motion. The motif is informational grouping, not a template preview or decorative replacement for product imagery.
+- Desktop uses a compact horizontal/grid arrangement that keeps discovery primary. Mobile uses a vertical, touch-sized sequence with stable card geometry and no horizontal overflow. Respect reduced motion and keyboard focus.
+
+The prior detached “Cấu hình Gift Set” row/input treatment is rejected. This correction changes presentation and interaction only; it does not alter the Context data model, local persistence contract, authoritative Save, Supabase, Realtime or customer routing.

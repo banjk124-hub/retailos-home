@@ -736,3 +736,36 @@ This is a specification contract only. It does not claim the current runtime imp
 Normal entry into Hamper tự chọn starts a new Working Session. Retained unfinished sessions remain available in the existing session area and are resumed only by explicit employee choice. Upgrade the checkpoint/recovery implementation to restore the exact recoverable work state (composition, quantities, source identity/provenance, unresolved source states and relevant workflow step). Navigation details such as focus, scroll, search/filter or an open detail panel are part of the restore contract only if they are deliberately persisted and covered by tests.
 
 On resume, reconcile against the latest Seasonal source projection without silently replacing or discarding employee selections. A missing, changed or ambiguous source must return as a visible resolution state. A Working Session remains local unfinished work and must never appear as a committed Picked Hamper.
+
+
+## 18.6 — 2026-12-28 owner-directed ED correction: Gift Sets live inside the Working Session
+
+The prior runtime treatment that labelled the Gift Set area “Cấu hình Gift Set” and presented raw number inputs as a detached configuration form is rejected.
+
+The correct hierarchy is:
+
+```
+Hamper Kit
+└── Hamper tự chọn workspace
+    ├── Session Switcher (existing local recovery surface)
+    └── Active Working Session
+        └── Context
+            ├── Gift Set A (selectable active work target)
+            │   └── Product Lines
+            ├── Gift Set B
+            │   └── Product Lines
+            └── Context-wide Review / Stock Review
+```
+
+- Session Switcher remains the single surface for explicit resume, retained sessions and interrupted-session recovery. Do not create a second session manager or auto-resume an old session.
+- The active workspace displays the Gift Sets belonging to the current Context as selectable business-entity cards. It is not a template builder, Gift Set editor or independent configuration module.
+- The employee selects a Gift Set to direct Product Discovery, scanner result, Product Detail Add and Basket operations to that Gift Set.
+- Each Gift Set card shows its own Product Line count and physical Hamper quantity. Quantity is adjusted with accessible increment/decrement controls.
+- Add Gift Set appends a new Gift Set to the current Context and keeps the employee in the same Working Session.
+- Remove Gift Set requires an in-app confirmation that identifies the target and its dependent Product Lines. It must not use browser-native `window.confirm`.
+- The Session Switcher list summarizes each saved Context by Gift Set count and Product Line count. Resuming restores the full Context, active Gift Set and all child Product Lines.
+- Basket remains scoped to the active Gift Set. Context Review and Stock Review aggregate all Gift Sets. No business semantics change.
+- Desktop and Mobile may use different presentation composition while preserving the same business state and action contract. Mobile must remain touch-safe and avoid horizontal overflow.
+- Keep the Hamper seasonal visual language, meaningful hierarchy, gift-seal motif and restrained motion; do not substitute unstyled controls or generic form rows.
+
+This is a presentation/interaction reconciliation. It does not authorize changes to IndexedDB versioning, local persistence semantics, authoritative Save, Customer routing, Supabase schema/RPC/RLS or Realtime.
