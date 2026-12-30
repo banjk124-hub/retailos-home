@@ -1126,7 +1126,7 @@ Do not mark Runtime accepted from UI appearance alone. Evidence must cover domai
 - Frontend-first boundary: local product discovery, price/stock/demand calculations, Composition, Review, Working State, retained sessions and conflict UI remain on device. Server stores only shared Customer identity, committed Context/Gift Set/Product Line records and minimal revision/idempotency/audit metadata.
 - No new Hamper Worker/BFF, D1, Edge Function, Durable Object, Queue or KV. No remote schema/RPC/Realtime publication has been applied yet.
 - R4A architecture allocation is closed. R4B Customer/PII fields and matching, R4C transaction/CAS/idempotency proof, R4D Broadcast/recovery proof, and R4E encrypted backup/restore plus whole-RetailOS Free quota proof remain open. R5 schema and remote Save are gated on their acceptance.
-- Supabase DEV organization is confirmed Free and project ACTIVE_HEALTHY. Current schema still has only employee/account-directory/audit tables; no Hamper tables/RPCs. Published Cloudflare Free quotas are the design baseline; actual workload headroom is measured from available telemetry and does not require Billing API access. Supabase Security Advisor warning `auth_leaked_password_protection` remains open; no Auth setting was changed.
+- Supabase DEV project was observed ACTIVE_HEALTHY; the account plan was not inspected. Current schema still has only employee/account-directory/audit tables; no Hamper tables/RPCs. Published Cloudflare Free quotas are the design baseline; actual workload headroom is measured from available telemetry and does not require Billing API access. Supabase Security Advisor warning `auth_leaked_password_protection` remains open; no Auth setting was changed.
 - No backend resource, schema, secret, billing setting or Production resource was changed.
 
 
@@ -1165,3 +1165,12 @@ No Supabase schema/RPC/RLS/Realtime publication, Cloudflare resource, secret, bi
 - HMP-R4 and PCR-01 now contain the selected Postgres transaction algorithm and proof matrix. The next R4C step is an isolated ephemeral PostgreSQL harness; it must not apply migrations or mutate live Supabase DEV.
 - Published quota references were refreshed: Supabase Free has 500 MB database-size quota, 2 GB fixed disk, 1 GB Storage, 5 GB total egress, 2 million Realtime messages and 200 peak connections; Free disk enters read-only mode at 95%. Cloudflare Workers/R2 Free limits remain the published baseline. No Billing API or plan inspection is needed.
 - PR #438 remains Draft/unmerged; no schema, RPC, RLS, Realtime publication, Worker, secret, billing or Production resource was changed.
+
+
+## 2026-12-30 — R4C isolated PostgreSQL proof added; platform-wide quota correction
+
+- CI #5173 / run `52746031844` passed all jobs on head `e43172cc8e6944cda35e38eccb2bd11d7b62aaf9`.
+- Added a test-only PostgreSQL 17 fixture and CI workflow under `tests/postgres/` and `.github/workflows/hamper-r4-postgres-proof.yml`. It exercises no-Customer Context validity, atomic revision/child/audit/receipt/invalidation writes, idempotent replay and mismatch, stale revision, rollback injection and concurrent same-key / same-revision races.
+- This is a preliminary transaction-semantics harness, not production RLS/auth proof, not a Supabase migration and not an application to DEV/PROD. R4C remains in progress until the new workflow passes and remaining lifecycle/security proof is reviewed.
+- Quota governance is now explicitly RetailOS-wide. Provider quotas are shared pools across current and future modules; Hamper receives only a workload allocation. Normal aggregate planning target is at or below 70%, 70–85% is warning/review, above 85% triggers non-essential throttling, and at least 15% remains unallocated as platform reserve. Unknown workload is unmeasured, never zero.
+- Billing/account-plan inspection remains out of scope. Published provider quota documentation is a conservative technical baseline only.
