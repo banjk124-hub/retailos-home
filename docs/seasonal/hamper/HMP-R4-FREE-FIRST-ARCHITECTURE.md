@@ -1,0 +1,290 @@
+# HMP-R4 — Free-first Hybrid Architecture & Frontend-first Data Boundary
+
+**Decision date:** 2026-12-30  
+**Status:** Binding architecture decision for DEV implementation planning.  
+**Scope:** Hamper Context aggregate, Customer association, Picked Hamper List, cross-device synchronization and the shared RetailOS free-tier portfolio.  
+**Supersedes:** Earlier R4 candidate wording that left Supabase Postgres and Cloudflare D1 as equal Hamper aggregate candidates, and any Cloudflare-only interpretation.  
+**Does not authorize:** Production deployment, paid plan activation, new paid resource, or applying a database migration before the R5 schema/PII acceptance gates.
+
+## 1. Owner direction — frontend first, free first
+
+RetailOS is an internal single-store system for approximately 60 employees. The architecture must not assume a paid plan or charge the store for normal internal operation. The combined useful capacity of Cloudflare Free and Supabase Free is the operating envelope; quota is finite and must be measured across all RetailOS modules.
+
+**Binding rule:** If a responsibility can be performed correctly and safely on the device, keep it in the PWA. The server is not a remote execution engine for UI work. It exists for shared identity, authoritative committed data, permission enforcement, cross-device consistency and recovery.
+
+Do not introduce a service, worker, database, queue, scheduler, realtime topic or storage copy merely because the platform offers it. No automatic upgrade or hidden paid fallback.
+
+## 2. Provider allocation decision
+
+| Capability | Owner | Runtime boundary |
+|---|---|---|
+| PWA shell / static frontend | Existing GitHub Pages | Keep current hosting; no incidental hosting migration |
+| Employee authentication | Supabase Auth | Existing identity authority |
+| Trusted employee profile/session gate | Existing Cloudflare `retailos-auth-dev` Worker | Keep `GET /auth/me`; profile is not a substitute for server-side authorization |
+| Seasonal/catalog snapshots | Existing Cloudflare `retailos-data-dev` Worker + private R2 + SnapshotHub | Keep snapshot publishing/delivery; do not repurpose for Hamper writes |
+| Unsaved Context / Gift Set Working State | Device IndexedDB | Local-only; no server draft or keystroke sync |
+| Product search, price projection, stock/demand calculations, Review calculations and warnings | PWA | Compute from cached source snapshots and local Working State |
+| Committed Customer + Context aggregate | Supabase Postgres | **Single authoritative write owner** |
+| Atomic commit / supplement / edit / detach / delete operations | Supabase Postgres RPC | Direct authenticated RPC from PWA; database transaction + RLS/authorization |
+| Cross-device invalidation | Supabase Realtime private Broadcast | Post-commit minimal invalidation only; never the business record |
+| Committed Picked List / Context read | Supabase Postgres RPC | Read authoritative current projection; local cache is an unverified replica |
+| Optional file/asset distribution | Existing Cloudflare R2 only where a concrete need exists | No Hamper asset duplication in this slice |
+
+### Explicitly not selected for Hamper R4
+
+- **Cloudflare D1:** not selected as the Context aggregate store. D1 Free has hard daily row-read/write limits and query errors after quota exhaustion. It would add a second provider-specific transaction implementation without a proven benefit for this workload.
+- **A new Cloudflare Hamper Worker/BFF:** not required. PWA calls narrowly scoped Supabase RPCs using the authenticated user's JWT. This removes an extra hop, Worker quota consumption and service-secret handling.
+- **Supabase Edge Functions:** not required for database-local aggregate transactions. Keep validation and transaction in Postgres RPC; do not add a second server execution layer.
+- **Durable Objects, KV, Queues, Workflows, Cron:** not required for the current Hamper commit/invalidation model.
+- **D1 + Supabase dual write:** prohibited for the same aggregate.
+
+This is still a Hybrid Cloudflare + Supabase architecture: Cloudflare owns the existing edge/profile and snapshot-delivery responsibilities; Supabase owns employee identity and the committed Hamper relational data/realtime boundary. A single feature may use both providers without splitting authoritative ownership.
+
+## 3. Frontend/server responsibility split
+
+### 3.1 PWA owns local work
+
+The PWA owns:
+- Product discovery against the locally cached catalog snapshot.
+- Barcode scan, search, sorting and display filtering.
+- Price parsing/projection from source facts.
+- Working Context, Gift Set composition and Product Line quantity edits.
+- Per-Hamper and Context totals, budget comparison, aggregate product demand and stock evidence.
+- Review issue calculation, acknowledgement state and destination-selection presentation.
+- Local save/restore, retained sessions, duplicate-tab writer isolation and local conflict UI.
+- Three-way reconciliation of base snapshot, employee intent and latest authoritative record after a server revision conflict.
+
+These operations must not call the server on every keystroke, product selection, quantity change, animation or modal transition. The local Working State remains the immediate source of truth for the current editing device.
+
+### 3.2 Server owns only shared/authoritative work
+
+Supabase owns:
+- Authenticated employee identity and active-account enforcement.
+- Minimal Customer records and Customer matching/duplicate resolution.
+- Committed Context aggregate and its Gift Sets/Product Lines.
+- Monotonic aggregate revision and atomic commit boundary.
+- Idempotency records needed to resolve duplicate/unknown Save outcomes.
+- Minimal audit metadata for committed and destructive operations.
+- Private post-commit invalidation delivery.
+
+The server must not store:
+- Unsaved drafts or intermediate UI state.
+- Search keystrokes, scanner frames, transient Review state or local animation state.
+- Repeated snapshots already available through the Cloudflare data plane.
+- Client-computed temporary totals as a separate authoritative data set.
+
+The server must still validate every command. Frontend validation improves responsiveness; it never grants authorization or replaces canonical structural/business validation at the commit boundary.
+
+## 4. Customer and PII boundary
+
+- Customer is an optional association on the same Context aggregate. A Context with `customer_id = NULL` is a normal no-Customer Hamper pick, not an anonymous Customer, anonymized profile or separate business workflow. No synthetic/default Customer row is created.
+- Customer is resolved at final Review, after composition. Changing Customer/destination must preserve the exact composition.
+- Phone remains the previously owner-selected primary matching key where a Customer is being identified. This does not make phone mandatory or unique. Canonicalization (country code/format), shared business/family numbers, duplicate records, collision handling and match confidence remain unresolved until supported by actual intake/source evidence; do not implement speculative auto-merge or auto-selection.
+- **Logical field ownership from the latest owner direction:** Customer name and phone are core identity fields when a Customer is identified; company name and MST are optional metadata. Requested Hamper quantity belongs to the Context/request, not the permanent Customer profile. The Context carries the common per-Hamper reference budget (optional, not a hard price cap); a Gift Set may override it. Do not revive the historical “budget per set” as a mandatory Customer field.
+- **Validation boundary:** requested quantity, when present, is a positive integer; actual Gift Set physical quantity and Product Line quantities must be positive integers. Budget reference is non-negative and may be blank. Exact maximums, VND precision/rounding, maximum name/phone/company/MST lengths, and whether both name and phone are mandatory for every new-Customer path must be fixed from actual intake/UI/business evidence before schema. Do not invent limits.
+- Phone-primary matching remains the owner direction but does not create a unique-phone constraint or make phone mandatory for a no-Customer Context. Canonicalization, country-code policy, shared numbers, duplicates/collisions and ambiguous match handling remain unresolved until source evidence exists.
+- Do not add address, email, delivery date, deposit, payment status or other personal fields without explicit business approval.
+- **Customer retention:** retain each Customer record and its approved PII until an employee explicitly invokes the authorized Customer delete operation. No automatic TTL, scheduled expiry or automatic anonymization is permitted. Deletion requires explicit scope confirmation, active-employee authorization, atomic cascade and audit. This retention rule does not authorize adding unnecessary fields or broadening employee visibility.
+- Customer PII is not part of the local Working Session, IndexedDB draft, URL, analytics, Realtime payload, routine error or debug log.
+- Customer lookup is a server query returning only the minimum fields needed for employee confirmation. Do not persist lookup results in the Working Session or long-lived browser cache. Clear in-memory PII on logout, user switch and session expiry.
+- After commit, the local committed replica may retain opaque IDs, revision and non-PII summaries. Customer name/phone should remain memory-only unless a separate shared-device privacy decision approves encrypted/short-lived persistence.
+- Customer delete and Context/Hamper deletion are explicit destructive operations with named-scope confirmation and server audit. Customer cascade delete must be one atomic database transaction. The active business model and Picked List must stop exposing the deleted Customer and its dependent Hamper data after authoritative commit; stale offline replicas must not resurrect it.
+
+### 4.1 Unified no-Customer and Customer-associated projection
+
+- Both cases use the same Context aggregate, Save/revision/idempotency lifecycle, authorization model and authoritative Picked List source.
+- No-Customer Contexts are projected as direct Hamper entries; do not create or display a placeholder/anonymous Customer group.
+- Customer-associated Contexts are grouped by Customer/pick context, showing only approved Customer fields, Pick date and Hamper count; expansion reveals the associated Hampers and Product Lines.
+- The difference is a read/presentation projection, not two data models, caches, workflows or commit paths.
+
+## 5. Employee authorization
+
+The live DEV database currently has `employee_accounts` with RLS. Its current active-session helper, `private.retailos_can_access_operational_data()`, verifies `auth.uid()`, an active employee account, the live Auth session and `must_change_password = false`.
+
+Use the trusted database identity/session and active employee record, not client-supplied `role`, department, position, employee code or local EmployeeSession, to authorize operations.
+
+Owner-confirmed Hamper behavior permits all active employees to view/create/edit and perform Gỡ/Xóa operations. Therefore the initial Hamper permission policy is:
+- active employee with a live session: allowed for the approved Hamper operations;
+- suspended, revoked, password-change-required or unauthenticated session: denied;
+- no client-side role escalation and no Owner-only restriction invented for normal Hamper operations.
+
+Implementation requirements:
+- RLS enabled on every exposed table.
+- No direct client INSERT/UPDATE/DELETE on aggregate tables.
+- Grant authenticated users only the narrow RPC execute permissions and safe read projections required.
+- RPCs validate active session, operation type, aggregate ownership/scope, Customer relationship and expected revision.
+- Owner-confirmed operation scope: every active employee with a valid live session may view/create/edit Hamper and perform the approved Gỡ Customer, Xóa Customer and Delete Hamper operations. Suspended/revoked/password-change-required/unauthenticated sessions are denied. Do not invent an Owner-only gate or trust client role/department/position.
+- Destructive audit records must derive actor from the trusted session and capture operation, target Customer/Context/Hamper IDs, declared cascade scope, server timestamp, outcome and relevant before/after revision or deletion reference. Do not copy Customer PII or full payload into the audit log.
+- Use `SECURITY DEFINER` only where required, with an empty/fixed `search_path`, fully qualified object names, explicit actor checks and revoked default PUBLIC execution.
+- Never ship a Supabase secret/service-role key in the PWA.
+- Do not reuse or remove legacy Broadcast policies until dependencies are audited. Add narrowly scoped private-topic authorization for the new Hamper topic.
+
+## 6. Authoritative transaction contract
+
+One Context is one aggregate and one revision. Gift Sets and Product Lines are child records. A commit never spans two authoritative databases.
+
+### Commit command
+
+Each explicit Save sends one complete command containing:
+- command schema version;
+- idempotency key generated once for this Save attempt;
+- operation kind: create Context, supplement Context, or edit Context;
+- target Context ID where applicable;
+- expected revision for an existing Context;
+- optional resolved Customer ID (never raw Customer PII);
+- complete validated Context/Gift Set/Product Line payload;
+- approved stock evidence/acknowledgements required by the business contract.
+
+Actor ID is derived from `auth.uid()`, never trusted from the request body.
+
+### Transaction invariants
+
+1. Validate caller/session and operation permission.
+2. Validate payload shape, IDs, positive quantities, money precision and allowed enum values.
+3. Check idempotency key and canonical payload hash. Same key + same hash returns the original result; same key + different hash is rejected.
+4. For an existing Context, compare-and-swap (CAS) the expected revision. A stale revision returns conflict before any child mutation.
+5. Write parent, Customer association, Gift Sets, Product Lines, audit metadata and the new revision in one Postgres transaction.
+6. Supplement appends new Gift Set configuration(s); it never merges or overwrites existing Gift Sets/Product Lines.
+7. Edit replaces only the intended edited aggregate state after explicit Save; it is not supplement.
+8. Detach Customer preserves Context/Gift Sets/Product Lines and commits one revision.
+9. Customer cascade delete and Hamper delete execute their complete declared scope atomically.
+10. Return authoritative aggregate ID, revision, commit timestamp and operation result only after transaction success.
+
+### Idempotency and uncertain outcome
+
+- A timeout is **unknown**, not failed and not successful.
+- Keep the local composition intact.
+- Resolve by reading the idempotency result using the original key. Never retry an append as a new logical operation or generate a new key for an unresolved attempt.
+- If the key is absent, reread the target aggregate and compare revision/state before allowing a deliberate new Save.
+- Define idempotency-ledger retention at R5 based on maximum supported offline/retry window. Do not invent a short TTL that can make a late retry append twice.
+
+## 7. Realtime and recovery
+
+Realtime is an invalidation hint, not durable business storage.
+
+- Use Supabase Realtime **private Broadcast** for post-commit notifications; do not broadcast every local edit or full Postgres rows.
+- Minimal event fields: event kind, opaque Context ID (when applicable), committed revision and a non-PII event identifier. No Customer name/phone, product composition or prices.
+- Publish only after the authoritative transaction commits.
+- Picked List uses one store-scoped subscription while the view is active; Context detail may add one Context-scoped subscription while open. Do not subscribe to every Context continuously.
+- On event, coalesce bursts and reread the smallest safe authoritative scope. Ignore duplicate/stale revisions.
+- On app open, foreground return, network recovery or Realtime reconnect, fetch the authoritative Picked List snapshot and atomically reconcile the local committed replica. This snapshot catch-up is the missed-event recovery mechanism; no continuous polling or event-by-event replay is required.
+- If a Context is deleted or no longer visible, authoritative snapshot/read-back removes it. A stale local cache cannot recreate it because every mutation requires a valid current revision.
+- Offline Picked List data must be labelled unverified. Offline mode may inspect cached non-PII information but cannot claim a new authoritative Save succeeded.
+
+This deliberately avoids a second durable event store/outbox for the single-store workload. If future measured needs require a durable cross-provider event stream, introduce it as a separate ADR with a quantified reason.
+
+## 8. Offline and failure behavior
+
+| Condition | Required behavior |
+|---|---|
+| Offline while composing | Full local editing and calculation continue |
+| Offline at explicit Save | Do not claim commit; preserve composition and show retry when online |
+| Request timeout after Save | Mark outcome unknown; resolve by idempotency read-back |
+| Revision conflict | Fetch latest aggregate; perform local three-way reconciliation; user resolves conflicting fields |
+| Realtime quota/outage | Keep current view, mark sync delayed; catch up on open/foreground/reconnect |
+| Supabase project paused/unavailable | Local composition remains usable; committed list marked stale/unverified; no false success |
+| Quota exhausted | No paid auto-upgrade; stop/limit remote operations safely and preserve local work |
+| Auth session invalid/revoked | Block remote operations, clear in-memory PII and require reauthentication |
+
+## 9. Free-tier portfolio and capacity budget
+
+Live DEV verification on 2026-12-30:
+- Supabase organization is **Free**; project is `ACTIVE_HEALTHY` in `ap-northeast-1`.
+- Current public schema has only `employee_accounts`, `account_directory_revision` and `account_audit_log`. No Customer/Context/Hamper tables or RPCs exist.
+- `supabase_realtime` currently publishes no public tables.
+- Cloudflare account plan/usage headroom remains unverified; do not infer Free/Paid from Worker `usage_model`.
+
+Published Free-tier reference limits (verify again before rollout; quotas are shared at provider/account/organization scope):
+- Supabase Free: 500 MB database per project, 50,000 MAU, 500,000 Edge Function invocations, 2 million Realtime messages/month and 200 peak Realtime connections. R4 does not add Edge Functions.
+- Cloudflare Workers Free: 100,000 requests/day and 10 ms CPU per request. Existing Workers must remain bounded; R4 adds no Worker.
+- Cloudflare D1 Free: 5 million rows read/day, 100,000 rows written/day and 5 GB total storage. D1 Free query limits are enforced; exceeding daily read/write limits causes queries to fail until reset. This is one reason D1 is not the Hamper aggregate owner.
+- Cloudflare R2 Standard Free: 10 GB-month storage, 1 million Class A and 10 million Class B operations/month; egress is free. Existing R2 workload shares this account allowance.
+
+Optimization targets:
+- No network traffic for typing, product selection, local calculations or animation.
+- Debounce Customer lookup and return only minimal matching fields.
+- Batch all Gift Set/Product Line mutations into one Context Save.
+- One post-commit Broadcast per committed operation, not per row or keystroke.
+- Subscribe only while Picked List/Context views are active.
+- Fetch bounded Picked List projections and full Context only when opened.
+- Cache source snapshots locally; do not duplicate large catalog data in Supabase.
+- Measure monthly Realtime messages, peak connections, database size, egress and query latency across all RetailOS modules. Alert before 70% and 85% of Free quota where metrics are available.
+- No paid upgrade path is automated. If free quota becomes insufficient, reduce/disable optional remote behavior and preserve local work; any paid plan requires separate owner approval.
+
+## 10. Backup and restore
+
+Supabase Free must not be treated as a paid backup/PITR service. Before real Customer PII or committed Hamper data is accepted:
+- establish a scheduled encrypted logical export of the authoritative Hamper tables and required schema/migration metadata to an existing owner-controlled storage location;
+- use least-privilege backup credentials, never place secrets in Git;
+- keep backup data access separate from ordinary staff access;
+- define retention and deletion policy for backup PII before enabling it;
+- test a restore into an isolated DEV target and verify aggregate counts, revisions, Customer relationships, audit continuity and idempotency behavior;
+- document RPO/RTO and the manual recovery owner.
+
+Do not create a new paid backup product or new storage service. Existing R2/owner-controlled storage may be used only after its free quota and access isolation are verified. Backup retention is a Customer PII policy decision, not an arbitrary engineering TTL. The live Customer record is retained until explicit employee deletion; backups are encrypted, access-restricted recovery copies, not a parallel live Customer store. R4E must specify a finite backup-retention schedule and deletion propagation: after a Customer delete commits, the deletion must be represented in a protected non-PII recovery ledger or equivalent so a restore cannot silently resurrect the deleted Customer. Restores must replay/verify post-backup deletions before the restored dataset is made available. Exact backup retention duration and maximum deletion propagation window remain an owner-approved R4E decision; do not claim immediate erasure from every historical backup.
+
+## 11. Implementation slices and exit gates
+
+### R4A — Architecture and provider allocation
+**Decision closed:** Supabase Postgres is the single Hamper committed-data owner; Cloudflare retains current Auth profile and snapshot delivery responsibilities; Supabase Realtime Broadcast is the invalidation plane. Frontend owns local work and calculations.
+
+### R4B — Security and data contract
+Complete before schema:
+- reconfirm Customer name/phone requiredness and phone normalization/shared-number/duplicate policy;
+- bind explicit-delete-only Customer retention (no TTL/anonymization), minimum necessary PII fields and employee visibility; specify cascade/audit behavior and backup restore/deletion semantics;
+- encode the confirmed all-active-employee operation scope, trusted active-session checks and a minimal non-PII destructive audit contract;
+- finalize exact persisted fields and numeric/monetary limits from actual business evidence.
+
+### R4C — Transaction proof
+Before remote Save:
+- implement and test Postgres RPC atomicity, revision CAS, idempotency replay, key/hash mismatch, duplicate request, stale revision, concurrent supplement/edit, cascade delete and unknown-outcome read-back;
+- ensure no child writes occur on stale CAS;
+- prove all operations roll back together on any failure.
+
+### R4D — Realtime and recovery proof
+- private Broadcast authorization and no-PII payload tests;
+- post-commit-only emission;
+- coalesced invalidation and authoritative reread;
+- reconnect/foreground snapshot catch-up;
+- quota/outage behavior and stale-cache labeling.
+
+### R4E — Backup and Free-tier proof
+- working encrypted export/restore drill;
+- measured query/Realtime/egress capacity using a 60-employee workload model;
+- Cloudflare actual plan and usage verified in account dashboard;
+- no hidden paid dependency.
+
+**R4 exit:** Architecture and contracts documented, provider allocation approved, all R4B–R4E evidence accepted. Only then may R5 create DEV schema/RPC/RLS/Realtime and wire the authoritative Save/Picked List. Production remains a separate approval.
+
+## 12. Evidence and references
+
+Live DEV database inspection (2026-12-30) confirmed current tables, RLS policies, grants, helper functions and empty Realtime publication. Existing `private.retailos_can_access_operational_data()` is SECURITY DEFINER with empty search_path and checks `auth.uid()`, active employee status, current `auth.sessions` session and completed mandatory password change. Reuse only after a fresh migration-level security review; do not assume its existence alone authorizes a new RPC.
+
+Official quota references:
+- [Supabase billing and Free quotas](https://supabase.com/docs/guides/platform/billing-on-supabase)
+- [Supabase Realtime Broadcast](https://supabase.com/docs/guides/realtime/broadcast)
+- [Supabase Realtime authorization](https://supabase.com/docs/guides/realtime/authorization)
+- [Supabase Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security)
+- [Cloudflare Workers limits](https://developers.cloudflare.com/workers/platform/limits/)
+- [Cloudflare D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/)
+- [Cloudflare D1 Free limit enforcement](https://developers.cloudflare.com/changelog/post/2026-09-01-d1-free-tier-limit-enforcement/)
+- [Cloudflare R2 pricing](https://developers.cloudflare.com/r2/pricing/)
+
+**No database schema, RPC, RLS policy, Realtime publication, Worker, D1 database, secret, billing setting or Production resource was changed by this R4 architecture decision.**
+
+### R4B evidence status — 2026-12-30
+
+**Closed from owner direction and current architecture evidence**
+- One Context aggregate with optional Customer association; no-Customer pick is `customer_id = NULL`, not an anonymous/anonymized Customer.
+- Customer PII is retained until explicit employee deletion; no automatic TTL or anonymization.
+- Customer deletion is an explicit, confirmed, authorized atomic cascade; Picked List has one source and two presentation projections.
+- All active employees with a valid live session may perform approved Hamper operations; invalid/suspended/revoked sessions are denied. Client role/profile fields are not authorization.
+- Customer fields are scoped to name/phone core identity, optional company/MST; request quantity and per-Hamper budget belong to Context; budget is reference information, not a hard cap.
+
+**Still open — do not mark R4B accepted yet**
+- Name/phone requiredness at each new/match path; canonical phone format/country code; shared-number and duplicate/collision resolution. Current DEV has no authoritative Customer rows or Customer read endpoint to establish empirical behavior.
+- Exact PII field visibility/shared-device exposure details, beyond the confirmed active-employee operation scope; exact audit schema/retention and deletion evidence.
+- Maximum string lengths, numeric maxima, currency precision/rounding and server validation bounds. Existing business rules establish positive integer quantities and non-negative optional budget reference, but not safe maxima/precision.
+- Finite encrypted-backup retention and restore-time deletion propagation. This is carried into R4E and must prevent deleted Customer data from reappearing.
+
+**R4B acceptance evidence required:** owner-approved field/validation matrix, source-backed phone matching policy, employee/PII permission matrix, destructive audit contract and negative/positive validation test cases. No R5 schema/RPC/RLS work until these are accepted.
