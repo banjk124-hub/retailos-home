@@ -630,7 +630,7 @@ This direction does not waive Customer PII/field, transaction, backup/restore or
 The following decisions are binding and supersede older “no-Customer/display-style Context” terminology:
 
 1. Customer PII is retained until an employee explicitly deletes the Customer through the authorized destructive operation. No automatic TTL, expiry or anonymization.
-2. A Hamper pick without Customer is a normal Context with a nullable Customer association. It is not a no-Customer Customer, synthetic Customer or second workflow.
+2. A Hamper pick without Customer is a normal Context with a nullable Customer association. It is not an anonymous Customer, synthetic Customer or second workflow.
 3. Customer-associated and no-Customer Hampers share one aggregate/lifecycle and one authoritative Picked List source. The list presents no-Customer Hampers directly and Customer-associated Contexts as expandable Customer/pick groups.
 4. Customer deletion cascades to all dependent Hamper business data atomically after explicit scope confirmation and is server-authorized/audited. A restore must not resurrect a Customer deleted after the backup snapshot.
 5. Phone-primary matching is only a preference when the employee voluntarily supplies a phone for Customer association. Phone is optional and non-unique; normalization, shared numbers and duplicate resolution must not block no-Customer operation.
