@@ -215,7 +215,7 @@ async function assertEmployee(request, env, bearerToken) {
   }
   let response;
   try {
-    response = await env.AUTH_SERVICE.fetch(new Request("https://retailos-auth.internal/auth/me", {
+    response = await env.AUTH_SERVICE.fetch(new Request("https://retailos-auth.internal/auth/verify", {
       method: "GET",
       headers: { Authorization: "Bearer " + token, Accept: "application/json" }
     }));
