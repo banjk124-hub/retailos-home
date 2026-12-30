@@ -40,7 +40,11 @@ INSERT INTO backup_proof.contexts VALUES
 SQL
 
 # Export only the authoritative fixture schema, then encrypt before storage.
-pg_dump -Fc --no-owner --no-acl -n backup_proof -d "$src_db" -f "$tmp_dir/retailos.dump"
+docker run --rm --network host \
+  -e PGPASSWORD="$PGPASSWORD" \
+  -v "$tmp_dir:/work" postgres:17 \
+  pg_dump -h 127.0.0.1 -p "$PGPORT" -U "$PGUSER" \
+  -Fc --no-owner --no-acl -n backup_proof -d "$src_db" -f /work/retailos.dump
 openssl rand -hex 32 > "$tmp_dir/backup.pass"
 chmod 600 "$tmp_dir/backup.pass"
 gpg --batch --yes --pinentry-mode loopback \
@@ -71,7 +75,11 @@ psql -v ON_ERROR_STOP=1 -At -d "$src_db" \
   > "$tmp_dir/deletions.txt"
 
 # Restore the pre-deletion backup, then replay the external deletion ledger before exposure.
-pg_restore --no-owner --no-acl -d "$dst_db" "$tmp_dir/retailos.restored.dump"
+docker run --rm --network host \
+  -e PGPASSWORD="$PGPASSWORD" \
+  -v "$tmp_dir:/work" postgres:17 \
+  pg_restore -h 127.0.0.1 -p "$PGPORT" -U "$PGUSER" \
+  --no-owner --no-acl -d "$dst_db" /work/retailos.restored.dump
 psql -v ON_ERROR_STOP=1 -d "$dst_db" <<SQL
 CREATE SCHEMA recovery_ledger;
 CREATE TABLE recovery_ledger.customer_deletions (
