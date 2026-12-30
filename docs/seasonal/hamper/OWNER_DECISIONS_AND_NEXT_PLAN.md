@@ -116,7 +116,7 @@ On event:
 - compare current authoritative existence, revision and lifecycle state with the local committed cache;
 - apply insert/update/detach/delete reconciliation atomically;
 - ignore duplicate/stale signals;
-- recover missed events using startup/foreground/reconnect bootstrap and a durable cursor or authoritative snapshot;
+- recover missed events using startup/foreground/reconnect authoritative snapshot catch-up; no durable cursor is required in the R4 single-store design;
 - never trust the event body as the final business record.
 
 Detach and delete must invalidate other devices. Offline clients reconcile to latest final state and remove deleted records; stale cached data must never resurrect them.
@@ -147,7 +147,7 @@ ED and PCR-01 are broad, connected disciplines, not UI-only and data-only checkl
 
 **ED scope:** business task and actor; journey; information architecture; Page/View/Overlay boundaries; content hierarchy; interaction grammar; visual/art direction; responsive composition; motion choreography and physics; focus and accessibility; empty/loading/stale/offline/error/conflict/success states; interruption and return; device/runtime performance; operational clarity.
 
-**PCR-01 scope:** source truth and provenance; snapshot timing; data validity and readiness; LKG; cache ownership; incremental reconciliation; Working State isolation; derived calculations; commit/idempotency; revision; cross-device invalidation; offline recovery; cursor gaps; archive/restore/purge; security boundaries; resource/performance costs.
+**PCR-01 scope:** source truth and provenance; snapshot timing; data validity and readiness; LKG; cache ownership; incremental reconciliation; Working State isolation; derived calculations; commit/idempotency; revision; cross-device invalidation; offline recovery; snapshot catch-up; archive/restore/purge; security boundaries; resource/performance costs.
 
 The disciplines must be designed together:
 - ED decides what the employee needs to understand and do at each moment.
@@ -393,7 +393,7 @@ Operational meaning:
 - Recalculate affected Hamper/Context totals and re-check the expected revision immediately before Save. If the revision changed again, reconcile again rather than overwriting.
 - No silent loss of local edits and no stale overwrite.
 
-**Specification progress:** logical merge scopes, durable event/cursor recovery requirements, offline/multi-tab behavior and deletion safety are documented in PCR-01 §12. Atomic Save, idempotency, authorization, event publication, Customer deletion and uncertain-outcome requirements are documented in HMP-RD-04 §14. Remaining gates are the trusted site/permission source, Customer PII/retention decisions, actual DEV AUTH/database reconciliation and selection of a deployable event/cursor mechanism; implementation remains unauthorized.
+**Specification progress:** logical merge scopes, authoritative snapshot catch-up requirements, offline/multi-tab behavior and deletion safety are documented in PCR-01 §12. Atomic Save, idempotency, authorization, event publication, Customer deletion and uncertain-outcome requirements are documented in HMP-RD-04 §14. Remaining gates are the trusted site/permission source, Customer PII/retention decisions, actual DEV AUTH/database reconciliation and selection of a deployable event/cursor mechanism; implementation remains unauthorized.
 
 This decision closes the business choice between copy/direct/history options. It does not close the technical contract and does not authorize runtime/backend implementation.
 
@@ -401,7 +401,7 @@ This decision closes the business choice between copy/direct/history options. It
 
 Option B is an employee-facing direct-edit experience, not an in-place mutation of the committed record or Picked List cache. The Picked List remains a read-only committed projection. Opening an item creates a separate local Edit Working State with a captured base revision. Only explicit Save creates a new authoritative revision.
 
-PCR-01 §12 now defines the binding three-way reconciliation (base/local/remote), stable identity and conflict scopes, event/cursor recovery, offline/multi-tab behavior and deletion safety. HMP-RD-04 §13 records the supersession of the older immutable-first-release language. HMP-SPEC-04 and HMP-SPEC-05 remain required before implementation authorization.
+PCR-01 §12 now defines the binding three-way reconciliation (base/local/remote), stable identity and conflict scopes, Realtime invalidation and snapshot catch-up, offline/multi-tab behavior and deletion safety. HMP-RD-04 §13 records the supersession of the older immutable-first-release language. HMP-SPEC-04 and HMP-SPEC-05 remain required before implementation authorization.
 
 
 ## 30. Owner correction — current scope and quantity-aware stock gate (2026-12-25)
@@ -430,7 +430,7 @@ The worked example and binding UI/data rules are in [HAMPER_SELF_SELECTED_FOUNDA
 
 **Archive target:** retired. The owner rejected Archive/Restore as the user-facing lifecycle. Implement distinct Customer detach, cascading Customer delete and one-Hamper delete operations.
 
-**Technical gates (not additional business choices):** verify the DEV AUTH source for Owner/employee identity and server-side permissions; verify the atomic Context write boundary and idempotent request recovery; prove Realtime invalidation plus authoritative read-back/cursor repair; and validate bounded opportunistic expiry cleanup against Supabase Free limits. These are source/architecture verification tasks, not requests to revisit the confirmed business rules.
+**Technical gates (not additional business choices):** verify the DEV AUTH source for Owner/employee identity and server-side permissions; verify the atomic Context write boundary and idempotent request recovery; prove Realtime invalidation plus authoritative read-back and snapshot catch-up; and validate bounded opportunistic expiry cleanup against Supabase Free limits. These are source/architecture verification tasks, not requests to revisit the confirmed business rules.
 
 This decision record authorizes the documentation merge and subsequent DEV Runtime sequence after green exact-head CI and merged-main re-audit. It does not authorize Production changes or bypass remote authorization/provider gates.
 
@@ -584,9 +584,9 @@ This section is the latest binding decision record and supersedes earlier open q
 - No continuous polling.
 - A connected active Picked List receives lightweight post-commit invalidation events.
 - Multiple missed events are coalesced into one reconciliation against the latest final state, not replayed action by action.
-- Update only the affected scope when its identity/revision/cursor is provably complete; otherwise refresh the smallest safe parent scope or the full Picked List when necessary.
+- Use the invalidation to identify the affected scope and reread it; if scope is unknown, refresh the authoritative Picked List snapshot.
 - On open, foreground return, network recovery or Realtime reconnect, catch up to the authoritative latest state before showing the online Picked List. Offline cache must be labelled unverified.
-- If the change cursor has expired or a gap cannot be proven complete, fetch an authoritative snapshot and reconcile atomically.
+- On open, foreground or reconnect, fetch the latest authoritative snapshot and reconcile atomically. No change cursor is used.
 
 ### Customer and budget
 - Customer is selected/entered at final Review, not before composition. Skipping Customer is valid.
@@ -597,7 +597,7 @@ This section is the latest binding decision record and supersedes earlier open q
 Archive/Restore is not the user-facing lifecycle for the current Picked Hamper workflow. A record present in Picked List remains an existing business record. Removal is performed through explicit Gỡ or Xóa semantics above. Any temporary non-PII deletion marker is synchronization metadata only, not a restorable archived business record.
 
 ### Remaining engineering gates (not business questions)
-The technical owner must source-audit and specify server-side authorization, actual DEV Customer persistence/matching behavior, provider allocation across RetailOS, atomic aggregate writes, revision/CAS, idempotency, event/change-feed retention, cursor expiry, deletion marker retention, IndexedDB compatibility, shared-device privacy and recovery. These are engineering deliverables to document and test, not assumptions to hide in implementation.
+The technical owner must source-audit and specify server-side authorization, Customer persistence/matching and PII policy, atomic aggregate writes, revision/CAS, idempotency, Broadcast authorization, snapshot catch-up, backup/restore, IndexedDB compatibility, shared-device privacy and quota recovery. R4 intentionally does not add a durable change-feed cursor or event outbox for the single-store workload.
 
 
 ## 2026-12-25 — Owner authorization to begin DEV Runtime implementation
