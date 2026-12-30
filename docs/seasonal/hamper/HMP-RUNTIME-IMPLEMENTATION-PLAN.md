@@ -357,3 +357,27 @@ R2 replaces flat-only state ownership with a Context/Gift Set working aggregate 
 - Run exact-head preflight, TypeScript/production build, IndexedDB/recovery and Hamper Playwright suites.
 - Inspect any migration, lease, resume or browser failure without weakening assertions.
 - R2 closes only after exact-head CI passes and the complete diff is reviewed. Physical-device acceptance remains separate.
+
+
+## 11. R2 acceptance and R3A execution — 2026-12-30
+
+### R2 — Context and multi-Gift-Set Working State
+
+<badge>Exact-head CI passed</badge>
+
+- Exact head: `cf454b28463ff00e8bfc302c51416d35aecfb354`.
+- RetailOS CI #5076 / run `52683106077`: SUCCESS.
+- Preflight, TypeScript/production build, Cloudflare Auth/Data contracts, responsive/runtime evidence, Data Platform IndexedDB/recovery and Hamper browser suite completed successfully.
+- R2 acceptance is closed for automated DEV CI. Physical iOS Safari/Android Chrome, screen-reader and owner visual acceptance remain separate.
+
+### R3A — Review routing foundation
+
+- Add a pure, PII-free Review routing model with anonymous, unresolved and resolved Customer identity states.
+- Make Customer identity and request destination separate state dimensions. Customer changes clear the previous destination; selecting a Customer never automatically supplements an existing Context.
+- Supplement requires a verified eligible Context belonging to the same resolved Customer and carries the expected revision. Incoming Gift Sets remain append-only configurations.
+- Wire the safe anonymous/new-Context route into the existing Review surface. No empty Customer profile is created and no PII enters Working State/IndexedDB.
+- Add preflight and Playwright acceptance for anonymous routing and state-machine guards.
+
+**R3A boundary:** Current DEV has no authoritative Customer/Context read contract. Existing Customer search, phone canonicalization/duplicate handling, new Customer identity resolution and eligible Context retrieval cannot be implemented honestly yet. No fake data source, local PII cache or lookup fallback is permitted. Commit remains disabled.
+
+**Next:** complete the DEV Customer/provider read-boundary and privacy/matching audit, then design the authoritative Customer/Context API contract in R4 before wiring Customer selection/supplement UI or any remote writes.
