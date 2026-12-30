@@ -452,3 +452,10 @@ Each Runtime slice must be planned and reviewed jointly through business rules, 
 - R2 is Context/Gift Set Working State and safe IndexedDB migration; replace flat-only ownership in one loss-safe migration, not by adding a parallel store/editor beside the old Basket.
 - Runtime slices proceed directly from owner-confirmed specifications; no prototype approval gate. ED and PCR-01 are updated alongside each source slice.
 - Provider and remote commit work remains gated by a single authoritative writer proof, whole-RetailOS Free-tier comparison, authorization, CAS/idempotency, backup/restore and unknown-outcome recovery. Production remains separately gated.
+
+
+## R4 — Frontend-first / free-first provider contract (2026-12-30)
+
+**Provider allocation:** Supabase Postgres owns committed Customer/Context aggregates; Supabase Auth and private Realtime Broadcast provide identity/invalidation; existing Cloudflare Auth Worker and Data Worker/R2 retain profile and snapshot delivery. The PWA owns all safe local calculations, Working State and conflict UI. See [HMP-R4-FREE-FIRST-ARCHITECTURE.md](./HMP-R4-FREE-FIRST-ARCHITECTURE.md).
+
+R4A allocation is closed. R4B Customer/PII contract, R4C transaction proof, R4D Broadcast/recovery proof and R4E backup/Free-tier portfolio proof remain. R5 begins schema/RPC/authoritative Save only after R4 exit. No paid upgrade or Production deployment is assumed.
