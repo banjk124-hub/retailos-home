@@ -312,7 +312,7 @@ Current release authorization is single-store employee authentication plus serve
 | Account switches | Never expose one employee's transient Working State to another; lock prior-identity work on account change |
 | Commit response is ambiguous | Keep frozen intent/request ID; reconcile before retry or cleanup |
 | Server rejects validation | Preserve local Working State and show the actionable business reason |
-| Realtime signal is missed | Startup/foreground/cursor-gap reconciliation recovers authoritative state |
+| Realtime signal is missed | Open/foreground/reconnect snapshot catch-up recovers authoritative state |
 | Local committed cache write fails | Do not claim fully reconciled success; retain receipt/intent and retry read-back/cache |
 | Storage quota/corruption | Preserve recoverable records where possible; quarantine/diagnose; never silently erase committed state |
 
@@ -332,7 +332,7 @@ The current release has no Customer fields or PII. Realtime payloads must remain
 | Ambiguous product identity resolution | Open; safe default is commit-blocking | Blocks ambiguous Product Line commit |
 | Stock unknown/insufficient validation | Explicit acknowledgement required; confirmation allowed after acknowledgement | Persist evidence with committed revision and project across devices |
 | Committed Hamper edit/revision | Owner-confirmed Option B; logical reconciliation contract documented in §12 | Runtime/backend remains blocked pending HMP-SPEC-04 security/atomicity approval and HMP-SPEC-05 plan |
-| Customer detach / Customer cascade delete / Hamper delete | Owner-confirmed business operations, distinct from micro-edit Save | Requires atomic authorization, delete reconciliation and non-PII cursor/tombstone retention design |
+| Customer detach / Customer cascade delete / Hamper delete | Owner-confirmed business operations, distinct from micro-edit Save | Requires atomic authorization and snapshot reconciliation; no separate tombstone/cursor store in R4 |
 | Trusted employee/Owner authorization | Single-store boundary is confirmed; actual AUTH role source and server-side operation enforcement must be verified | Blocks authoritative writes until verified; no branch/site claim required |
 | Ready-made kit use inside customer/display flow | Not confirmed | No cross-flow action until confirmed |
 
@@ -354,7 +354,7 @@ Do not ask the owner to choose a library, cache engine, database object name or 
 - Picked List contains only fully committed and read-back-verified Context aggregates and recovers missed events.
 - No generic background sync/progress/loading UI is shown.
 - Customer name/phone may be entered at final Review when the employee needs a Customer association; do not persist Customer PII in Working State or Realtime payloads. Customer persistence/matching must be source-audited.
-- Offline, account-switch, multi-tab, interrupted commit, cursor-gap and two-device cases are tested.
+- Offline, account-switch, multi-tab, interrupted commit, snapshot catch-up and two-device cases are tested.
 - No schema, RPC, migration, Realtime channel or Production change is treated as approved by this architecture document alone.
 
 
@@ -478,13 +478,13 @@ After a successful merge, the new Remote snapshot becomes the new base and the m
 - Recalculate per-line totals, per-Hamper totals, extended totals and Context aggregates from the reconciled composition using the approved calculation/price contract. Persisted/displayed derived totals are not merge authorities.
 - Do not merge across different Context IDs, different employee/site scopes or incompatible schema/processor versions.
 
-### 12.4 Event, cursor and recovery contract
+### 12.4 Realtime invalidation and snapshot recovery contract
 
 Realtime is a prompt to check for change, not a durable queue and not authoritative content.
 
-- A committed mutation must have a durable authoritative revision/change position. Event publication must occur after transaction success and must be recoverable if publication is interrupted (e.g. transactional outbox or an equivalent durable change feed; exact mechanism is an implementation decision).
+- A committed mutation has an authoritative aggregate revision. A database-triggered private Broadcast is emitted after commit. R4 does not add a separate durable outbox/change-feed table; missed notifications are recovered by an authoritative snapshot read on open/foreground/reconnect.
 - Event payload is minimal: event identity, Context ID, capability kind, new revision, mutation kind and committed timestamp. No customer name/phone, product composition, prices or full business payload.
-- Receiving client deduplicates event identity and compares monotonic revision. Older/equal revisions are ignored; a gap triggers authoritative Context read, not blind event application.
+- Receiving client deduplicates/coalesces invalidations and compares the returned authoritative revision. It never applies event payload as business data.
 - On startup, foreground and reconnect, fetch the latest authoritative Picked List snapshot and reconcile atomically. Realtime subscription alone cannot prove no event was missed; no durable cursor is used.
 - If a Context read is unauthorized, deleted or unavailable, do not retain it as current/verified. Show the correct access/deleted/stale state without exposing data from another scope.
 - Update the committed Picked List replica atomically only after authoritative read-back validates identity, revision and content. Preserve the prior LKG replica if the read/cache transaction fails and mark it stale.
@@ -504,13 +504,13 @@ Realtime is a prompt to check for change, not a durable queue and not authoritat
 
 - A committed Context deletion is a distinct authorized mutation with its own expected revision, idempotency and audit contract.
 - Customer deletion is an owner-confirmed current business operation: it deletes the Customer and all Hamper data belonging to that Customer after explicit employee confirmation. The authoritative transaction must be atomic, revision-checked, idempotent and server-authorized; offline replicas must not resurrect the deleted aggregate.
-- Deletion advances a durable lifecycle revision/change position and leaves sufficient tombstone/retention metadata to prevent an offline replica or stale Edit Working State from resurrecting the record.
+- Deletion is committed atomically and audited. The next authoritative snapshot removes the deleted record from local replicas; stale Edit Working State cannot recreate it because Save requires the current target and expected revision.
 - Any editor of the deleted Context receives a clear deleted/access-changed outcome. It may not Save a stale revision or silently recreate the Context. A separate explicit copy/new-Context action is required if business later authorizes it.
 - Physical purge timing, legal retention, audit fields and recovery policy remain privacy/legal/security gates; a tombstone is not permission to retain PII indefinitely.
 
 ### 12.7 Explicitly unresolved implementation decisions
 
-This contract does not select physical IndexedDB stores, SQL table names, RPC names, event provider, cursor storage format or retention duration. HMP-SPEC-04 must close trusted employee/Owner authorization for the single-store boundary, atomic Context revision enforcement, idempotency, recoverable post-commit invalidation, non-PII tombstone/change-feed retention and uncertain-outcome recovery. Customer/Context/Hamper deletion semantics are owner-confirmed; server authorization, atomicity and recovery remain implementation gates. Customer identity is entered by employees at final Review when needed; no external Customer master/feed is assumed. HMP-SPEC-05 turns the accepted contract into implementation slices and tests. Runtime implementation starts only after documentation merge and merged-main source/migration/test re-audit; remote persistence remains gated by trusted authorization and provider/capacity decisions.
+The physical schema and RPC contract are defined by the R4 architecture record and finalized at R5. The server must enforce active employee authorization, atomic Context revision, idempotency, post-commit private Broadcast and uncertain-outcome read-back. No durable cursor, outbox or tombstone store is required for the current single-store workload; authoritative snapshot catch-up is the recovery mechanism. Customer field/PII policy remains a pre-schema gate. HMP-SPEC-05 and HMP-RUNTIME-IMPLEMENTATION-PLAN define implementation slices.
 
 ### 12.8 Employee-visible states and acceptance scenarios
 
@@ -538,7 +538,7 @@ Minimum acceptance scenarios:
 4. A edits a line while B deletes that same line; conflict is explicit and neither silent resurrection nor silent data loss occurs.
 5. B deletes the Context or Customer aggregate while A edits; A is notified, Save is blocked and stale state cannot recreate the record.
 6. Event arrives twice or out of order; the committed projection never regresses.
-7. Event is missed while A is offline; reconnect/startup cursor repair fetches the latest aggregate before Save.
+7. Event is missed while A is offline; reconnect/startup authoritative snapshot catch-up fetches the latest aggregate before Save.
 8. A loses network after pressing Save; the same request identity is verified before any retry and no duplicate revision is created.
 9. Local cache write fails after server commit; the receipt is retained and read-back/cache repair is retried without re-submitting the mutation.
 10. Two tabs for the same employee edit from the same base; the second stale Save follows the same conflict path as another employee.
@@ -602,7 +602,7 @@ Each affected product row must expose required quantity, available snapshot quan
 - Confirmation must persist an immutable stock-evaluation record or equivalent revision-bound evidence: stable product identity, per-Hamper quantity, configured Hamper count, aggregate required quantity, evaluated snapshot identity/time, available quantity or unknown reason, shortage quantity when calculable, acknowledgement actor/time and the committed Hamper revision. Do not store only a transient UI boolean.
 - The confirmation record is a statement of selected demand and acknowledged stock exception. It is **not** a stock reservation, inventory decrement, purchase order, supplier request or guarantee of physical availability.
 - If employees intend to order missing goods later, the confirmed shortage must remain visible from the committed Picked Hamper List on every device. A later replenishment workflow may resolve/annotate the shortage; do not imply that a purchase-order workflow already exists.
-- On other devices, the authoritative commit/event invalidates the prior projection; clients fetch the committed revision and render the same confirmed composition, Hamper count and stock-exception record. Realtime event is only an invalidation signal, not the full payload. Missed events are recovered through revision/cursor reconciliation.
+- On other devices, the authoritative commit/event invalidates the prior projection; clients fetch the latest authoritative snapshot and render the same confirmed composition, Hamper count and stock-exception record. Realtime event is only an invalidation signal, not the full payload.
 - Two employees confirming/editing concurrently still use expected-revision compare-and-swap and idempotency. Stock acknowledgement does not bypass revision conflict handling or authorize stale overwrite.
 - A newer stock snapshot after confirmation may update the **current availability view**, but must not rewrite the historical snapshot/acknowledgement evidence attached to the committed revision. Show both the confirmed evaluation and latest known availability where useful.
 
@@ -743,16 +743,16 @@ This section defines the target data/cache behavior for the unified Hamper workf
 - A successful operation emits one final-state invalidation after commit. Failed/rolled-back writes emit no success event.
 
 ### Event envelope and receiver behavior
-The event is a small invalidation envelope, not a business payload. It should carry only the identifiers, affected scope, authoritative revision/change cursor and event identity required to reconcile; never Customer phone, MST or Product Line business payload.
+The event is a small invalidation envelope, not a business payload. It carries only event kind, opaque Context ID and committed revision; never Customer phone, MST or Product Line business payload.
 
 Receivers:
 1. deduplicate event identity and ignore revisions already applied;
-2. compare event revision/cursor to the local committed projection;
+2. compare the event's Context ID/revision to the local committed projection;
 3. obtain the latest authoritative state for the affected scope;
 4. coalesce multiple notifications and reconcile to the newest state rather than replaying intermediate event history;
-5. apply an incremental subtree update only when identity, revision, parent-child scope and cursor continuity are proven;
+5. reread the affected authoritative Context; refresh the Picked List snapshot when event scope is unknown;
 6. otherwise refresh the smallest parent aggregate needed for correctness, falling back to a full Picked List snapshot only when necessary;
-7. commit the new projection and cursor atomically in local storage before presenting it as synchronized.
+7. commit the authoritative projection and its refresh timestamp atomically in local storage before presenting it as synchronized.
 
 ### No-polling and catch-up triggers
 Do not poll continuously. Use Realtime invalidation while the app is active and connected. Perform one authoritative catch-up when the Picked List is opened, the app returns to foreground, connectivity returns or the Realtime connection is re-established after a gap.
@@ -928,7 +928,7 @@ The existing Auth Worker validates employee identity/profile, and the Data Worke
 - For Supabase Postgres: one atomic transaction/RPC boundary; RLS/grants and server-side role checks; expected-revision CAS; idempotency ledger; conflict/no-child-write behavior; and idempotency-key read-back after uncertain outcomes.
 - For D1: `batch([...])` atomicity, guarded revision CAS, conditional child writes, idempotency ledger and read-back. D1 is single-threaded per database; index Customer/Context paths, bound result sizes and measure peak employee contention.
 - For either store: one aggregate revision and one authoritative commit; a duplicate idempotency key cannot append twice; stale revision cannot mutate children; unknown outcomes are resolved by read-back, not a new logical operation.
-- Realtime is post-commit invalidation only. Event payload contains opaque aggregate ID/revision and approved metadata, not Customer PII or full composition. Clients reread the authoritative revision; reconnect/foreground/cursor-gap recovery must catch missed events.
+- Realtime is post-commit invalidation only. Event payload contains opaque aggregate ID/revision and approved metadata, not Customer PII or full composition. Clients reread authoritative state; reconnect/foreground snapshot catch-up recovers missed events.
 - If Cloudflare and Supabase both participate in a feature, specify which one stores the aggregate, which one executes the API, which one emits/consumes invalidations and how failure/retry is recovered. No synchronous dual-write of the same aggregate.
 
 ### Approval gates
