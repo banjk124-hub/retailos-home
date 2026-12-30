@@ -1038,3 +1038,14 @@ Do not mark Runtime accepted from UI appearance alone. Evidence must cover domai
 - Fresh DEV Supabase read-only audit found no Customer or Hamper records/tables or aggregate Save endpoint in the current application schema. Historical Customer phone-primary matching and retention cannot be proven against this DEV dataset. This is a real dependency for Customer routing and authoritative Save, not a reason to fabricate local fields or a fake commit.
 - Full specification and next gates: HMP-UNIFIED-IMPLEMENTATION-BASELINE.md §10. No PR merge or Production change is implied.
 
+
+
+## 2026-12-30 — R2 Context / Gift Set Working State implementation in progress
+
+- Continued on the sole DEV implementation branch `feat/hamper-self-selected-unified-completion`, PR #438. No new branch or parallel workflow was created.
+- Re-audit confirmed that the Context/Gift Set runtime and IndexedDB v3 migration were already present on the branch; this slice did not duplicate them or introduce a new store.
+- Hardened `canWriteDisplayActiveState`: a foreign writer can take over only when the stored lease timestamp parses and is expired. Missing or malformed lease expiry now fails closed.
+- Added browser coverage for v2-to-v3 migration of active and retained records, preservation of Product Line data, generated Context/Gift Set identity, multi-Gift-Set session round-trip, explicit resume of a two-Gift-Set Context, and concurrent lease takeover (exactly one writer wins).
+- The UI remains one Context-owned Working Session; Basket stays scoped to the selected Gift Set, while Review aggregates all Gift Sets. Existing source reconciliation and IndexedDB v3 compatibility are retained.
+- No Customer/PII, authoritative Save, Picked List, backend schema, Cloudflare/Supabase resource, Production resource or deployment change.
+- **Acceptance pending:** the new source and browser tests have been committed to PR #438, but exact-head GitHub Actions has not yet been observed for this updated head. Do not mark R2 complete until exact-head CI is green and failures/diff are reviewed. Physical-device acceptance remains separate.
