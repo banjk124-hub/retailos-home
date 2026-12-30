@@ -88,7 +88,7 @@ Authoritative committed Context aggregate
           | post-commit invalidation only
           v
 Picked Hamper List Cache
-(verified committed Contexts + revisions/cursor)
+(verified committed Contexts + revisions + last authoritative refresh time)
           |
           v
 Shared Picked Hamper List on all authorized employee devices
@@ -107,7 +107,7 @@ The current release has one custom Hamper feature cache boundary and one separat
 | Cache / logical boundary | Owner | Contains | Must not contain |
 |---|---|---|---|
 | Hamper feature cache | Hamper tự chọn | Seasonal-derived product projection, source identity, employee/device-scoped transient Working State and separate Edit Working State | Authoritative committed records; other employees' uncommitted work; Ready-made catalog |
-| Picked Hamper List Cache | Shared committed read model | Verified authoritative Context aggregates, all Hamper configurations/Product Lines, Context revision, sync cursor and lifecycle/tombstone state | Transient Working State, uncommitted intent, Ready-made catalog |
+| Picked Hamper List Cache | Shared committed read model | Verified authoritative Context aggregates, all Hamper configurations/Product Lines, Context revision and last authoritative refresh time; deletion is reconciled from the next authoritative snapshot | Transient Working State, uncommitted intent, Ready-made catalog |
 | Ready-made Kit Cache (deferred) | Future Ready-made capability | Supplied-kit feed and its version/provenance, only after upstream contract approval | Current Hamper Working State or committed Picked List authority |
 
 A logical cache boundary defines ownership, schema/version, processed-input identity, invalidation and failure isolation. It does not mandate one IndexedDB database per boundary. Physical database/store/key design must follow a current storage audit and owner-approved migration plan. Do not reuse retired Hamper IndexedDB names or migration paths without compatibility review.
@@ -156,7 +156,7 @@ Do not use only snapshot date or release label as identity. A same-date release 
 ### 5.2 Current feature identities
 
 - Custom Hamper: Seasonal product-cache identity **plus** Hamper projection/calculation schema version. The identity is retained with the source-derived projection and any Working State that depends on it.
-- Picked list: authoritative Context revision and the approved server-side sync position/cursor; it is not keyed to the Seasonal product snapshot identity.
+- Picked list: authoritative Context revision and last successful snapshot refresh time; it is not keyed to the Seasonal product snapshot identity.
 - Ready-made: future upstream kit-feed identity/version plus any explicitly mapped Seasonal product-cache identity used for enrichment. This is deferred and has no current-release dependency.
 
 No Customer-specific processor, cache identity or schema version is part of the current release.
@@ -271,13 +271,13 @@ Exact SQL schema, RPC shape, RLS policies, grants and Realtime mechanism are not
 - Realtime carries a small invalidation/identity/revision signal, not the full Hamper payload or customer PII.
 - Receiving devices fetch/read the authoritative record under their authenticated scope.
 - Reject stale/duplicate revisions; reconcile by stable record identity and revision.
-- Bootstrap a new device from an authoritative committed snapshot/cursor.
-- Detect cursor gaps/replay expiry and recover from an authoritative snapshot.
+- Bootstrap a new device from an authoritative committed snapshot.
+- On reconnect/foreground, fetch the latest authoritative snapshot; no durable event cursor or replay log is required.
 - Update the picked-list cache atomically and verify the committed result.
 - Keep offline LKG list content usable; do not claim remote commit while offline.
 - Do not use full-data polling or keep an unnecessary persistent connection alive.
 
-The exact Realtime channel type, replay window and cursor contract are implementation decisions gated by Supabase security/operational audit.
+Superseded by R4: use private Supabase Broadcast for live invalidation and authoritative snapshot catch-up on open/foreground/reconnect. Do not add a durable cursor, replay log or outbox for the current single-store workload.
 
 ## 9. Picked-list read model
 
@@ -288,7 +288,7 @@ It should support:
 - display title/summary and relevant committed metadata;
 - Context revision and updated/committed timestamps;
 - source provenance needed for traceability;
-- sync cursor/replay checkpoint;
+- last successful authoritative refresh timestamp;
 - delete/tombstone projection only under the owner-confirmed detach/delete and offline invalidation contract.
 
 It must not:
@@ -485,7 +485,7 @@ Realtime is a prompt to check for change, not a durable queue and not authoritat
 - A committed mutation must have a durable authoritative revision/change position. Event publication must occur after transaction success and must be recoverable if publication is interrupted (e.g. transactional outbox or an equivalent durable change feed; exact mechanism is an implementation decision).
 - Event payload is minimal: event identity, Context ID, capability kind, new revision, mutation kind and committed timestamp. No customer name/phone, product composition, prices or full business payload.
 - Receiving client deduplicates event identity and compares monotonic revision. Older/equal revisions are ignored; a gap triggers authoritative Context read, not blind event application.
-- On startup, foreground, reconnect and detected cursor gap, reconcile from the last durable cursor/revision. Realtime subscription alone cannot prove no event was missed.
+- On startup, foreground and reconnect, fetch the latest authoritative Picked List snapshot and reconcile atomically. Realtime subscription alone cannot prove no event was missed; no durable cursor is used.
 - If a Context read is unauthorized, deleted or unavailable, do not retain it as current/verified. Show the correct access/deleted/stale state without exposing data from another scope.
 - Update the committed Picked List replica atomically only after authoritative read-back validates identity, revision and content. Preserve the prior LKG replica if the read/cache transaction fails and mark it stale.
 - For an active Edit Working State, do not replace the screen or local data when an event arrives. Fetch R, run three-way reconciliation and notify the employee. The employee's local intent remains available through interruption/reload according to the approved local retention policy.
@@ -657,7 +657,7 @@ Do not collapse requested quantity into the sum of configured physical quantitie
 ### Review resolution
 
 - Empty Customer identity inputs and no selected existing Customer resolve to an anonymous Context.
-- Customer identification requires a resolved identity with name and phone. A partial or ambiguous attempt must remain unresolved; it cannot silently become anonymous or create/match a Customer.
+- Customer identification requires enough information to resolve identity under the approved matching contract. Name and phone are candidate core fields, but do not infer that both are mandatory; phone-primary matching does not by itself make phone mandatory. Partial or ambiguous attempts remain unresolved and cannot silently become anonymous.
 - Existing Customer lookup by phone must be audited for canonicalization, country code, formatting, duplicate records, shared business phone numbers, and collision handling before the matching contract is finalized.
 - Optional company name and MST enrich the Customer profile but do not determine whether the Context is Customer-associated.
 - Customer fields are included in the same atomic Context commit only when the association is resolved and the employee is authorized to persist them.
@@ -759,7 +759,7 @@ Do not poll continuously. Use Realtime invalidation while the app is active and 
 
 When online, finish the required catch-up before presenting Picked List. Never paint a stale cached list and then visibly replace it with a different current list. When offline, cache may be shown only with an explicit unverified/offline state.
 
-Persist a durable cursor/revision watermark. If change history no longer covers that cursor, or event order/scope cannot be proven, fetch a fresh authoritative snapshot for the affected Picked List scope and atomically reconcile it. Multiple missed events collapse into the latest authoritative state; event history is not replayed action-by-action.
+Do not persist a durable event cursor or change-feed watermark. Realtime is best-effort invalidation; on app open, foreground return or reconnect, fetch the latest authoritative snapshot and atomically reconcile. Multiple missed events collapse into the latest authoritative state; no event history is replayed.
 
 ### Concurrent edit reconciliation
 If the affected Context is also open in a local Edit Working State, do not mutate that buffer directly. Compare base state, local intent and authoritative latest state:
@@ -779,9 +779,9 @@ Tests must prove:
 - multiple missed events coalesce to the latest state;
 - no continuous polling;
 - open/foreground/reconnect catch-up completes before online Picked List display;
-- multi-day offline cursor recovery and full-snapshot fallback after cursor expiry;
+- multi-day offline recovery by fetching the latest authoritative snapshot after reconnect;
 - incremental update changes only the correct subtree;
-- uncertain scope or cursor gap triggers a safe parent/full refresh;
+- uncertain event scope triggers a safe parent/full snapshot refresh;
 - active Edit Working State is preserved and reconciled rather than overwritten;
 - deleted targets cannot be recreated by stale local data.
 
