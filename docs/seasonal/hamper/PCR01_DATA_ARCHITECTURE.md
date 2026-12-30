@@ -10,7 +10,7 @@
 
 ## 1. Architectural objective
 
-Provide one custom Hamper workflow with one shared Hamper data model, using the existing Display workspace as its current runtime foundation. The workflow consumes the existing Seasonal normalized product projection for loose-product selection. Local transient Working State remains separate from the committed Picked Hamper List projection. Publish only explicitly confirmed Hamper records as authoritative shared records. Ready-made remains deferred and separate; Customer is outside the current release.
+Provide one custom Hamper workflow with one shared Hamper data model, using the existing Display workspace as its current runtime foundation. The workflow consumes the existing Seasonal normalized product projection for loose-product selection. Local transient Working State remains separate from the committed Picked Hamper List projection. Publish only explicitly confirmed Hamper records as authoritative shared records. Ready-made remains deferred and separate. Customer association belongs to the same Context lifecycle; the current runtime exposes only the safe anonymous route until an authoritative Customer/Context read and privacy contract is implemented.
 
 The architecture must preserve:
 - one authoritative Seasonal normalized product projection for custom Hamper product selection;
