@@ -1174,3 +1174,10 @@ No Supabase schema/RPC/RLS/Realtime publication, Cloudflare resource, secret, bi
 - This is a preliminary transaction-semantics harness, not production RLS/auth proof, not a Supabase migration and not an application to DEV/PROD. R4C remains in progress until the new workflow passes and remaining lifecycle/security proof is reviewed.
 - Quota governance is now explicitly RetailOS-wide. Provider quotas are shared pools across current and future modules; Hamper receives only a workload allocation. Normal aggregate planning target is at or below 70%, 70–85% is warning/review, above 85% triggers non-essential throttling, and at least 15% remains unallocated as platform reserve. Unknown workload is unmeasured, never zero.
 - Billing/account-plan inspection remains out of scope. Published provider quota documentation is a conservative technical baseline only.
+
+
+### R4D proof preparation — private Broadcast contract
+
+- Added the normative private-topic, receive-only authorization, minimal non-PII envelope, same-transaction post-commit publication, coalesced authoritative reread and reconnect/foreground catch-up contract to HMP-R4 and PCR-01.
+- Added a test-only PostgreSQL policy-semantics fixture for active/inactive/anonymous access, topic and extension filters, client publish denial, payload allowlist and transaction commit/rollback visibility.
+- This fixture is not the Supabase Realtime service and does not prove live RLS policy integration, project private-only setting, authorization cache/revocation, subscriber fan-out or client reconnect behavior. R4D remains in progress pending those tests.
