@@ -193,11 +193,11 @@ Existing tests that assert the old stock/collection behavior must be replaced, n
 
 ### 7.5 Provider comparison gate
 
-The owner-confirmed architecture preference is Cloudflare-first **where technically and economically advantageous**, not an unconditional provider lock-in.
+The owner-confirmed architecture is a **Hybrid Cloudflare + Supabase portfolio**. Select each capability by workload and total RetailOS quota/cost; neither provider is the default owner for every backend function. One authoritative writer remains defined per business data domain, while the other platform may provide API execution, authentication, realtime invalidation, object storage, edge caching or asynchronous integration.
 
 - Cloudflare D1 Free currently documents 5M rows read/day, 100k rows written/day, 5GB total storage and 10 databases; D1 Time Travel provides up to 7 days of point-in-time recovery on Workers Free. Durable Objects Free documents 100k requests/day, 13,000 GB-s/day and shared SQLite row/storage quotas; WebSocket Hibernation is required to avoid duration charges while idle.
 - Supabase Free currently documents 500MB database storage, 2M Realtime messages/month, 200 peak concurrent connections and 100 messages/second. Realtime replay retention is not a durable multi-day recovery mechanism. Free projects can pause after low database activity over a 7-day window, and automatic database backups are not included on Free.
-- These limits appear plausible for one store / approximately 60 employees, but actual whole-RetailOS usage, headroom, transaction/CAS/idempotency behavior, authorization, event delivery, backup/export/restore and graceful degradation must be proven before choosing the authoritative write owner. No dual-write.
+- These limits appear plausible for one store / approximately 60 employees, but actual whole-RetailOS usage, headroom, transaction/CAS/idempotency behavior, authorization, event delivery, backup/export/restore and graceful degradation must be proven before assigning each function. Cloudflare Workers may execute trusted edge/API and snapshot workflows while Supabase provides PostgreSQL/Auth/Realtime; D1 may be used where it is a better fit. A cross-provider integration is allowed, but a single business aggregate must never have two independent authoritative writers.
 - Official references: [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/), [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/), [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/), [Supabase billing](https://supabase.com/docs/guides/platform/billing-on-supabase), [Supabase Realtime limits](https://supabase.com/docs/guides/realtime/limits), [Supabase Free project pausing](https://supabase.com/docs/guides/platform/free-project-pausing), [Supabase Free backups](https://supabase.com/kb/faqs/platform/free-plan-backups).
 
 ### 7.6 CI stability finding
@@ -393,13 +393,22 @@ R2 replaces flat-only state ownership with a Context/Gift Set working aggregate 
 - Supabase DEV organization is Free; project is active in `ap-northeast-1`. Current public schema has only `employee_accounts`, `account_directory_revision` and `account_audit_log`. No Customer or Hamper tables/RPCs/Edge Functions exist in the live public schema. The applied `hamper_clean_slate_reset` migration intentionally removed the earlier experimental Hamper schema. Historical Hamper migrations are not an implementation to replay.
 - Cloudflare account plan/subscription details were not available through the connected account API (the subscription endpoint requested approval and the user declined). Do not assume the Cloudflare account is Free or Paid from the Worker's `usage_model=standard`; verify billing plan in the dashboard before final capacity approval.
 
-### Provider decision — conditional Cloudflare-first, no dual write
+### Provider allocation — Hybrid Cloudflare + Supabase
 
-The current owner direction remains Cloudflare-first where it is technically and economically advantageous. For a single authoritative Hamper business plane, the leading candidate is a **separate `retailos-hamper-dev` Worker + one D1 database**. The new Worker would call `retailos-auth-dev` through a service binding and own the Customer/Context API plus D1 binding. Keep `retailos-data-dev` unchanged. Supabase remains the employee identity/profile authority only; do not write Hamper business data to both providers.
+The owner-confirmed direction is to use both platforms and assign capabilities by feature. The current DEV evidence supports these roles:
 
-This is a candidate architecture, not an authorization to create a D1 database, Worker, migration or secret. Before provisioning, verify Cloudflare plan, account quotas, billing controls and whether the D1 Free limits are sufficient.
+- Supabase currently hosts employee Auth and the employee profile/account directory in PostgreSQL. Supabase Realtime is an available platform capability; the current Hamper implementation has no active Customer/Context tables, Hamper RPC or Edge Function. The organization and project are on the Free plan; the project is healthy in `ap-northeast-1`.
+- `retailos-auth-dev` is a Cloudflare Worker that validates the Supabase employee session and returns the trusted employee profile through its internal Auth route. `retailos-data-dev` is the Cloudflare snapshot plane, using R2 + SnapshotHub Durable Object and a scheduled trigger; it calls the Auth Worker through service binding. Keep these responsibilities explicit rather than merging unrelated data domains.
+- Cloudflare DEV currently has zero D1 databases. The Cloudflare account billing tier has not been verified; `usage_model=standard` is not evidence of Free/Paid status.
 
-### D1 transaction and concurrency proof
+For Hamper, compare at least two valid compositions rather than presuming D1: (A) Supabase Postgres as the Customer/Context aggregate authority, with a trusted Cloudflare Worker/API boundary where edge execution is useful and Supabase Realtime delivering post-commit invalidation; (B) Cloudflare Worker + D1 as the aggregate authority, with Supabase continuing Auth/profile and an explicit cross-provider event/reconciliation path. A third split may be valid where a feature owns a distinct domain (e.g. file assets in R2) without splitting one aggregate's authority. Score transaction guarantees, RLS/permissions, realtime delivery, event recovery, latency, quotas, operational simplicity, backup/restore and whole-RetailOS cost.
+
+No D1 or Hamper Supabase schema/API is created by this audit. The provider choice remains open until comparative integration proof and the security/data contract pass.
+
+### Transaction and concurrency proof (provider-specific)
+
+- If Supabase Postgres owns the Context aggregate, prove one database transaction/RPC boundary, RLS/grants, expected-revision CAS, idempotency ledger, unique-key collision behavior and read-back after uncertain outcomes. Realtime must be emitted only after the transaction commits and must carry a minimal invalidation/revision signal.
+- If D1 owns the aggregate, prove the D1-specific batch/CAS pattern below, plus the same idempotency, permission, read-back and recovery invariants. Do not assume a Cloudflare Worker alone provides transactional atomicity.
 
 - D1 `batch([...])` executes prepared statements in order in one SQLite transaction and rolls back the complete batch if a statement fails or the database cannot commit.
 - D1 does not support interactive `BEGIN/COMMIT/ROLLBACK` through Worker bindings. Use batch transactions for multi-statement aggregate mutation and guarded single-statement `UPDATE ... WHERE ... RETURNING` for compare-and-swap (CAS) state transitions.
@@ -412,7 +421,7 @@ This is a candidate architecture, not an authorization to create a D1 database, 
 
 Current official Cloudflare docs describe Workers Free at 100,000 requests/day and 10 ms CPU/request; D1 Free at 5 million rows read/day, 100,000 rows written/day, 5 GB total account storage and 10 databases. D1 per-database maximum is 10 GB. If the account is on Workers Paid, these Free limits do not apply in the same way and usage is billed by the published metrics. Verify the actual account plan before selecting a deployment envelope.
 
-Current Supabase Free documentation describes 500 MB database/project, 50,000 MAU, 500,000 Edge Function invocations, 2 million Realtime messages/month and 200 peak Realtime connections; the live DEV organization is Free. The project already runs the employee identity foundation there, but the Customer/Context write workload should not be dual-written or split across Supabase and D1.
+Current Supabase Free documentation describes 500 MB database/project, 50,000 MAU, 500,000 Edge Function invocations, 2 million Realtime messages/month and 200 peak Realtime connections; the live DEV organization and project are confirmed Free. The project already runs the employee identity foundation there. These are portfolio limits shared by all RetailOS workloads and must be budgeted with existing modules. A Cloudflare API plus Supabase Postgres data plane is a valid single-authority topology; avoid dual writes, not cross-platform integration.
 
 ### R4 gates still open
 
