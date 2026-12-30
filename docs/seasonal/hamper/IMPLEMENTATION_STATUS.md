@@ -1010,3 +1010,14 @@ Do not mark Runtime accepted from UI appearance alone. Evidence must cover domai
 - Basket remains outside the change scope. Preserve its implementation and geometry. Preserve Desktop composition and verify no regression.
 - The consolidated dependency order, invariants and acceptance gates are recorded in [HMP-UNIFIED-IMPLEMENTATION-BASELINE.md](./HMP-UNIFIED-IMPLEMENTATION-BASELINE.md).
 - No backend schema, Supabase resource, Cloudflare resource, Production resource or deployment is changed by opening this branch and recording the baseline. Runtime changes and their exact-head CI evidence must be recorded as they are actually delivered; do not mark this work complete based on documentation or a green build alone.
+
+
+## 2026-12-30 — Unified runtime source audit
+
+- Audited the active unified branch against the current runtime and the binding HMP-SPEC-05/HMP-SPEC-06/PCR-01 direction.
+- KEEP: existing Context/Gift Set working model, IndexedDB v3 migration, Context Review projection, snapshot-bound stock assessment and Workspace ownership. No parallel domain store or persistence layer is introduced.
+- Confirmed incomplete: Customer association and Review destination routing are not wired into the Workspace domain path; Review Commit remains explicitly disabled; no authoritative committed Context Save, Picked List, revision/idempotency, lifecycle operations or cross-device reconciliation were verified in runtime.
+- Confirmed mobile ED mismatch: CSS retains hidden composition/mobile-tabs selectors, but live Presentation does not wire the mobile-open state or mobile-tabs markup; result scrolling is not bounded. This remains inside the single unified implementation.
+- HMP-SPEC-05/06 authorize DEV Runtime in dependency-ordered slices, while provider/security/transaction and Customer privacy gates still constrain authoritative remote writes. Production remains excluded.
+- Detailed source-backed findings and dependency order are recorded in `HMP-UNIFIED-IMPLEMENTATION-BASELINE.md` §9.
+- No runtime source, backend schema, provider resource or Production resource changed in this audit checkpoint. Build/Playwright/CI have not been run in this session; exact-head CI evidence is still required.
