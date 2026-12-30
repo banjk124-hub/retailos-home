@@ -42,12 +42,14 @@ SQL
 # Export only the authoritative fixture schema, then encrypt before storage.
 pg_dump -Fc --no-owner --no-acl -n backup_proof -d "$src_db" -f "$tmp_dir/retailos.dump"
 openssl rand -hex 32 > "$tmp_dir/backup.pass"
-openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 \
-  -pass "file:$tmp_dir/backup.pass" \
-  -in "$tmp_dir/retailos.dump" -out "$tmp_dir/retailos.dump.enc"
-openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
-  -pass "file:$tmp_dir/backup.pass" \
-  -in "$tmp_dir/retailos.dump.enc" -out "$tmp_dir/retailos.restored.dump"
+chmod 600 "$tmp_dir/backup.pass"
+gpg --batch --yes --pinentry-mode loopback \
+  --passphrase-file "$tmp_dir/backup.pass" \
+  --symmetric --cipher-algo AES256 \
+  --output "$tmp_dir/retailos.dump.gpg" "$tmp_dir/retailos.dump"
+gpg --batch --yes --pinentry-mode loopback \
+  --passphrase-file "$tmp_dir/backup.pass" \
+  --decrypt --output "$tmp_dir/retailos.restored.dump" "$tmp_dir/retailos.dump.gpg"
 cmp "$tmp_dir/retailos.dump" "$tmp_dir/retailos.restored.dump"
 
 # A post-backup deletion is committed to a separate non-PII recovery ledger.
