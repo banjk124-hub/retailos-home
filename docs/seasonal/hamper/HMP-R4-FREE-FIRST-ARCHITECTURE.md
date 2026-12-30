@@ -192,7 +192,7 @@ Live DEV verification on 2026-12-30:
 - Supabase organization is **Free**; project is `ACTIVE_HEALTHY` in `ap-northeast-1`.
 - Current public schema has only `employee_accounts`, `account_directory_revision` and `account_audit_log`. No Customer/Context/Hamper tables or RPCs exist.
 - `supabase_realtime` currently publishes no public tables.
-- Cloudflare account plan/usage headroom remains unverified; do not infer Free/Paid from Worker `usage_model`.
+- Use published Workers/R2 Free quotas as the architecture baseline. Measure workload against those limits; do not infer account plan or capacity from Worker `usage_model`.
 
 Published Free-tier reference limits (verify again before rollout; quotas are shared at provider/account/organization scope):
 - Supabase Free: 500 MB database per project, 50,000 MAU, 2 million Realtime messages/month and 200 peak Realtime connections; 5 GB uncached egress, 5 GB cached egress and 1 GB Storage. Published pricing also lists 500,000 Edge Function invocations; R4 adds no Edge Function. Free projects pause after one week of inactivity, so production use must keep the project active.
