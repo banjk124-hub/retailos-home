@@ -668,3 +668,12 @@ The current binding technical direction is documented in [HMP-R4-FREE-FIRST-ARCH
 - All calculations and unsaved edits stay local. Realtime is a post-commit invalidation signal; clients reread the authoritative aggregate. Missed events recover through snapshot catch-up on open/foreground/reconnect.
 - D1 is not selected for Hamper because its Free daily row limits are hard enforced; it remains available for another workload only if a separate whole-RetailOS capacity and transaction proof justifies it.
 - R4 architecture allocation is closed for implementation planning. R4B Customer/PII, R4C transaction proof, R4D realtime recovery and R4E backup/free-tier proof remain exit gates. No database schema or remote Save is deployed by this decision.
+
+## R4B binding amendment — Customer retention and unified no-Customer Context (2026-12-30)
+
+- A no-Customer Hamper pick is a normal Context with a nullable Customer association. It is not an anonymous Customer, anonymized record or separate Display workflow. Both Customer-associated and no-Customer picks share one aggregate, lifecycle and authoritative Picked List source.
+- Customer PII is retained until an employee explicitly invokes the authorized Customer delete operation. No automatic TTL, expiry or anonymization. Customer delete requires explicit cascade-scope confirmation, active-employee authorization, atomic deletion and non-PII audit.
+- Picked List renders no-Customer Hampers directly; Customer-associated Contexts are grouped by Customer/pick context with approved fields, Pick date and Hamper count, expandable to Hampers and Product Lines.
+- Customer name/phone are core identity fields when Customer is identified; company/MST are optional. Requested quantity and optional per-Hamper reference budget belong to Context; budget is not a hard price cap. Exact requiredness, phone normalization/shared-number/duplicate policy, PII visibility, audit retention, numeric maxima and currency precision remain evidence/owner-approval gates.
+- Backup retention is separate from live Customer retention. R4E must define finite encrypted backup retention and ensure restore replays/verifies post-backup deletions before the restored dataset is made available.
+- No schema, RPC, RLS, Realtime, Worker or Production change is authorized by this amendment.
