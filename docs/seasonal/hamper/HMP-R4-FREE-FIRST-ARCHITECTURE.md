@@ -475,3 +475,17 @@ Realtime fan-out illustration: one event with 60 receiving subscribers consumes 
 - Hamper remote Save/Broadcast is not live; forecast it separately as a future R5 workload, not as observed zero-cost production usage.
 - Inventory, Price & Cost, Promotions, Stocktake, seasonal pages and future reporting modules must each contribute demand estimates. Unknown operations remain unmeasured.
 - R4E is not accepted until the consolidated ledger includes measured existing baseline, approved module forecasts, the 60-employee peak/stress scenario, reserve and a mitigation owner for each resource.
+
+
+## R4B release-scope closure — no Customer PII in initial Hamper release
+
+The first authoritative Hamper release is explicitly **no-Customer by default and no Customer-PII capable**:
+
+- Every initial Context is valid without a Customer. No Customer name, phone, company, MST, lookup, matching, manual identity entry or Customer CRUD is exposed or required.
+- The initial remote contract does not accept raw Customer PII and does not create Customer records. A future optional Customer association requires a separately approved data-source, field, visibility, retention and deletion specification; it cannot become a prerequisite for the existing no-Customer flow.
+- Keep the logical Context-to-Customer relationship nullable in the domain model. Do not fabricate a Customer row or a Customer lookup source merely to populate it.
+- R5 initial audit is non-PII operational metadata only: trusted actor UUID, operation code, aggregate type/opaque target ID, before/after revision, outcome, server timestamp and correlation/idempotency reference. No request body, Customer fields, product composition, price or budget is copied into audit.
+- Proposed initial audit retention is 12 months, then purge by a controlled maintenance process. Audit read access is not exposed through the staff Picked List projection. If business/legal retention requirements differ, update the policy before schema acceptance.
+- All active employees with a valid live session may perform the approved Hamper operations. Invalid/revoked/suspended/password-change-required sessions are denied; client role/department/position is never authority.
+
+**R4B status: CLOSED for the initial no-Customer release scope.** Any future Customer PII or Customer CRUD feature reopens a separate privacy/security gate before implementation. This closure does not authorize a Customer table, Customer endpoint or schema migration during R4.
