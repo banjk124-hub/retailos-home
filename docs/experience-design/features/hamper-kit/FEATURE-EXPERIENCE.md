@@ -1,6 +1,6 @@
 # Feature Experience Record — Hamper Kit
 
-**Status:** Existing Hamper Kit landing/runtime remains the foundation. Current custom workflow is one Hamper tự chọn journey; Customer is an optional association resolved at Review, not a separate entry or workflow. A Context without Customer is a normal Context with a null Customer association, never an no-Customer/anonymized Customer or a separate display record. Display workspace is the runtime foundation; its full ED audit, platform presentation reconciliation and owner/device acceptance remain open.  
+**Status:** Existing Hamper Kit landing/runtime remains the foundation. Current custom workflow is one Hamper tự chọn journey; Customer is an optional association resolved at Review, not a separate entry or workflow. A Context without Customer is a normal Context with a null Customer association, never a no-Customer/anonymized Customer or a separate display record. Display workspace is the runtime foundation; its full ED audit, platform presentation reconciliation and owner/device acceptance remain open.  
 **Owner approval scope:** One custom Hamper workflow with optional Customer association, a separate deferred Ready-made entry, and one shared Picked List. This does not imply approval of every child View or runtime interaction.  
 **Last verified source commit:** `385c0abb7311d5b71f1c0f819bfee444796463bf` (PR #428 merge; exact post-merge CI #4960 SUCCESS).  
 **Related domain contract:** [Hamper business model](../../../seasonal/hamper/BUSINESS_MODEL.md)  
