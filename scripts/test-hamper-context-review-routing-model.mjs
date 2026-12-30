@@ -34,6 +34,12 @@ assert.deepEqual(model.getReviewRoutingReadiness(customerA), {
   reason: 'destination-required',
 }, 'Selecting a Customer must not automatically select a request destination.');
 
+const emptyResolvedCustomer = model.setReviewCustomer(anonymous, { kind: 'resolved', customerId: '   ' });
+assert.deepEqual(model.getReviewRoutingReadiness(model.chooseNewReviewContext(emptyResolvedCustomer)), {
+  ready: false,
+  reason: 'customer-resolution-required',
+}, 'An empty resolved Customer ID must not arm a Customer Context route.');
+
 const newCustomerContext = model.chooseNewReviewContext(customerA);
 assert.deepEqual(model.getReviewRoutingReadiness(newCustomerContext), {
   ready: true,
