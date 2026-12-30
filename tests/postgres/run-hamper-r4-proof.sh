@@ -8,6 +8,7 @@ PGDATABASE="${PGDATABASE:-postgres}"
 export PGPORT PGUSER PGDATABASE
 
 psql -v ON_ERROR_STOP=1 -f tests/postgres/hamper-r4-transaction-proof.sql
+psql -v ON_ERROR_STOP=1 -f tests/postgres/hamper-r4-realtime-policy-proof.sql
 
 run_mutation() {
   local key="$1" context="$2" hash="$3" delay="$4"
