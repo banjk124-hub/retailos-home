@@ -615,3 +615,12 @@ Binding execution instructions:
 ## 2026-12-26 — DEV main re-audit and R1 execution status
 
 PR #428 merged into DEV `main` at `385c0abb7311d5b71f1c0f819bfee444796463bf`; post-merge CI #4960 passed on the exact merge commit. Main re-audit confirms that the active runtime is still one flat local Basket/Working Session even though the pure Context/Gift Set calculation model now exists. R1 on `feat/hamper-r1-review-stock-ack` connects the exact-snapshot stock assessment to local Review with ephemeral per-product acknowledgement. This is not persisted Context evidence and does not enable Commit. Subsequent slices remain Context/Gift Set Working State and migration, Review Customer/destination routing, provider/transaction proof, authoritative Save/Picked List, reconciliation and lifecycle operations. No Production action.
+
+
+## Owner direction — frontend-first and free-first R4 (2026-12-30)
+
+The Owner's latest direction is binding: **use the frontend for every responsibility that can be safely and correctly completed on the device; keep server responsibilities to shared data, authoritative commit, permission enforcement and multi-device synchronization.** Normal internal RetailOS operation must stay within the useful combined Free-tier capacity; no planned paid dependency or automatic upgrade.
+
+The recommended R4 provider allocation and technical contract are recorded in [HMP-R4-FREE-FIRST-ARCHITECTURE.md](./HMP-R4-FREE-FIRST-ARCHITECTURE.md): Supabase Postgres owns committed Hamper aggregates; Supabase Auth and private Broadcast provide identity and invalidation; existing Cloudflare Auth Worker and Data Worker/R2 keep their current roles. Do not add D1, a new Hamper Worker/BFF, Edge Functions, Durable Objects or queues without measured necessity.
+
+This direction does not waive Customer PII/field, transaction, backup/restore or security proof. R4 must close those gates before R5 applies schema/RPC changes. All active employees retain the owner-confirmed Hamper operation scope; server authorization derives from live active employee session, never client role fields.
