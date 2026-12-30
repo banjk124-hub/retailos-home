@@ -441,3 +441,5 @@ Current Supabase Free documentation describes 500 MB database/project, 50,000 MA
 - Add a real browser test with two pages in one context and an explicitly cloned `sessionStorage` key. The duplicate must receive a different writer ID while the original remains owner. Retain same-tab reload continuity and the two-tab lease contention/takeover tests.
 - Web Locks-unavailable fallback is safe but has reduced continuity: fresh ID per document, with recovery governed by the existing lease/explicit resume path.
 - Do not close R2 until exact-head CI passes this case and the full diff is reviewed.
+
+- The Web Lock is document-scoped, not component-scoped. Cache the claim promise at module scope so React StrictMode's development remount and workspace navigation do not release/reacquire the same writer identity while the document remains alive.
