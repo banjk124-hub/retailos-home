@@ -18,7 +18,7 @@ The architecture must preserve:
 - Ready-made's distinct upstream supplied-kit source only if/when that deferred capability is separately approved;
 - transient uncommitted work distinct from committed business records;
 - one committed-record replica for the picked list;
-- one authoritative provider commit and post-commit cross-device invalidation/reconciliation. Compare Cloudflare Workers/D1 and Supabase Postgres/Auth/Realtime/Storage by capability and whole-RetailOS Free-tier headroom; no vendor is preselected for the Hamper business store. One authoritative writer per domain; no dual-write;
+- one authoritative provider commit and post-commit cross-device invalidation/reconciliation. The R4 binding allocation is Supabase Postgres as the single committed Customer/Context aggregate owner, Supabase private Broadcast for post-commit invalidation, and existing Cloudflare Auth/Data Workers + R2/SnapshotHub for their current profile/snapshot responsibilities. Cloudflare and Supabase may both participate, but each domain has one authoritative writer and no dual-write;
 - PCR-01 LKG, idempotency, silent background processing and localized content updates.
 
 This document defines logical contracts, not SQL table names, IndexedDB store names, RPC names, API endpoints or an approved migration.
