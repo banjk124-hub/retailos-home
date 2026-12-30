@@ -728,3 +728,15 @@ The current Review opens with the anonymous route when no Customer identity has 
 - The active tab keeps its current Working Session lease. The duplicate receives a new writer identity and must not resume or overwrite the active checkpoint.
 - Reloading the owning tab may recover its identity and continue after the document releases/reacquires its origin-wide lock. If the browser lacks Web Locks, safety takes priority over instant reload continuity; the UI must preserve the checkpoint and use the existing recovery path rather than silently taking ownership.
 - If a tab loses ownership, stop automatic persistence and show a clear recovery message. Never discard another tab's checkpoint.
+
+
+## 23. R4 frontend-first synchronization experience — 2026-12-30
+
+See [HMP-R4-FREE-FIRST-ARCHITECTURE.md](../../../seasonal/hamper/HMP-R4-FREE-FIRST-ARCHITECTURE.md).
+
+- Composition, search, price/stock calculations and Review remain immediate local interactions. No typing, scanner frame, quantity change or animation triggers a server write.
+- Only explicit Save, Customer lookup, destructive confirmed actions and authoritative refresh cross the network boundary.
+- Save has truthful states: ready locally, submitting, committed after authoritative result, conflict requiring reconciliation, or unknown requiring idempotency read-back. A Broadcast event is never a success animation.
+- Offline composition is retained. The committed Picked List is marked unverified while offline; PII is not persisted in the Working Session.
+- Realtime quietly invalidates the affected scope. The UI coalesces events and rereads authoritative state; reconnect/foreground catches up without continuous polling.
+- Provider outage or quota exhaustion preserves composition and avoids a paid fallback. Keep desktop/mobile behavior and existing Basket geometry unchanged.
