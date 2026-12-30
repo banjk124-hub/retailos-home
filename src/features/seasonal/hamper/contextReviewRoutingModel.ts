@@ -1,13 +1,12 @@
 /**
- * Review-time Customer and destination routing.
+ * Review-time optional Customer association and Context routing.
  *
- * Customer identity and destination are transient Review decisions. They are
- * intentionally excluded from DisplayContextWorkingState and IndexedDB
- * Working Session records until the approved Customer privacy/retention and
- * authoritative persistence contracts exist.
+ * A no-Customer Context is the default valid route. Customer identity is
+ * optional and is never required to compose or commit a Hamper Context.
+ * Customer PII is excluded from local Working State and IndexedDB.
  */
 export type ReviewCustomerResolution =
-  | { kind: 'anonymous' }
+  | { kind: 'none' }
   | { kind: 'unresolved'; reason: 'partial' | 'ambiguous' | 'lookup-unavailable' }
   | { kind: 'resolved'; customerId: string };
 
@@ -26,7 +25,7 @@ export type ReviewRoutingState = {
 };
 
 export type ReviewRoutingReadiness =
-  | { ready: true; route: 'anonymous-new-context' | 'customer-new-context' | 'customer-supplement' }
+  | { ready: true; route: 'no-customer-new-context' | 'customer-new-context' | 'customer-supplement' }
   | { ready: false; reason: 'customer-resolution-required' | 'destination-required' | 'customer-destination-mismatch' };
 
 export type EligibleReviewContext = {
@@ -36,8 +35,9 @@ export type EligibleReviewContext = {
   eligible: boolean;
 };
 
-export function createAnonymousReviewRoutingState(): ReviewRoutingState {
-  return { customer: { kind: 'anonymous' }, destination: { kind: 'new-context' } };
+/** The default Review route requires no Customer input or lookup. */
+export function createNoCustomerReviewRoutingState(): ReviewRoutingState {
+  return { customer: { kind: 'none' }, destination: { kind: 'new-context' } };
 }
 
 /** Customer changes always clear the old destination; identity never implies append. */
@@ -66,7 +66,6 @@ export function chooseReviewSupplement(
     || !Number.isSafeInteger(target.revision)
     || target.revision < 0
     || target.customerId !== state.customer.customerId) {
-    // A rejected target selection must not leave an earlier destination armed.
     return { ...state, destination: null };
   }
   return {
@@ -89,7 +88,7 @@ export function getReviewRoutingReadiness(state: ReviewRoutingState): ReviewRout
   if (state.destination.kind === 'new-context') {
     return {
       ready: true,
-      route: state.customer.kind === 'anonymous' ? 'anonymous-new-context' : 'customer-new-context',
+      route: state.customer.kind === 'none' ? 'no-customer-new-context' : 'customer-new-context',
     };
   }
   if (state.customer.kind !== 'resolved'
