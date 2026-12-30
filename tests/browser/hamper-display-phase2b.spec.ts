@@ -452,8 +452,62 @@ async function runHamperJourney(
 
   const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
   await expect(search).toBeVisible();
+  if (platform === 'mobile') {
+    const root = page.locator('.display-hamper');
+    const composition = page.locator('.display-hamper__composition');
+    await expect(root).toHaveAttribute('data-mobile-search-focused', 'false');
+    await expect(composition).toBeVisible();
+    await expect(page.locator('.display-hamper__mobile-composition-bar')).toBeHidden();
+  }
   await search.fill('HMP PHASE 2B PRODUCT');
   await expect(page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]')).toBeVisible();
+  if (platform === 'mobile') {
+    const root = page.locator('.display-hamper');
+    const compositionToggle = page.getByRole('button', { name: 'Mở cấu hình' });
+    const composition = page.locator('.display-hamper__composition');
+    const resultList = page.locator('.display-hamper__results');
+    await expect(root).toHaveAttribute('data-mobile-search-focused', 'true');
+    await expect(page.locator('.display-hamper__mobile-composition-bar')).toBeVisible();
+    await expect(composition.locator('.display-hamper__composition-heading')).toBeHidden();
+
+    // A reduced visual viewport emulates the real keyboard-covered layout in CI.
+    await page.setViewportSize({ width: 390, height: 450 });
+    await expect(root).toHaveAttribute('data-mobile-keyboard-open', 'true');
+    const keyboardGeometry = await root.evaluate((element) => {
+      const rootRect = element.getBoundingClientRect();
+      const list = element.querySelector<HTMLElement>('.display-hamper__results');
+      if (!list) throw new Error('Search results must retain a bounded scroll owner while the keyboard is open.');
+      const listRect = list.getBoundingClientRect();
+      const paddingBottom = Number.parseFloat(getComputedStyle(element).paddingBottom) || 0;
+      return {
+        rootHeight: rootRect.height,
+        visibleViewportHeight: window.visualViewport?.height ?? window.innerHeight,
+        listHeight: listRect.height,
+        listBottom: listRect.bottom,
+        usableBottom: rootRect.bottom - paddingBottom,
+        rootOverflowY: getComputedStyle(element).overflowY,
+        listOverflowY: getComputedStyle(list).overflowY,
+      };
+    });
+    expect(keyboardGeometry.rootHeight).toBeLessThanOrEqual(keyboardGeometry.visibleViewportHeight + 1);
+    expect(keyboardGeometry.listHeight).toBeGreaterThan(0);
+    expect(keyboardGeometry.rootOverflowY).toBe('hidden');
+    expect(keyboardGeometry.listOverflowY).toBe('auto');
+    expect(keyboardGeometry.listBottom).toBeLessThanOrEqual(keyboardGeometry.usableBottom + 1);
+
+    await compositionToggle.click();
+    await expect(root).toHaveAttribute('data-mobile-composition-expanded', 'true');
+    await expect(composition.locator('.display-hamper__composition-heading')).toBeVisible();
+    await expect(search).toHaveValue('HMP PHASE 2B PRODUCT');
+    await expect(page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Thu gọn' }).click();
+    await expect(root).toHaveAttribute('data-mobile-composition-expanded', 'false');
+    await expect(composition.locator('.display-hamper__composition-heading')).toBeHidden();
+    await expect(search).toHaveValue('HMP PHASE 2B PRODUCT');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(root).toHaveAttribute('data-mobile-keyboard-open', 'false');
+  }
   await expect(page.locator('.display-hamper__intro p')).toHaveCount(0);
   if (platform === 'desktop') {
     const desktopResultGeometry = await page.locator('.display-search-result--desktop').first().evaluate((row) => {
