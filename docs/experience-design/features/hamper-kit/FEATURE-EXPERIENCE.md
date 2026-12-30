@@ -1,6 +1,6 @@
 # Feature Experience Record — Hamper Kit
 
-**Status:** Existing Hamper Kit landing/runtime remains the foundation. Current custom workflow is one Hamper tự chọn journey; Customer is an optional association resolved at Review, not a separate entry or workflow. Display workspace is the runtime foundation; its full ED audit, platform presentation reconciliation and owner/device acceptance remain open.  
+**Status:** Existing Hamper Kit landing/runtime remains the foundation. Current custom workflow is one Hamper tự chọn journey; Customer is an optional association resolved at Review, not a separate entry or workflow. A Context without Customer is a normal Context with a null Customer association, never an anonymous/anonymized Customer or a separate display record. Display workspace is the runtime foundation; its full ED audit, platform presentation reconciliation and owner/device acceptance remain open.  
 **Owner approval scope:** One custom Hamper workflow with optional Customer association, a separate deferred Ready-made entry, and one shared Picked List. This does not imply approval of every child View or runtime interaction.  
 **Last verified source commit:** `385c0abb7311d5b71f1c0f819bfee444796463bf` (PR #428 merge; exact post-merge CI #4960 SUCCESS).  
 **Related domain contract:** [Hamper business model](../../../seasonal/hamper/BUSINESS_MODEL.md)  
@@ -103,11 +103,11 @@ Exit before confirmation preserves only transient local Working State under the 
 
 ### 4.3 Optional Customer identification at Review
 
-The employee follows the same Hamper tự chọn journey regardless of Customer status: product discovery → detail → explicit add → one-or-more Hamper configurations → Review. At Review, empty Customer fields/no selected Customer yields an anonymous/display-style Context; a resolved Customer associates the same Context and allows multiple Hampers for that Customer. There is no separate Customer entry, duplicate composition workflow or display-to-customer conversion. Customer fields and matching rules require audit against the actual Customer dataset before UI/schema implementation.
+The employee follows the same Hamper tự chọn journey regardless of Customer status: product discovery → detail → explicit add → one-or-more Hamper configurations → Review. At Review, no Customer selected yields the same Context with a null Customer association; a resolved Customer associates that same Context and allows multiple Hampers for that Customer. There is no separate Customer entry, duplicate composition workflow or display-to-customer conversion. Customer fields and matching rules require audit against the actual Customer dataset before UI/schema implementation.
 
 ### 4.4 Picked-list reading
 
-Landing Page → Picked Hamper List → inspect an anonymous Hamper or Customer Context group → open a Hamper and its Product Lines → return to the same list position/context.
+Landing Page → Picked Hamper List → inspect a no-Customer Context or Customer-associated Context group → open a Hamper and its Product Lines → return to the same list position/context.
 
 The list is read from the committed-record cache. It never reads a transient local Working State as if it were shared content. List detail/edit/archive semantics remain subject to the domain contract and owner decisions.
 
@@ -688,10 +688,10 @@ The prior detached “Cấu hình Gift Set” row/input treatment is rejected. T
 
 ### R3A — Review-time anonymous route
 
-The current Review opens with the anonymous route when no Customer identity has been resolved:
+The current Review opens with the no-Customer route when no Customer identity has been resolved:
 
 - Present a compact inline section inside the existing Review surface; do not add another modal, page, Customer workflow or Landing entry.
-- State is explicit: “Chưa gắn khách hàng” and “Context này tiếp tục theo dạng Hamper ẩn danh.”
+- State is explicit: “Chưa gắn khách hàng” and “Context này được lưu dưới dạng không gắn Customer.”
 - Explain that no empty Customer profile is created and no Customer information is written into the local Working Session.
 - Keep the route section in the Review content flow; do not move focus away from Review, change Basket geometry, or reset the underlying Context/Gift Set composition.
 - Customer lookup, new Customer identity resolution and existing-Context destination selection remain unavailable until a trusted Customer data/read contract and privacy/matching audit are complete. Do not show fake search results or a disabled control that implies a working Customer source.
