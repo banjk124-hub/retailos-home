@@ -177,14 +177,9 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
 
   useEffect(() => {
     let cancelled = false;
-    let releaseIdentity = () => undefined;
-    void claimDisplayTabWriterIdentity().then((identity) => {
-      if (cancelled) {
-        identity.release();
-        return;
-      }
-      writerIdRef.current = identity.writerId;
-      releaseIdentity = identity.release;
+    void claimDisplayTabWriterIdentity().then((writerId) => {
+      if (cancelled) return;
+      writerIdRef.current = writerId;
       setWriterIdentityReady(true);
     }).catch((error) => {
       if (cancelled) return;
@@ -192,10 +187,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
         ? 'Không thể xác lập quyền sở hữu tab cho Working Session: ' + error.message
         : 'Không thể xác lập quyền sở hữu tab cho Working Session.');
     });
-    return () => {
-      cancelled = true;
-      releaseIdentity();
-    };
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
