@@ -1077,3 +1077,16 @@ Do not mark Runtime accepted from UI appearance alone. Evidence must cover domai
 - **Still gated:** existing Customer lookup, phone normalization/duplicate resolution, new Customer matching and eligible Context retrieval. Current DEV has no authoritative Customer/Context read source; do not invent a local cache or infer a match.
 - No Customer PII persistence, provider/schema, Worker, D1, Supabase, remote Save, Picked List, Realtime or Production mutation.
 - R3A is not full R3 acceptance. Continue the Customer/provider read-boundary audit and R4 contract proof before wiring Customer selection and supplement UI.
+
+
+## 2026-12-30 — R4 provider/read-boundary audit (read-only)
+
+- Cloudflare DEV account has `retailos-auth-dev` and `retailos-data-dev`; D1 listing returns zero databases. `retailos-data-dev` is already the R2 + SnapshotHub snapshot plane with Auth service binding; it is not the Hamper business API.
+- Supabase DEV organization is Free and the project is active. The current public schema has only employee account, account-directory revision and account audit tables. The applied clean-slate migration removed the earlier experimental Hamper tables/RPCs; historical migrations are not a valid live implementation.
+- Existing Auth Worker exposes internal `GET /auth/me`, which verifies a live employee session and returns the employee profile. A future Hamper API must independently enforce server-side operation permissions.
+- Candidate topology for owner review: separate `retailos-hamper-dev` Worker + D1 as the single Customer/Context write owner, calling `retailos-auth-dev` via service binding. Keep Data Worker unchanged; Supabase remains employee identity/profile authority. No dual-write.
+- D1 transaction design is specified for proof only: atomic `batch([...])`, revision CAS, conditional child writes, idempotency ledger, read-back for unknown outcomes. D1 is single-threaded per database, so workload needs indexed reads, bounded batch writes and measured contention.
+- Cloudflare account subscription details were not available through the connected API; the approval/login gate was declined. Do not infer Free/Paid from Worker usage_model. Verify billing plan and quota headroom in the Cloudflare dashboard before final provider approval.
+- **No D1 database, Worker, binding, Supabase schema, migration, API, secret or Production resource was created or changed.**
+- R4 remains open pending Customer phone normalization/shared-number/duplicate policy, PII visibility/retention/deletion, employee permission matrix, Cloudflare billing verification, D1 CAS/idempotency/unknown-outcome integration proof, backup/restore and owner approval.
+- Latest exact-head CI for current branch head `22e8a29` is RetailOS CI #5092 / run `52686065176`, currently in progress at preflight. Do not treat earlier cancelled runs #5088–#5091 as acceptance.
