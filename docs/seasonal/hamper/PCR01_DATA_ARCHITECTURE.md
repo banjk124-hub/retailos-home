@@ -643,8 +643,8 @@ This section records the current owner input as a logical data contract only. It
 
 | Data | Logical owner | Persistence meaning |
 |---|---|---|
-| Customer name | Customer profile | Core identity field when a Customer is identified |
-| Phone number | Customer profile | Core identity/matching field; phone-primary matching remains subject to normalization and duplicate-resolution audit |
+| Customer name | Customer profile | Optional identity attribute only when the employee chooses to associate a Customer; never required for Context/Save |
+| Phone number | Customer profile | Optional matching hint when voluntarily supplied; never required or unique; normalization/duplicate handling cannot block no-Customer flow |
 | Business/company name | Customer profile | Optional |
 | MST | Customer profile | Optional; validate format only after business/jurisdiction rules are specified |
 | Requested Hamper quantity | Context/request | Per-request planning value; not a permanent Customer attribute |
@@ -672,7 +672,7 @@ Supabase is part of the shared platform portfolio alongside Cloudflare. Evaluate
 
 ### Quota and resilience implications
 
-The Cloudflare Free tier has explicit limits (including Workers request/CPU limits and D1 daily rows-read/rows-written plus storage). D1 Free limits can reject queries after daily quota is exceeded; this is an availability failure mode, not just a billing alert. Use indexed point lookups, bounded list queries, batch operations, compact projections, usage telemetry and a documented paid-tier escape hatch. Verify backups/restore and data export before treating D1 as the production authority.
+**Current Hamper allocation — R4A closed:** Supabase Postgres is the single committed aggregate owner. D1 is not selected for Hamper, so D1 row-read/write quotas are not part of this feature's capacity model. Design against published Supabase Free, Cloudflare Workers Free and R2 Free quotas; use bounded queries, compact projections, batched Context commits, minimal post-commit Broadcast and measured workload. Do not require Billing API access or introduce a paid-only dependency.
 
 Reference: [Workers limits](https://developers.cloudflare.com/workers/platform/limits/), [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/), [D1 limits](https://developers.cloudflare.com/d1/platform/limits/), [Durable Objects limits](https://developers.cloudflare.com/durable-objects/platform/limits/), [Supabase pricing](https://supabase.com/pricing/).
 
@@ -684,11 +684,11 @@ This correction supersedes the earlier Cloudflare-primary/Supabase-conditional-o
 
 ### Provider allocation
 
-Cloudflare and Supabase are a shared RetailOS platform portfolio. Do not assign all backend functions to Cloudflare by default, and do not exclude Hamper from Supabase. Evaluate Workers, D1, Durable Objects, R2, KV and Supabase Postgres/Auth/Realtime/Storage by actual capability and whole-product Free-tier budget. The target is no planned paid-tier dependency; account for quota headroom across every RetailOS module and future shared services.
+Cloudflare and Supabase remain a shared RetailOS platform portfolio. The earlier open provider comparison is superseded for Hamper by R4A: Supabase Postgres owns the committed Hamper aggregate; Supabase private Broadcast is invalidation-only; existing Cloudflare Auth/Data Workers and R2/SnapshotHub retain their current roles. Continue evaluating other providers for other domains, with one authoritative owner per domain and no planned paid dependency.
 
 A domain may use one provider while another domain uses the other. Each authoritative data domain has exactly one write owner. Cross-provider event delivery is an integration boundary, not a second source of truth. Avoid synchronous cross-vendor fan-out in the critical commit path unless necessary. Require idempotency, retry/recovery and observable degradation when a provider quota is exhausted.
 
-Do not finalize D1 vs Supabase Postgres for Hamper until testing:
+The historical D1-vs-Postgres selection gate below is superseded by R4A. R4C must now prove the selected Postgres transaction contract:
 - Context aggregate atomicity and revision compare-and-swap under concurrent saves.
 - Query/index patterns and expected reads/writes at whole-RetailOS scale.
 - Realtime invalidation, reconnect and missed-event recovery.
