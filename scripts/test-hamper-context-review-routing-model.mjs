@@ -62,6 +62,13 @@ const foreignCustomerTarget = model.chooseReviewSupplement(customerA, {
 assert.equal(foreignCustomerTarget.destination, null,
   'A Context belonging to another Customer must never be selected.');
 
+const staleTarget = model.chooseReviewSupplement(supplement, {
+  id: 'context-closed', customerId: 'customer-a', revision: 9, eligible: false,
+});
+assert.equal(staleTarget.destination, null,
+  'Rejecting a newly selected ineligible target must clear a previously selected supplement destination.');
+assert.equal(model.getReviewRoutingReadiness(staleTarget).reason, 'destination-required');
+
 const malformedRevision = model.chooseReviewSupplement(customerA, {
   id: 'context-c', customerId: 'customer-a', revision: -1, eligible: true,
 });
