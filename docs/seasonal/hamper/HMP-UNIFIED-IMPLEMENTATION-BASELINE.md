@@ -173,3 +173,66 @@ Audit performed against the branch's unchanged runtime source (branch base is th
 7. Run exact-head CI and full lifecycle/browser regression before PR review.
 
 **Execution constraint:** the current GitHub connector can inspect and commit repository files, but this session has no local checkout/build/test execution environment. No runtime source is changed in this audit commit; do not claim compilation, Playwright or CI evidence until GitHub Actions reports it for the exact head.
+
+## 10. Unified DEV runtime implementation — Slice 1 (2026-12-30)
+
+This section supersedes §9's statement that the mobile M0–M3 runtime wiring is absent. It does not supersede the business/security gates for Customer routing, authoritative Save or the committed Picked List.
+
+### 10.1 KEEP — single ownership and data model
+
+- DisplayHamperWorkspace remains the owner of the local working Context and source reconciliation.
+- contextWorkingModel.ts remains the single persistence-free domain command model. displayHamperData.ts remains the owner of the existing IndexedDB v3 session record and migration path.
+- contextReviewModel.ts and contextStockReviewModel.ts remain the only sources for the aggregate Review and snapshot-bound stock evidence.
+- No Customer PII, customer name or phone has been added to the local composition model or retained Working Session.
+- The Basket implementation, its portal outlet/host, dock sizing and ResizeObserver were not changed. Desktop markup and Desktop-specific CSS were not changed.
+
+### 10.2 ADD/UPGRADE — domain regression proof
+
+The existing scripts/test-hamper-context-working-model.mjs was upgraded and registered in scripts/preflight.mjs. It exercises:
+- Context and Gift Set identity, active selection and positive physical quantity.
+- Duplicate Gift Set and Product Line rejection.
+- Product Line add/update/replace/remove and Gift Set removal guard.
+- Independent Gift Set composition and mutation isolation.
+- Supplement semantics at the local aggregate boundary: append a new Gift Set/configuration; do not merge, overwrite or mutate existing Gift Sets.
+- Context Review projection and cross-Gift-Set aggregate product demand.
+- Legacy flat-line adapter and explicit absence of Customer/phone fields from the local composition draft.
+
+This is a domain-model test, not proof of persistence or a committed supplement.
+
+### 10.3 ADD — mobile M0–M3 state wiring
+
+The single Presentation now owns mobile-only discovery state:
+- **M0 Browse:** normal Session Composition remains visible; no compact search bar is rendered.
+- **M1 Search focused:** Session Composition collapses to a compact identity bar showing the active Gift Set and its line/Hamper count. The query and result state remain untouched.
+- **M2 Keyboard open:** the controller observes window.visualViewport resize/scroll and compares visible height to the height captured on Search focus. When the viewport contracts by more than 110 CSS pixels, the mobile root is bounded to the visible viewport; Header/Intro and non-essential section heading are hidden; Product Discovery becomes a flex column and the result list owns vertical scrolling.
+- **M3 Composition expanded:** the active Gift Set composition can be expanded while Search remains engaged. The query and result collection are not reset; with the keyboard visible, the composition has a bounded internal region and results retain the remaining scroll area.
+- Leaving Search resets the transient mobile discovery state. This state is presentation-only and does not dirty or persist the business Context.
+
+The mobile rules are scoped to data-platform="mobile" plus the mobile state attributes. Desktop presentation rules are not targeted. The fixed Basket/dock remains outside the mobile discovery state machine.
+
+### 10.4 Verification added; acceptance pending
+
+- tests/browser/hamper-display-phase2b.spec.ts now checks M0 composition visibility, M1 compact identity state, M2 reduced-viewport geometry and independent result scrolling, and M3 expansion while retaining query/results.
+- The reduced viewport in CI is an emulation of keyboard occlusion. It is not a substitute for iOS Safari/Android Chrome physical-device checks of software-keyboard animation, safe-area and browser-chrome behavior.
+- Exact-head GitHub Actions has not yet reported for the resulting branch head. Do not treat the source commits as CI-green or runtime-accepted until the complete workflow is green.
+
+### 10.5 Provider audit and remaining business boundary
+
+A fresh read-only inspection of the connected DEV Supabase project on 2026-12-30 found only these application tables in the public schema: employee_accounts, account_directory_revision and account_audit_log. No Customer or Hamper tables, aggregate Save RPC, Hamper triggers or Customer data set was found. The existing public RLS policies are employee-self read and client-deny for the account audit log; the public triggers/routines are account-directory/session related, not a Hamper write boundary.
+
+Consequences:
+- Customer matching/lookup, historical phone-primary matching and Customer PII retention cannot be finalized from current DEV persisted records because no Customer record set exists there.
+- No authoritative Context Save, revision/CAS, idempotency, atomic parent/child persistence, committed Picked List projection, delete cascade or cross-device invalidation is available to wire against.
+- Do not create a client-side fake Save, local-only Picked List presented as authoritative, speculative Customer fields, or a new Supabase schema/Worker in this slice.
+- Keep the Customer/destination Review flow and remote aggregate Save gated until actual field requirements, PII access/retention, server-side permissions, transaction boundary, idempotency and read-back contract are specified and approved.
+- Anonymous composition and local Review remain valid and must not require a Customer record. Stock remains planned-demand evidence only.
+
+### 10.6 Next dependency order
+
+1. Finish exact-head domain/preflight and browser CI; repair only evidence-backed defects.
+2. Reconcile Customer fields and historical matching rule against an actual approved Customer record source; define Review-only input lifetime and no-PII Working State boundary.
+3. Implement one local Review routing model for anonymous, new Customer Context and eligible existing-Context supplement; changing/clearing Customer invalidates only destination and preserves exact composition.
+4. Audit/approve DEV server write architecture, authorization, PII, idempotency, revision/CAS, atomicity and uncertain-outcome read-back before any provider write.
+5. Implement authoritative aggregate Save, committed Picked List, edit/supplement distinction, delete semantics, concurrency reconciliation and event-after-commit invalidation.
+6. Complete physical-device mobile acceptance and Desktop/Basket regression; Production remains separately gated.
+
