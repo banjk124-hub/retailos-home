@@ -239,3 +239,14 @@ Consequences:
 5. Implement authoritative aggregate Save, committed Picked List, edit/supplement distinction, delete semantics, concurrency reconciliation and event-after-commit invalidation.
 6. Complete physical-device mobile acceptance and Desktop/Basket regression; Production remains separately gated.
 
+
+
+## 11. R2 runtime checkpoint — Context / Gift Set persistence
+
+R2 is active on PR #438. The existing Context aggregate, Workspace ownership and IndexedDB v3 migration are retained; this checkpoint does not create a parallel state or persistence path.
+
+- Active and retained Working State records carry the full Context/Gift Set envelope. Legacy flat v2 records migrate to a one-Context/one-Gift-Set envelope in the existing v3 upgrade transaction, preserving their Product Lines and verifying read-back before commit.
+- The active user-scoped checkpoint is protected by a single-writer lease. Foreign takeover now requires a parseable expiry timestamp at or before the current time; missing/malformed expiry fails closed.
+- New browser tests cover v2 active/retained migration, multi-Gift-Set persistence round-trip, explicit full-Context resume and concurrent lease takeover with exactly one winner.
+- Existing UI coverage continues to verify active Gift Set selection, Basket scoping, physical Hamper count and Gift Set removal isolation.
+- R2 is **not accepted yet**: the exact-head CI for the new tests must pass and the diff must be reviewed. No Customer/PII, remote Save, provider/schema, Picked List, Production or deployment work is included.
