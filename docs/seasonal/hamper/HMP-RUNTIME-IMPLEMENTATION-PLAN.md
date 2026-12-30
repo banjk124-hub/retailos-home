@@ -381,3 +381,46 @@ R2 replaces flat-only state ownership with a Context/Gift Set working aggregate 
 **R3A boundary:** Current DEV has no authoritative Customer/Context read contract. Existing Customer search, phone canonicalization/duplicate handling, new Customer identity resolution and eligible Context retrieval cannot be implemented honestly yet. No fake data source, local PII cache or lookup fallback is permitted. Commit remains disabled.
 
 **Next:** complete the DEV Customer/provider read-boundary and privacy/matching audit, then design the authoritative Customer/Context API contract in R4 before wiring Customer selection/supplement UI or any remote writes.
+
+
+## 12. R4 provider/read-boundary audit — 2026-12-30 (read-only)
+
+### Verified live DEV state
+
+- Cloudflare DEV account currently has two Workers: `retailos-auth-dev` and `retailos-data-dev`; D1 database listing returns zero databases.
+- `retailos-data-dev` is bound to the private `retailos-home` R2 bucket, the `SnapshotHub` Durable Object and the `retailos-auth-dev` service. It is the snapshot delivery/publishing plane. Do not turn it into the Hamper business-rule/API owner.
+- `retailos-auth-dev` uses Supabase Auth and `employee_accounts`; its internal `GET /auth/me` route validates a live employee session and returns the employee profile. A separate Hamper API Worker can reuse this trusted service binding, but must independently enforce operation permissions from the verified profile.
+- Supabase DEV organization is Free; project is active in `ap-northeast-1`. Current public schema has only `employee_accounts`, `account_directory_revision` and `account_audit_log`. No Customer or Hamper tables/RPCs/Edge Functions exist in the live public schema. The applied `hamper_clean_slate_reset` migration intentionally removed the earlier experimental Hamper schema. Historical Hamper migrations are not an implementation to replay.
+- Cloudflare account plan/subscription details were not available through the connected account API (the subscription endpoint requested approval and the user declined). Do not assume the Cloudflare account is Free or Paid from the Worker's `usage_model=standard`; verify billing plan in the dashboard before final capacity approval.
+
+### Provider decision — conditional Cloudflare-first, no dual write
+
+The current owner direction remains Cloudflare-first where it is technically and economically advantageous. For a single authoritative Hamper business plane, the leading candidate is a **separate `retailos-hamper-dev` Worker + one D1 database**. The new Worker would call `retailos-auth-dev` through a service binding and own the Customer/Context API plus D1 binding. Keep `retailos-data-dev` unchanged. Supabase remains the employee identity/profile authority only; do not write Hamper business data to both providers.
+
+This is a candidate architecture, not an authorization to create a D1 database, Worker, migration or secret. Before provisioning, verify Cloudflare plan, account quotas, billing controls and whether the D1 Free limits are sufficient.
+
+### D1 transaction and concurrency proof
+
+- D1 `batch([...])` executes prepared statements in order in one SQLite transaction and rolls back the complete batch if a statement fails or the database cannot commit.
+- D1 does not support interactive `BEGIN/COMMIT/ROLLBACK` through Worker bindings. Use batch transactions for multi-statement aggregate mutation and guarded single-statement `UPDATE ... WHERE ... RETURNING` for compare-and-swap (CAS) state transitions.
+- A D1 database is single-threaded and processes queries one at a time. Keep one single-store database with indexed lookups and bounded aggregate writes; do not create one database per employee/Context.
+- Proposed aggregate mutation pattern for the later API design: CAS-increment the Context revision first; gate every child Gift Set/Product Line mutation and the final idempotency ledger insert on the newly expected revision; after the batch, inspect the CAS statement's affected-row count. A zero-row CAS means conflict and all dependent writes remain no-ops. A unique idempotency-key collision aborts the batch; then read the existing ledger record and compare actor + canonical payload hash before returning the stored result. This pattern still requires executable integration proof against D1 before it is accepted.
+- Unknown outcomes require a read-after-timeout by idempotency key; never blindly retry an append/supplement as a new logical mutation.
+- D1's single-threaded write path is a capacity constraint to measure, not a reason to split one Context across databases.
+
+### Free-tier envelope to measure
+
+Current official Cloudflare docs describe Workers Free at 100,000 requests/day and 10 ms CPU/request; D1 Free at 5 million rows read/day, 100,000 rows written/day, 5 GB total account storage and 10 databases. D1 per-database maximum is 10 GB. If the account is on Workers Paid, these Free limits do not apply in the same way and usage is billed by the published metrics. Verify the actual account plan before selecting a deployment envelope.
+
+Current Supabase Free documentation describes 500 MB database/project, 50,000 MAU, 500,000 Edge Function invocations, 2 million Realtime messages/month and 200 peak Realtime connections; the live DEV organization is Free. The project already runs the employee identity foundation there, but the Customer/Context write workload should not be dual-written or split across Supabase and D1.
+
+### R4 gates still open
+
+1. Verify Cloudflare subscription/plan and actual account usage headroom in the dashboard.
+2. Define Customer identity matching and privacy: phone normalization, shared numbers, duplicates, ambiguity resolution, collected fields, employee visibility, audit, retention and deletion.
+3. Define the server permission matrix using the live Auth profile; a valid employee token alone is not authorization for every Customer operation.
+4. Prove D1 CAS + batch atomicity + idempotency + duplicate retry + timeout/unknown-outcome recovery in an isolated local/integration test harness.
+5. Define backup/export/restore and operational recovery; D1 Free Time Travel is not a substitute for a tested business backup/restore process.
+6. Owner approves the completed provider/data/security contract.
+
+**No provider resource, D1 database, Worker, Supabase schema, API endpoint, secret, Production resource or remote Hamper record was changed during this audit.**
