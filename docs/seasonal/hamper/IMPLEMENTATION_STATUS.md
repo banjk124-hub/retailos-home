@@ -1150,11 +1150,18 @@ Do not mark Runtime accepted from UI appearance alone. Evidence must cover domai
 
 ### R4 gate state
 - **R4A — CLOSED at architecture level:** Supabase Postgres is the single authoritative committed Customer/Context aggregate owner; Supabase private Broadcast is post-commit invalidation; existing Cloudflare Auth/Data Workers and R2/SnapshotHub retain their current responsibilities. No D1/dual-write/new Hamper Worker.
-- **R4B — PARTIAL:** no-Customer Context is the default and requires no Customer fields; optional Customer association, explicit-delete-only retention, cascade scope, all-active-employee operation scope and PII-free Working State are documented. Still open: optional PII visibility/shared-device handling, audit fields/retention when Customer records exist, numeric maxima, optional field lengths and VND precision/rounding. No external Customer master/feed is assumed.
-- **R4C — NOT ACCEPTED:** selected Postgres RPC atomicity, CAS, idempotency, rollback, concurrent mutation and unknown-outcome read-back need proof.
+- **R4B — PARTIAL:** no-Customer is the default; no Customer name, phone, lookup or matching is required. Numeric contract is now fixed to positive safe-integer quantities and non-negative whole-VND safe integers; fractional values and arithmetic overflow are rejected. Remaining R4B work is optional Customer PII visibility/shared-device handling and non-PII audit fields/retention only if a future voluntary Customer association stores PII. No external Customer master/feed is assumed.
+- **R4C — IN PROGRESS (contract defined):** HMP-R4 now specifies the idempotency-first, parent-CAS-before-child-write transaction sequence, atomic receipt/audit/child persistence, rollback failure points, duplicate replay/mismatch, concurrency and unknown-outcome read-back matrix. Next proof is an isolated ephemeral PostgreSQL harness; no Supabase schema/migration is created in R4.
 - **R4D — NOT ACCEPTED:** private Broadcast authorization, no-PII envelope, post-commit-only emission, coalesced reread and reconnect/foreground catch-up need proof.
 - **R4E — NOT ACCEPTED:** encrypted backup/restore drill, finite backup retention, post-backup deletion propagation and measured whole-RetailOS capacity against published Supabase/Cloudflare Free quotas need proof. No Billing API access or account-plan inspection is required.
 
 ### Protected boundaries
 No Supabase schema/RPC/RLS/Realtime publication, Cloudflare resource, secret, billing or Production change is included. Local/runtime work that is safe under current contracts continues alongside R4. R5 remote implementation remains gated by R4 exit and explicit approval.
 
+## 2026-12-30 — CI #5165 and R4 numeric/transaction contract continuation
+
+- RetailOS CI #5165 / run `52743259029` passed on exact head `73ed37f83e567a3330eb8a189d11052c2cc00f26`. TypeScript/production build, preflight, Auth/Data Worker tests, responsive/runtime Playwright, IndexedDB/recovery and Hamper Phase 2B geometry evidence all completed successfully. Physical iOS/Android acceptance remains separate.
+- Review arithmetic now treats VND as whole đồng and uses exact safe integers for unit prices, budgets, totals and quantity products. Fractional VND, unsafe integers and overflow are blocking validation errors; no silent rounding or arbitrary business cap was introduced.
+- HMP-R4 and PCR-01 now contain the selected Postgres transaction algorithm and proof matrix. The next R4C step is an isolated ephemeral PostgreSQL harness; it must not apply migrations or mutate live Supabase DEV.
+- Published quota references were refreshed: Supabase Free has 500 MB database-size quota, 2 GB fixed disk, 1 GB Storage, 5 GB total egress, 2 million Realtime messages and 200 peak connections; Free disk enters read-only mode at 95%. Cloudflare Workers/R2 Free limits remain the published baseline. No Billing API or plan inspection is needed.
+- PR #438 remains Draft/unmerged; no schema, RPC, RLS, Realtime publication, Worker, secret, billing or Production resource was changed.
