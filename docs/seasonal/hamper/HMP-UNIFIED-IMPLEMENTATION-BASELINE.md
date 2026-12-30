@@ -128,3 +128,48 @@ The following are audit targets, not assumptions that all functionality is absen
 ## 8. Completion gate
 
 A slice is complete only when its business rule, data contract, runtime behavior, UI/ED behavior, error/recovery behavior, and automated tests agree. A green build alone is not acceptance. No slice may create a second path for the same business action. No production deployment or merge is implied by this baseline.
+
+## 9. Source-backed runtime audit — 2026-12-30
+
+Audit performed against the branch's unchanged runtime source (branch base is the exact DEV main commit above). The findings below supersede assumptions in older status entries where they conflict.
+
+### 9.1 KEEP — existing foundations
+
+- `displayHamperData.ts` already owns Context/Gift Set working-record validation, IndexedDB v3 migration and retained-session persistence. Preserve this owner and its migration history.
+- `contextWorkingModel.ts` already provides Context/Gift Set commands, stable Gift Set selection, add/remove operations, line operations, and a Review adapter. Reuse it; do not create a parallel domain store.
+- `contextReviewModel.ts` already calculates per-Gift-Set and Context-level projections. `contextStockReviewModel.ts` already evaluates aggregate demand against snapshot-bound stock evidence.
+- `DisplayHamperWorkspace.tsx` owns the local working Context and source reconciliation. Keep this as the controller/state owner.
+- Existing Review renders Gift Sets and stock exception acknowledgement. These are local Review capabilities, not evidence of a committed business record.
+
+### 9.2 Confirmed missing end-to-end capabilities
+
+- Review still renders a disabled `Commit chưa khả dụng` action and explicitly states that Review acknowledgement is not saved as Context evidence.
+- Current runtime search/source audit found no Customer association or destination-routing fields in the Workspace domain path, and no authoritative committed Context Save/idempotency/revision implementation.
+- No runtime-backed committed Picked Hamper List projection, reopen/edit against authoritative revision, cross-device invalidation/reconciliation, or committed lifecycle/delete operations were verified.
+- The existing Context/Gift Set model is therefore a real local runtime foundation, but not a completed Context business lifecycle. Do not describe the complete multi-Gift-Set workflow as shipped merely because its model and local Review projection exist.
+
+### 9.3 Confirmed mobile mismatch
+
+- `display-hamper-workspace.css` still defines hidden-by-default mobile composition, `.is-mobile-open` and `.display-hamper__mobile-tabs` rules.
+- The current Presentation has no live mobile-tabs markup or corresponding mobile-open state wiring. Mobile results also lack bounded result-scroll ownership in the current composition.
+- Implement the M0–M3 behavior in the same unified Presentation/runtime change. Do not change Basket portal, dock sizing, ResizeObserver or Basket geometry to solve the search/keyboard problem.
+
+### 9.4 Technical gates that remain binding
+
+- HMP-SPEC-06 and HMP-SPEC-05 authorize DEV Runtime implementation in dependency-ordered slices; they do not authorize Production changes.
+- Authoritative remote writes remain gated by provider, transaction, authorization, privacy and security proof. Do not infer approval to create Supabase tables/RPC/RLS/Realtime or deploy a Worker from the general Runtime authorization.
+- Existing architecture notes record a read-only provider audit with no Hamper tables/functions/triggers/Edge Functions and no dedicated Hamper API Worker at that time. Revalidate current provider state before selecting or changing a write boundary.
+- Customer PII fields, matching, access and retention must follow the current privacy/data audit. Do not add fields by inference or copy sample quotation fields into Customer.
+- Stock remains planned-demand evidence only. No reservation, decrement, POS bundle or collection completion is implied.
+
+### 9.5 Immediate implementation order
+
+1. Close the domain contract against the latest owner decisions and PCR-01 without changing persistence or provider schema.
+2. Add/verify domain invariants and tests for Context identity, Customer association, destination eligibility, supplement-as-new-configuration, edit-versus-supplement, quantity/budget calculations, source reconciliation and stock acknowledgement provenance.
+3. Complete local Context routing and Review state while preserving the exact composition through Customer/destination changes.
+4. Only after the provider/security/transaction gate is satisfied, implement one authoritative aggregate Save contract with expected revision, idempotency, atomicity, read-back and uncertain-outcome recovery.
+5. Build the committed Picked List and lifecycle operations over that same aggregate, then add scoped invalidation/reconciliation.
+6. Complete M0–M3 mobile behavior in the same branch, preserving Desktop and Basket.
+7. Run exact-head CI and full lifecycle/browser regression before PR review.
+
+**Execution constraint:** the current GitHub connector can inspect and commit repository files, but this session has no local checkout/build/test execution environment. No runtime source is changed in this audit commit; do not claim compilation, Playwright or CI evidence until GitHub Actions reports it for the exact head.
