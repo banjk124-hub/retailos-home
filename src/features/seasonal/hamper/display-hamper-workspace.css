@@ -1522,7 +1522,7 @@
 
 
 
-/* Review routing: the anonymous Context is a valid first-class destination. */
+/* Review routing: a no-Customer Context is a valid first-class destination. */
 .display-hamper__review-routing{display:grid;gap:6px;padding:11px 12px;border:1px solid #e8ddd1;border-radius:12px;background:linear-gradient(135deg,#fffdf9,#faf5ef)}
 .display-hamper__review-routing>header{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .display-hamper__review-routing h3{margin:0;color:#592e32;font-size:12px;font-weight:800;line-height:1.35}
