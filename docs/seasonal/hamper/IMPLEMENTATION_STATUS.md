@@ -1022,7 +1022,7 @@ Do not mark Runtime accepted from UI appearance alone. Evidence must cover domai
 - Detailed source-backed findings and dependency order are recorded in `HMP-UNIFIED-IMPLEMENTATION-BASELINE.md` §9.
 - No runtime source, backend schema, provider resource or Production resource changed in this audit checkpoint. Build/Playwright/CI have not been run in this session; exact-head CI evidence is still required.
 
-## 2026-12-30 — Unified runtime implementation Slice 1 (CI pending)
+## 2026-12-30 — Unified runtime implementation Slice 1 (CI #5061 passed at source head)
 
 - Implementation remains on the sole DEV branch feat/hamper-self-selected-unified-completion, based on main 1d659e0d8090d88b55eb66b3ad47940cdc22a0bf. No second Mobile branch or parallel PR was created.
 - Runtime changed:
@@ -1033,7 +1033,8 @@ Do not mark Runtime accepted from UI appearance alone. Evidence must cover domai
   - tests/browser/hamper-display-phase2b.spec.ts: extends existing Hamper journey with M0, M1, simulated M2 viewport occlusion, M3 expand/collapse and query/result retention assertions.
 - Existing source retained: Context Working Model, IndexedDB v3 migration, Review and stock assessment models, Workspace as state owner. No additional store/persistence abstraction was introduced.
 - Not changed: Basket component, Basket portal/dock/ResizeObserver, Desktop view behavior, provider schema, Supabase, Cloudflare resources, Customer/PII fields, Production or deployment.
-- The local Context test and mobile browser test have been committed to the branch, but GitHub Actions has not yet provided exact-head results. Compilation, Playwright and runtime acceptance are therefore pending, not passed.
+- **Exact-head GitHub Actions passed:** RetailOS CI #5061, run https://github.com/banjk124-hub/retailos-home/actions/runs/52674234534, source SHA e417a33387493b621a4793f96365124dbbe8222b, completed successfully on 2026-12-30. Preflight, TypeScript/production build, Cloudflare Auth security tests, Cloudflare Data Worker contract tests, responsive/runtime evidence, and Data Platform IndexedDB/recovery/Hamper browser tests all completed successfully.
+- The workflow uploaded the Hamper Phase 2B geometry/Detail exit evidence artifact. The CI suite is accepted for this source head; physical-device iOS Safari/Android Chrome behavior remains unverified.
 - Fresh DEV Supabase read-only audit found no Customer or Hamper records/tables or aggregate Save endpoint in the current application schema. Historical Customer phone-primary matching and retention cannot be proven against this DEV dataset. This is a real dependency for Customer routing and authoritative Save, not a reason to fabricate local fields or a fake commit.
 - Full specification and next gates: HMP-UNIFIED-IMPLEMENTATION-BASELINE.md §10. No PR merge or Production change is implied.
 
