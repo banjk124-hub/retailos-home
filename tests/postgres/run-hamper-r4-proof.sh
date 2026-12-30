@@ -42,3 +42,5 @@ fi
 grep -q 'STALE_OR_DELETED_CONTEXT' /tmp/r4-race-a.log /tmp/r4-race-b.log
 psql -v ON_ERROR_STOP=1 -Atc "SET search_path=hamper_r4_test,public; SELECT assert_true((SELECT revision=1 FROM contexts WHERE id='00000000-0000-0000-0000-000000000004'),'revision race has one winner'); SELECT assert_true((SELECT count(*)=1 FROM gift_sets WHERE context_id='00000000-0000-0000-0000-000000000004'),'loser has no child writes');"
 echo "R4 PostgreSQL transaction proof passed (isolated test database only)."
+
+bash tests/postgres/run-hamper-r4-backup-restore-proof.sh
