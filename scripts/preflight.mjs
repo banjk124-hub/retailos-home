@@ -74,6 +74,11 @@ const checks = [
     args: ["scripts/test-hamper-review-model.mjs"],
   },
   {
+    name: "HMP Context Working Model and supplement invariants",
+    command: process.execPath,
+    args: ["scripts/test-hamper-context-working-model.mjs"],
+  },
+  {
     name: "JRN-03B Stocktake Page ownership and exit guard contracts",
     command: process.execPath,
     args: ["scripts/test-jrn-03b-stocktake-page.mjs"],
