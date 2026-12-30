@@ -905,3 +905,30 @@ The Review routing decision is a transient state machine separate from `DisplayC
 - The Review UI now explicitly renders the valid anonymous/new-Context route when Customer identity is absent. This does not create a placeholder Customer and does not enable Commit.
 - Existing Customer lookup and new Customer matching are not wired: the current DEV Hamper source has no authoritative Customer store/read contract, and phone normalization/shared-number/duplicate behavior cannot be proven against current records. Do not add an IndexedDB Customer cache, fabricate a lookup result, or treat unavailable lookup as anonymous.
 - No provider schema, Worker, D1, Supabase, remote Save, Picked List or Production mutation is part of R3A.
+
+
+## R4 provider and authoritative write boundary — live DEV audit 2026-12-30
+
+### Current ownership observed
+
+- Supabase DEV is the current employee identity/profile source. The live public schema contains employee account, account-directory revision and account audit tables only; there is no current Customer/Context/Hamper table or authoritative Hamper RPC. The applied clean-slate migration removed the previous experimental Hamper schema. Historical migrations must not be replayed as a shortcut.
+- Cloudflare DEV has `retailos-auth-dev` and `retailos-data-dev`, but zero D1 databases. The Data Worker is already the R2 + SnapshotHub snapshot plane and must remain separate from Hamper business operations.
+- The Auth Worker exposes internal `GET /auth/me` via service binding. It verifies a live employee session and returns the employee profile. A future Hamper API must use that trusted profile and enforce a server-side operation permission matrix; client-provided role/department/position is not authorization.
+
+### Candidate single-authority topology
+
+`PWA → retailos-hamper-dev Worker → D1`
+
+The Hamper Worker verifies the bearer session through `retailos-auth-dev` service binding, applies server-side permission checks and is the only writer for Customer + Context aggregates. D1 is the only authoritative Hamper business store. Supabase remains the employee Auth/profile system; `retailos-data-dev` remains the snapshot publisher/read plane. No dual-write, no Customer PII in Realtime events and no direct public D1 access.
+
+### Transaction contract to prove
+
+- Use D1 `batch([...])` for atomic multi-statement Context mutations; it runs in one SQLite transaction and rolls back on a failing statement.
+- Use revision-guarded CAS. All child Gift Set/Product Line writes and the mutation ledger insert must be conditional on the exact new Context revision.
+- A duplicate idempotency key must never increment revision or append a second Gift Set. Read the existing mutation ledger and compare actor and canonical payload hash before replaying the stored result.
+- A stale expected revision must produce a conflict with no child mutation. A timeout/unknown outcome must be resolved by idempotency-key read-back, not by a fresh append.
+- D1 is single-threaded per database; index Customer lookup and Context read paths, bound result sizes, batch writes, and measure peak employee contention.
+
+### Approval gates
+
+The candidate topology is not yet selected for implementation. Cloudflare account subscription details could not be verified through the connected API; actual billing plan and usage headroom must be checked in the dashboard. Customer phone normalization, shared-number and duplicate resolution, privacy/retention/deletion, employee permission matrix, D1 integration proof, backup/restore and owner approval remain open. Do not create D1, Worker bindings, schema, migration, API routes or remote records until these gates close.
