@@ -1014,3 +1014,10 @@ Hamper is not assigned the published provider quota. Supabase organization/proje
 - An isolated PostgreSQL fixture script now exercises encrypted export/decrypt, clean restore and post-backup deletion replay. It is not a live Supabase backup and does not validate production key custody or actual Hamper schema.
 - Whole-RetailOS resource ceilings and 70% planning thresholds are recorded per Supabase and Cloudflare resource. The 60-employee connection scenarios and Realtime fan-out calculation are planning examples only.
 - R4E remains open until existing shared usage is measured, every current module and future reserve has a demand estimate, the owner accepts recovery objectives/retention, and actual R5 schema backup/restore is repeated after schema creation.
+
+
+### R4B closure — initial release contains no Customer PII
+
+The first R5 Hamper release is no-Customer and does not accept or persist Customer PII. No Customer lookup, matching, manual identity entry or Customer CRUD is included. The Context-to-Customer relationship remains nullable as a domain extension, but no synthetic Customer or untrusted source is introduced. Future optional Customer association must pass a separate privacy/source/visibility/retention/deletion gate.
+
+Initial audit is non-PII operational metadata only: trusted actor UUID, operation, opaque aggregate target, before/after revision, outcome, server timestamp and correlation/idempotency reference. No payload or Customer/product/price/budget fields. Proposed retention is 12 months with controlled purge; staff Picked List does not expose audit rows. R4B is closed for this initial scope; future Customer PII reopens the gate.
