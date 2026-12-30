@@ -263,3 +263,10 @@ R2 is active on PR #438. The existing Context aggregate, Workspace ownership and
 ## R2 duplicate-tab ownership invariant — 2026-12-30
 
 The browser may clone `sessionStorage` when a tab is duplicated. Runtime must therefore not treat a stored writer ID as unique by itself. The active document claims an origin-wide Web Lock for that ID; a duplicate receives a fresh ID before persistence/resume. IndexedDB lease checks remain the final write guard. Same-tab reload should reacquire the stored ID after unload releases the lock. Browsers without Web Locks use a fresh per-document ID and may require explicit checkpoint recovery. R2 remains open until a real cloned-sessionStorage browser test passes on exact-head CI.
+
+
+## 15. R4 architecture baseline — frontend-first / free-first (2026-12-30)
+
+The R4 provider allocation is now defined in [HMP-R4-FREE-FIRST-ARCHITECTURE.md](./HMP-R4-FREE-FIRST-ARCHITECTURE.md). Supabase Postgres is the single authoritative committed Hamper aggregate store; the PWA remains the local execution and unsaved Working State plane; existing Cloudflare Workers/R2 continue identity-profile and snapshot responsibilities. No second Hamper write owner is introduced.
+
+R4 remains an architecture/security proof slice, not a claim that Customer schema or Save is already live. Customer PII and phone matching, atomic transaction/CAS/idempotency, Realtime private authorization/recovery, backup/restore and whole-RetailOS Free quota evidence must pass before R5 schema and remote Save implementation.
