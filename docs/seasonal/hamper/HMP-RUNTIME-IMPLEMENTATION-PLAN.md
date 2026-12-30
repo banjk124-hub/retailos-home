@@ -298,7 +298,7 @@ The roadmap is dependency ordered. Each slice must update domain model, runtime/
 | R8 — Operational acceptance | Validate on real iOS/Android devices and desktop, low/medium devices, online/offline, reload/resume, scanner, focus/keyboard, long-running sessions and realistic employee concurrency. | Evidence-based runtime acceptance; physical-device acceptance is separate from Playwright. |
 | R9 — Production readiness (separately gated) | Review security, data migration, quota headroom, backup/restore, monitoring, rollback, ownership transfer and release procedure. | Explicit Owner approval. DEV green does not authorize PROD deployment. |
 
-**Current execution pointer:** R0 is active. R1 must not begin until CI is green and PR #428 has been reviewed/merged with a post-merge `main` audit. Work may proceed in bounded vertical slices; do not bundle R1–R3 into one oversized branch.
+**Historical pointer superseded by the unified branch:** R0/R1 foundations are now present in PR #438 and passed exact-head CI #5062 at `e3340583a19f43bc1e0470b42c42538752e5cf79`. R2 is the active implementation slice on that same branch; do not create a parallel branch or move Customer routing forward from R3.
 ## 7.16 Focus-test stabilization — platform-specific return target
 
 - CI #4955 showed that the Mobile failure is isolated to the final exact-card focus assertion; the Detail opens, its initial focus is correct, Escape closes it, and all other 30 Data Platform tests pass. The failure screenshot shows Search restored and usable, while the result article remains inactive.
@@ -331,3 +331,29 @@ Source implementation is on `feat/hamper-r1-review-stock-ack`; CI/source review 
 ### Next dependency slices
 
 R2 replaces flat-only state ownership with a Context/Gift Set working aggregate and a loss-safe IndexedDB migration. R3 adds Customer/destination Review routing while preserving composition. R4 proves single provider/transaction/security/free-quota design. R5 implements authoritative Save and Picked List. R6 implements final-state synchronization and catch-up. R7 implements authorized detach/delete lifecycle. R8 performs physical-device acceptance. R9 is a separately gated Production-readiness decision.
+
+
+## 10. R2 execution checkpoint — Context persistence, migration and writer ownership
+
+**Branch:** `feat/hamper-self-selected-unified-completion` (PR #438). This checkpoint records implementation and tests added after the M0–M3 CI #5062 head; it is not yet accepted until exact-head CI completes.
+
+### Existing runtime retained and classified
+
+- **KEEP:** `DisplayContextWorkingState` as the sole local aggregate; `DisplayHamperWorkspace` as the only state/controller owner; the existing `working-active` and `working-sessions` IndexedDB stores; Context/Gift Set projection and aggregate Review.
+- **KEEP:** IndexedDB v3 migration from legacy flat v2 records. It promotes both active and retained records to a Context envelope, verifies read-back within the version-change transaction, and preserves the flat `lines` compatibility projection. Do not add another database/store or a second session manager.
+- **UPGRADE:** lease validation and executable recovery/concurrency coverage. A foreign writer may take over only when the current lease has a valid, explicitly expired timestamp. Missing or malformed expiry is not proof of release and now fails closed.
+- **NO CHANGE:** no Customer/PII fields, remote persistence, provider/schema, Commit, Picked List or Production changes.
+
+### R2 evidence added
+
+- v2-to-v3 browser migration test seeds both an active checkpoint and a retained session, opens the current module, and verifies the upgraded database version, stable session identity, Product Line quantity and generated Context/Gift Set identity.
+- Multi-Gift-Set persistence round-trip test verifies Context identity, active Gift Set, independent Product Lines, physical quantities and per-Gift-Set budget overrides.
+- Explicit resume test starts with an empty workspace, selects a retained two-Gift-Set session, and verifies the complete Context and active Gift Set are restored into the active checkpoint. No auto-resume is introduced.
+- Multi-tab lease test verifies a live foreign lease blocks overwrite, a malformed lease blocks takeover, and concurrent writers after expiry produce exactly one successful owner.
+- Existing Gift Set UI test continues to verify Basket scoping, active selection, physical count and deletion isolation.
+
+### Remaining R2 acceptance
+
+- Run exact-head preflight, TypeScript/production build, IndexedDB/recovery and Hamper Playwright suites.
+- Inspect any migration, lease, resume or browser failure without weakening assertions.
+- R2 closes only after exact-head CI passes and the complete diff is reviewed. Physical-device acceptance remains separate.
