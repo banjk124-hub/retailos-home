@@ -3360,3 +3360,49 @@ test('Hamper explicitly resumes the complete multi-Gift-Set Context from a retai
     ],
   });
 });
+
+
+test('Hamper Session Switcher refuses to resume an interrupted checkpoint owned by another tab', async ({ page }) => {
+  await emulatePlatform(page, 'desktop', 1440, 900);
+  await seedAuthenticatedSession(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.home-main')).toBeVisible();
+  const fixture = await seedHamperFixture(page);
+  const ownerTab = await page.context().newPage();
+  await ownerTab.goto(page.url(), { waitUntil: 'domcontentloaded' });
+  try {
+    await ownerTab.evaluate(async (userId) => {
+      const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+      const active = await display.readDisplayActiveWorkingState(userId);
+      if (!active) throw new Error('Expected interrupted checkpoint is missing.');
+      await display.saveDisplayActiveWorkingState({
+        ...active,
+        writerId: 'hmp-r2-existing-owner-tab',
+        leaseExpiresAt: new Date(Date.now() + 60_000).toISOString(),
+      });
+    }, fixture.userId);
+
+    await page.locator('.seasonal-launcher--tet').click();
+    await expect(page.locator('.seasonal-page--tet')).toBeVisible();
+    await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
+    await page.locator('.hamper-capability--display').click();
+    await expect(page.locator('.display-hamper')).toBeVisible();
+    await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
+    const sessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
+    await expect(sessions).toBeVisible();
+    await sessions.getByRole('button', { name: /Tiếp tục phiên này/ }).click();
+
+    await expect(sessions).toBeVisible();
+    await expect(page.locator('.display-hamper__gift-card')).toHaveCount(0);
+    await expect(sessions.getByRole('alert')).toContainText('đang được một tab khác sở hữu');
+    const owner = await ownerTab.evaluate(async (userId) => {
+      const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+      const state = await display.readDisplayActiveWorkingState(userId);
+      return { writerId: state?.writerId, quantity: state?.lines[0]?.quantity };
+    }, fixture.userId);
+    expect(owner).toEqual({ writerId: 'hmp-r2-existing-owner-tab', quantity: 1 });
+  } finally {
+    await ownerTab.close();
+  }
+});
