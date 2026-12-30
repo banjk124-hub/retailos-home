@@ -1136,3 +1136,25 @@ Do not mark Runtime accepted from UI appearance alone. Evidence must cover domai
 - The test asserts that Workspace, Context Working Model, Review calculations and Working State reconciliation do not own remote network operations; the IndexedDB adapter uses only the existing local Supabase Auth session to scope employee Working Sessions and does not call Supabase data RPC/table/Realtime APIs.
 - The test also asserts that Customer PII fields are absent from local Working Context, Review calculation/routing models and persisted Display Working State.
 - Source-level check executed against the current branch files and passed. Exact-head CI is required for final acceptance of the new preflight test.
+
+## 2026-12-30 — Integrated R4 / ED / PCR-01 continuation (PR #438)
+
+**Active DEV workstream:** [PR #438 — HMP: unified Context/Gift Set runtime and mobile discovery](https://github.com/banjk124-hub/retailos-home/pull/438). Runtime, business specification, ED and PCR-01 are being advanced together in this PR. Do not use the historical status tables above as current source state.
+
+### Verified current implementation carried by PR #438
+- Context-owned multi-Gift-Set Working State and IndexedDB v3 migration/round-trip/recovery.
+- Active writer lease, explicit resume ownership, duplicate-tab Web Lock identity isolation and associated tests.
+- R3A PII-free Review routing model for no-Customer, unresolved and resolved Customer states; no fake Customer lookup or Customer PII in local Working State.
+- Mobile M0–M3 search/composition adaptation with VisualViewport-aware keyboard layout and result-owned scrolling; Basket geometry and Desktop composition are protected in this slice.
+- R4 frontend boundary preflight test and no-Customer Review wording aligned to nullable Customer association.
+
+### R4 gate state
+- **R4A — CLOSED at architecture level:** Supabase Postgres is the single authoritative committed Customer/Context aggregate owner; Supabase private Broadcast is post-commit invalidation; existing Cloudflare Auth/Data Workers and R2/SnapshotHub retain their current responsibilities. No D1/dual-write/new Hamper Worker.
+- **R4B — PARTIAL:** no-Customer Context and explicit Customer association semantics, explicit-delete-only Customer retention, cascade scope, all-active-employee operation scope and PII-free Working State are documented. Still open: exact field requiredness by intake path, phone canonicalization/country-code/shared-number/duplicate handling, PII visibility matrix, audit fields/retention, numeric maxima, field lengths and VND precision/rounding. Current DEV has no authoritative Customer table/read endpoint or committed Customer records to empirically inspect. Customer details originate from employee-entered consultation at Review; no external Customer master/feed is assumed.
+- **R4C — NOT ACCEPTED:** selected Postgres RPC atomicity, CAS, idempotency, rollback, concurrent mutation and unknown-outcome read-back need proof.
+- **R4D — NOT ACCEPTED:** private Broadcast authorization, no-PII envelope, post-commit-only emission, coalesced reread and reconnect/foreground catch-up need proof.
+- **R4E — NOT ACCEPTED:** encrypted backup/restore drill, finite backup retention, post-backup deletion propagation, measured whole-RetailOS Free-tier capacity and Cloudflare plan verification need proof.
+
+### Protected boundaries
+No Supabase schema/RPC/RLS/Realtime publication, Cloudflare resource, secret, billing or Production change is included. Local/runtime work that is safe under current contracts continues alongside R4. R5 remote implementation remains gated by R4 exit and explicit approval.
+
