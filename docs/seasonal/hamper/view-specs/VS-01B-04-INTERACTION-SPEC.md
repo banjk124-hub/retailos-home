@@ -1,8 +1,8 @@
 # VS-01B-04 — Adaptive Search & Quick Add Interaction Specification
 
-**Status:** IMPLEMENTED ON DEV — PR #419 OPEN / DRAFT. Automated Chromium validation passed; owner/device acceptance remains open.  
+**Status:** IMPLEMENTED — PR #419 merged; automated Chromium validation passed. Physical-device acceptance remains separate. Mobile keyboard-open workspace allocation is extended by [VS-01B-05](./VS-01B-05-MOBILE-ADAPTIVE-WORKSPACE-ED.md).  
 **Parent exploration:** [VS-01B-04 Adaptive Search Exploration](./VS-01B-04-ADAPTIVE-SEARCH-EXPLORATION.md).  
-**Baseline:** `9850df054efc778e8686f0e92276af0f1d533aa6`.  
+**Baseline:** PR #419 head `f872587e4dfc249362a60c5b21916ddcb8080533`; current runtime must be re-audited against `main` before implementation.  
 **Implementation boundary:** the design direction in this specification has been implemented on DEV by PR #419. The original prototype/architecture gates below are retained as historical design controls; they are superseded for implementation authorization by the merged review decision represented by PR #419. They do not imply owner/device acceptance.
 
 ## 1. Product decision
@@ -15,7 +15,7 @@ Adopt **Adaptive Product Grid** as the Search direction.
 - Search Quick Add calls the same Workspace-owned product-add command as Detail Add. It does not create a parallel cart, local card quantity state or alternate persistence path.
 - Basket remains the canonical display of Working Lines; the Search card mirrors that same state.
 
-This is a proposal for owner review. No new Search mode, Catalog/Composition tab, category tree, separate basket or committed Hamper entity is introduced.
+This specification records the Adaptive Product Grid and Quick Add design. The mobile keyboard-open layout, Session Composition compact/expanded states and related micro-interactions are further specified in VS-01B-05. No new Search mode, Catalog/Composition tab, category tree, separate basket or committed Hamper entity is introduced.
 
 ## 2. Page / View / Overlay map
 
