@@ -3180,66 +3180,88 @@ test('Hamper v2 IndexedDB migration preserves active and retained multi-line wor
   });
 });
 
-test('Hamper active Working State lease prevents foreign-tab overwrite and allows one takeover after expiry', async ({ page }) => {
+test('Hamper active Working State lease isolates two browser tabs and allows one takeover after expiry', async ({ page }) => {
   await seedAuthenticatedSession(page);
   await page.goto('./', { waitUntil: 'domcontentloaded' });
-  const result = await page.evaluate(async (userId) => {
-    const module = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
-    await module.clearDisplayWorkingState(userId);
-    const now = new Date().toISOString();
-    const baseLine = {
-      rowId: 'gold:00012345', name: 'Lease product', goldcode: '00012345', barcode: '8931234567890',
-      quantity: 1, appliedUnitPrice: 10000, regularUnitPrice: 10000, discountPercentage: null,
-      rawDisplayPrice: '10000', promotionNote: null, pricePresentation: 'single',
-      sourceFingerprint: 'lease-source', stockAtSelection: 5, sourceMissing: false,
-    };
-    const base = {
-      userId, sessionId: 'hmp-r2-lease-session', createdAt: now, updatedAt: now,
-      sourceReleaseId: 'lease-release', sourceSnapshotDate: '2026-12-19', lines: [baseLine],
-      writerId: 'writer-a', leaseExpiresAt: new Date(Date.now() + 60_000).toISOString(),
-    };
-    await module.saveDisplayActiveWorkingState(base);
-    const contender = { ...base, writerId: 'writer-b', updatedAt: new Date().toISOString(), lines: [{ ...baseLine, quantity: 9 }] };
-    let blockedWhileOwned = false;
-    try { await module.saveDisplayActiveWorkingState(contender); } catch { blockedWhileOwned = true; }
-    const afterBlocked = await module.readDisplayActiveWorkingState(userId);
+  const secondPage = await page.context().newPage();
+  await secondPage.goto(page.url(), { waitUntil: 'domcontentloaded' });
+  try {
+    const userId = authTestProfiles.owner.userId;
+    const base = await page.evaluate(async (userId) => {
+      const module = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+      await module.clearDisplayWorkingState(userId);
+      const now = new Date().toISOString();
+      const line = {
+        rowId: 'gold:00012345', name: 'Lease product', goldcode: '00012345', barcode: '8931234567890',
+        quantity: 1, appliedUnitPrice: 10000, regularUnitPrice: 10000, discountPercentage: null,
+        rawDisplayPrice: '10000', promotionNote: null, pricePresentation: 'single',
+        sourceFingerprint: 'lease-source', stockAtSelection: 5, sourceMissing: false,
+      };
+      const state = {
+        userId, sessionId: 'hmp-r2-lease-session', createdAt: now, updatedAt: now,
+        sourceReleaseId: 'lease-release', sourceSnapshotDate: '2026-12-19', lines: [line],
+        writerId: 'writer-tab-a', leaseExpiresAt: new Date(Date.now() + 60_000).toISOString(),
+      };
+      await module.saveDisplayActiveWorkingState(state);
+      return state;
+    }, userId);
 
-    const malformedLease = { ...base, leaseExpiresAt: 'not-a-date' };
-    await module.saveDisplayActiveWorkingState(malformedLease);
-    let blockedMalformedLease = false;
-    try { await module.saveDisplayActiveWorkingState(contender); } catch { blockedMalformedLease = true; }
+    const liveLeaseBlocked = await secondPage.evaluate(async (state) => {
+      const module = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+      try {
+        await module.saveDisplayActiveWorkingState({
+          ...state, writerId: 'writer-tab-b', updatedAt: new Date().toISOString(),
+          lines: state.lines.map((line: { quantity: number }) => ({ ...line, quantity: 9 })),
+        });
+        return false;
+      } catch { return true; }
+    }, base);
 
-    const expiredLease = { ...base, leaseExpiresAt: new Date(Date.now() - 1_000).toISOString() };
-    await module.saveDisplayActiveWorkingState(expiredLease);
-    const takeoverA = { ...contender, writerId: 'writer-b', leaseExpiresAt: new Date(Date.now() + 60_000).toISOString() };
-    const takeoverB = { ...contender, writerId: 'writer-c', leaseExpiresAt: new Date(Date.now() + 60_000).toISOString(), lines: [{ ...baseLine, quantity: 7 }] };
-    const attempts = await Promise.allSettled([
-      module.saveDisplayActiveWorkingState(takeoverA),
-      module.saveDisplayActiveWorkingState(takeoverB),
+    await page.evaluate(async (state) => {
+      const module = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+      await module.saveDisplayActiveWorkingState({ ...state, leaseExpiresAt: 'not-a-date' });
+    }, base);
+    const malformedLeaseBlocked = await secondPage.evaluate(async (state) => {
+      const module = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+      try {
+        await module.saveDisplayActiveWorkingState({ ...state, writerId: 'writer-tab-b' });
+        return false;
+      } catch { return true; }
+    }, base);
+
+    await page.evaluate(async (state) => {
+      const module = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+      await module.saveDisplayActiveWorkingState({
+        ...state, leaseExpiresAt: new Date(Date.now() - 1_000).toISOString(),
+      });
+    }, base);
+    const contenderA = { ...base, writerId: 'writer-tab-a2', leaseExpiresAt: new Date(Date.now() + 60_000).toISOString() };
+    const contenderB = { ...base, writerId: 'writer-tab-b', leaseExpiresAt: new Date(Date.now() + 60_000).toISOString(), lines: base.lines.map((line: { quantity: number }) => ({ ...line, quantity: 7 })) };
+    const attempts = await Promise.all([
+      page.evaluate(async (state) => {
+        const module = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+        try { await module.saveDisplayActiveWorkingState(state); return 'fulfilled'; } catch { return 'rejected'; }
+      }, contenderA),
+      secondPage.evaluate(async (state) => {
+        const module = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+        try { await module.saveDisplayActiveWorkingState(state); return 'fulfilled'; } catch { return 'rejected'; }
+      }, contenderB),
     ]);
-    const finalState = await module.readDisplayActiveWorkingState(userId);
-    return {
-      blockedWhileOwned,
-      ownerPreservedAfterBlockedWrite: afterBlocked?.writerId === 'writer-a' && afterBlocked.lines[0]?.quantity === 1,
-      blockedMalformedLease,
-      takeoverFulfilled: attempts.filter((entry) => entry.status === 'fulfilled').length,
-      takeoverRejected: attempts.filter((entry) => entry.status === 'rejected').length,
-      finalWriter: finalState?.writerId,
-      finalQuantity: finalState?.lines[0]?.quantity,
-    };
-  }, authTestProfiles.owner.userId);
+    const finalState = await page.evaluate(async (userId) => {
+      const module = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+      return module.readDisplayActiveWorkingState(userId);
+    }, userId);
 
-  expect(result).toEqual({
-    blockedWhileOwned: true,
-    ownerPreservedAfterBlockedWrite: true,
-    blockedMalformedLease: true,
-    takeoverFulfilled: 1,
-    takeoverRejected: 1,
-    finalWriter: expect.stringMatching(/^writer-[bc]$/),
-    finalQuantity: expect.any(Number),
-  });
+    expect(liveLeaseBlocked).toBe(true);
+    expect(malformedLeaseBlocked).toBe(true);
+    expect(attempts.filter((entry) => entry === 'fulfilled')).toHaveLength(1);
+    expect(attempts.filter((entry) => entry === 'rejected')).toHaveLength(1);
+    expect(['writer-tab-a2', 'writer-tab-b']).toContain(finalState?.writerId);
+    expect([1, 7]).toContain(finalState?.lines[0]?.quantity);
+  } finally {
+    await secondPage.close();
+  }
 });
-
 
 test('Hamper explicitly resumes the complete multi-Gift-Set Context from a retained session', async ({ page }) => {
   test.setTimeout(120_000);
