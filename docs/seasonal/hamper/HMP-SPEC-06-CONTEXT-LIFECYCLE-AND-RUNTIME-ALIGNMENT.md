@@ -73,7 +73,7 @@ Review is the decision boundary between local composition and an explicit busine
 ### 4.1 No Customer selected
 
 If the employee skipped Customer identification entirely and no existing Customer is selected:
-- resolve the working intent as an no-Customer Context;
+- resolve the working intent as a Context without Customer;
 - do not force a Customer search or create a placeholder Customer;
 - offer the valid new no-Customer Context path;
 - do not offer an existing Customer Context as a destination;
@@ -245,7 +245,7 @@ Customer identity is selected at final Review, not before product composition. R
 - select an existing Customer already known to the Hamper system;
 - change or clear the Customer/destination without losing the composition.
 
-A fully skipped Customer is valid. Partial or ambiguous identity is not an no-Customer choice: preserve composition and require the employee to complete, resolve or explicitly clear the entered identity.
+A fully skipped Customer is valid. Partial or ambiguous identity is not a no-Customer choice: preserve composition and require the employee to complete, resolve or explicitly clear the entered identity.
 
 Do not invent a third-party Customer source or import path. Verify phone normalization, duplicate resolution and privacy/access behavior against the actual in-app Customer records and current source code before implementation. Do not expose Customer PII in Realtime payloads, broad list summaries, logs or diagnostics.
 
@@ -429,7 +429,7 @@ The binding architecture is in [HMP-R4-FREE-FIRST-ARCHITECTURE.md](./HMP-R4-FREE
 
 This section supersedes earlier references to “no-Customer/display-style Context” as a business classification. The no-Customer case is simply a normal Context whose Customer association is null.
 
-- One Context aggregate and one lifecycle serve both Customer-associated and no-Customer picks. No synthetic Customer, no-Customer Customer profile, separate workflow or separate cache is created.
+- One Context aggregate and one lifecycle serve both Customer-associated and no-Customer picks. No synthetic Customer, synthetic Customer profile, separate workflow or separate cache is created.
 - Customer data is retained until explicit employee deletion. No automatic expiry/anonymization. Deletion requires confirmation of cascade scope, server-side active-employee authorization, atomic cascade and audit.
 - Picked List renders no-Customer Hampers directly; Customer-associated Contexts are grouped by Customer/pick context with approved Customer fields, Pick date and Hamper count, expandable to Hampers and Product Lines.
 - Phone-primary matching remains the owner direction, but normalization, shared numbers and duplicate resolution are not yet specified. Phone is not assumed mandatory or unique.
