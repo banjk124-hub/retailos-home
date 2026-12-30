@@ -997,3 +997,16 @@ Do not mark Runtime accepted from UI appearance alone. Evidence must cover domai
 - The prior zero-stock physical-collection prompt is removed from the active Basket flow. Legacy `collectionState` remains optional for old IndexedDB records only and is stripped during Working Line reconciliation; no schema/version migration is included.
 - No multi-Gift-Set persistence/editor, Customer routing, authoritative Save, Picked List, cross-device sync, lifecycle operation, IndexedDB migration, remote provider/schema or Production changes in R1.
 - Exact-head CI and source review are pending on `feat/hamper-r1-review-stock-ack`. Do not report R1 accepted until those gates pass.
+
+
+
+## 2026-12-30 — Unified Hamper Tự Chọn implementation baseline
+
+- DEV main verified at `1d659e0d8090d88b55eb66b3ad47940cdc22a0bf`, after PR #437. PR #437 is an ED-only change; its post-merge CI was reported green. This baseline supersedes the older dated source pointers above where they conflict.
+- A single implementation branch has been opened from that exact main commit: `feat/hamper-self-selected-unified-completion`. This is the sole active integration branch for the unified Hamper Tự Chọn completion; do not create a separate Mobile workstream or parallel implementation PR.
+- Current source has progressed beyond the old flat-state description: `displayHamperData.ts` contains Context-owned Gift Set state, validation, active/retained session persistence and IndexedDB v3 migration from legacy flat records. `contextWorkingModel.ts` contains Context/Gift Set operations and Review projection. `DisplayHamperWorkspace.tsx` owns the working Context and active Gift Set. The old status text claiming that all of this remains unimplemented is stale and must not be used as current truth.
+- Current implementation is still incomplete end-to-end. Customer association/routing, authoritative Context Save, committed Picked Hamper List, revision/idempotency/concurrency contract, cross-device authoritative reconciliation and lifecycle/delete behavior require a source-and-test audit before acceptance. The presence of domain models is not proof that the complete user journey is wired.
+- Mobile ED/runtime mismatch is confirmed: mobile CSS hides Session Composition by default behind `.is-mobile-open`, but the current Presentation does not provide the matching runtime state/markup; the legacy mobile-tabs selector has no live markup. Mobile body/results also lack bounded result scroll ownership. Treat this as one part of the unified implementation, not a separate workstream.
+- Basket remains outside the change scope. Preserve its implementation and geometry. Preserve Desktop composition and verify no regression.
+- The consolidated dependency order, invariants and acceptance gates are recorded in [HMP-UNIFIED-IMPLEMENTATION-BASELINE.md](./HMP-UNIFIED-IMPLEMENTATION-BASELINE.md).
+- No backend schema, Supabase resource, Cloudflare resource, Production resource or deployment is changed by opening this branch and recording the baseline. Runtime changes and their exact-head CI evidence must be recorded as they are actually delivered; do not mark this work complete based on documentation or a green build alone.
