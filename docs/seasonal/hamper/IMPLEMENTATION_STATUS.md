@@ -1181,3 +1181,11 @@ No Supabase schema/RPC/RLS/Realtime publication, Cloudflare resource, secret, bi
 - Added the normative private-topic, receive-only authorization, minimal non-PII envelope, same-transaction post-commit publication, coalesced authoritative reread and reconnect/foreground catch-up contract to HMP-R4 and PCR-01.
 - Added a test-only PostgreSQL policy-semantics fixture for active/inactive/anonymous access, topic and extension filters, client publish denial, payload allowlist and transaction commit/rollback visibility.
 - This fixture is not the Supabase Realtime service and does not prove live RLS policy integration, project private-only setting, authorization cache/revocation, subscriber fan-out or client reconnect behavior. R4D remains in progress pending those tests.
+
+
+### R4E — shared capacity ledger and recovery proof preparation
+
+- Added a test-only encrypted logical backup/restore script using an ephemeral OpenPGP AES-256 key, clean restore and replay of a separate non-PII deletion tombstone ledger.
+- Added a whole-RetailOS capacity table with published provider ceilings and 70% planning thresholds, plus 60-employee/120-session and Realtime fan-out scenarios.
+- Proposed recovery baseline is daily backup, RPO ≤24h, RTO ≤4h, 30-day rolling retention and tombstone retention through the backup expiry window plus 7 days. These remain proposed owner-acceptance values; no live schedule, key or backup object was created.
+- R4E remains open: actual shared usage telemetry is incomplete, future module demand is not yet fully measured, and the actual Hamper schema restore drill must occur after R5 schema creation.
