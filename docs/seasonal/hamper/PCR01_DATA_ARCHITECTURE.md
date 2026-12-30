@@ -950,7 +950,7 @@ R4A provider allocation is closed: Supabase Postgres owns the committed Hamper a
 - Exact head `99e5fe19cb199423cf43a9841dbe09331363f913`, RetailOS CI #5106 / run `52688338802`: SUCCESS. Hamper browser suite: 42 passed; Data Platform IndexedDB/recovery and responsive/runtime suites passed. R2 automated acceptance is closed; physical-device acceptance remains separate.
 - R3A no-Customer Review routing and PII-free routing state are implemented. Customer lookup, matching and eligible Context retrieval remain intentionally unavailable until an authoritative read contract exists.
 - R4 must compare hybrid capability allocation by function: employee identity/profile, trusted API/authorization, Customer+Context aggregate transaction, post-commit invalidation, snapshot distribution, object assets, audit and operational recovery. Each aggregate has one authoritative writer; cross-provider API execution and invalidation are allowed, synchronous dual-write is not.
-- Before any remote Customer/Context code, define phone normalization/shared-number/duplicate resolution, PII field visibility and retention/deletion, employee operation permissions, expected-revision CAS, idempotency and unknown-outcome read-back, event replay/catch-up, backup/export/restore and quota/latency headroom. No provider schema, Worker, D1 database, binding, secret or Production resource is created by this specification step.
+- Before remote Context code, prove active-employee operation permissions, expected-revision CAS, idempotency and unknown-outcome read-back, post-commit invalidation/catch-up, backup/export/restore and Free-quota headroom. Customer name/phone lookup is not a dependency and no PII is required. No provider schema, Worker, D1 database, binding, secret or Production resource is created by this specification step.
 
 
 ### R3A routing invariant hardening — 2026-12-30
@@ -969,7 +969,7 @@ The detailed provider and transaction contract is [HMP-R4-FREE-FIRST-ARCHITECTUR
 - PWA calls narrowly scoped Supabase RPCs using the employee's authenticated JWT. No service-role key in the client, no extra Hamper Worker/BFF, no Edge Function, D1, Durable Object, Queue or KV by default.
 - Supabase Realtime private Broadcast is a minimal post-commit invalidation hint. The receiver rereads the authoritative projection; app open/foreground/reconnect performs snapshot catch-up. No continuous polling and no PII in events.
 - Unsaved drafts remain device-local. Offline composition/calculation remains available; an offline Save is not accepted as a remote commit and must preserve the exact draft.
-- R4 does not yet authorize schema deployment. Customer phone normalization/shared-number/duplicate resolution, PII visibility/retention/backup policy and numeric limits must be closed before R5 schema/RPC implementation.
+- R4 does not yet authorize schema deployment. No Customer name, phone, lookup or matching is required; the default Context has a null Customer association. Optional Customer PII visibility/retention/backup policy remains applicable only if a voluntary Customer association is later implemented. Numeric rules are whole-VND safe integers and positive safe-integer quantities; no arbitrary operational cap is invented.
 - Capacity is budgeted across all RetailOS modules. No paid upgrade or hidden paid fallback is permitted.
 
 ## R4B binding correction — Customer retention and Picked List read projection (2026-12-30)
@@ -983,4 +983,4 @@ This correction supersedes earlier “no-Customer Context/no-Customer Hamper” 
 - Phone-primary matching is not a unique-phone constraint or proof that phone is mandatory. Normalization, shared numbers, duplicate collisions and match resolution remain gated on actual data/intake evidence.
 - Backup copies require encryption and restricted access. R4E must define finite retention and replay/verify post-backup deletions before restore publication; a tombstone must not retain deleted PII.
 
-R4B is not fully closed until optional Customer PII visibility/handling, destructive audit fields for voluntarily created Customer records, and exact numeric/monetary constraints are evidenced and accepted. No Customer field is required for Hamper operation. No schema/RPC/RLS changes are authorized by this amendment.
+R4B is not fully closed until optional Customer PII visibility/handling (only if a future voluntary Customer association stores PII) and non-PII destructive audit retention are evidenced. Numeric contract is now fixed: quantities and VND amounts use exact safe integers, with overflow/fractional values rejected. No Customer field, name, phone or lookup is required for Hamper operation. No schema/RPC/RLS changes are authorized by this amendment.
