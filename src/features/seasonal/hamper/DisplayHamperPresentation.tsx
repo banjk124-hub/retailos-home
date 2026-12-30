@@ -14,6 +14,7 @@ import { DisplayHamperDecisionPresentation } from './DisplayHamperDecisionPresen
 import type { ContextReviewProjection } from './contextReviewModel';
 import type { DisplayContextWorkingState, DisplayGiftSetWorkingState } from './contextWorkingModel';
 import type { ContextStockReview } from './contextStockReviewModel';
+import { createAnonymousReviewRoutingState, getReviewRoutingReadiness } from './contextReviewRoutingModel';
 import type {
   DisplayProduct,
   DisplayWorkingLine,
@@ -420,6 +421,14 @@ function DisplayHamperExperienceView({
             Yêu cầu {reviewProjection.summary.requestedHamperQuantity} Hamper · Đang cấu hình {reviewProjection.summary.physicalHamperCount} · {reviewProjection.summary.quantityVariance < 0 ? 'Thiếu ' + Math.abs(reviewProjection.summary.quantityVariance) : reviewProjection.summary.quantityVariance > 0 ? 'Vượt ' + reviewProjection.summary.quantityVariance : 'Đúng số lượng yêu cầu'}.
           </p>}
           <p>{reviewProjection.blockingCount} vấn đề cấu hình · {reviewProjection.warningCount} cảnh báo · {stockReview.acknowledgementMissingCount} ngoại lệ tồn chưa xác nhận.</p>
+          {(() => {
+            const routing = getReviewRoutingReadiness(createAnonymousReviewRoutingState());
+            return <section className="display-hamper__review-routing" data-review-customer-state="anonymous" data-review-route={routing.ready ? routing.route : 'unresolved'} aria-labelledby="display-review-routing-title">
+              <header><h3 id="display-review-routing-title">Khách hàng & yêu cầu</h3><span>Tùy chọn</span></header>
+              <p><strong>Chưa gắn khách hàng</strong> · Context này tiếp tục theo dạng Hamper ẩn danh.</p>
+              <small>Không tạo hồ sơ khách hàng trống và không lưu thông tin cá nhân vào Working Session.</small>
+            </section>;
+          })()}
           <div className="display-hamper__review-lines">
             {reviewProjection.giftSets.map((giftSet) => <section className="display-hamper__review-gift-set" key={giftSet.id}>
               <header className="display-hamper__review-gift-set-heading">
