@@ -1117,3 +1117,14 @@ Do not mark Runtime accepted from UI appearance alone. Evidence must cover domai
 
 - Code review found that an empty/whitespace `resolved.customerId` could pass readiness when the destination was `new-context`. The readiness guard now rejects it as unresolved, and preflight regression coverage verifies the case.
 - This is a local routing-model correctness fix only; no Customer lookup, PII, remote persistence or backend resource was added.
+
+
+## 2026-12-30 — R4 frontend-first / free-first architecture decision
+
+- Exact-head CI #5111 / run `52690706100` passed on `544a175878aa032fafa4e68b0cb331a9b7bf5055`. The R3A empty Customer ID readiness guard and regression test are included.
+- R4 provider allocation is documented in [HMP-R4-FREE-FIRST-ARCHITECTURE.md](./HMP-R4-FREE-FIRST-ARCHITECTURE.md): Supabase Postgres is the single committed Hamper aggregate owner; existing Cloudflare Auth Worker/Data Worker + R2 retain current roles; Supabase private Broadcast is the invalidation plane.
+- Frontend-first boundary: local product discovery, price/stock/demand calculations, Composition, Review, Working State, retained sessions and conflict UI remain on device. Server stores only shared Customer identity, committed Context/Gift Set/Product Line records and minimal revision/idempotency/audit metadata.
+- No new Hamper Worker/BFF, D1, Edge Function, Durable Object, Queue or KV. No remote schema/RPC/Realtime publication has been applied yet.
+- R4A architecture allocation is closed. R4B Customer/PII fields and matching, R4C transaction/CAS/idempotency proof, R4D Broadcast/recovery proof, and R4E encrypted backup/restore plus whole-RetailOS Free quota proof remain open. R5 schema and remote Save are gated on their acceptance.
+- Supabase DEV organization is confirmed Free and project ACTIVE_HEALTHY. Current schema still has only employee/account-directory/audit tables; no Hamper tables/RPCs. Cloudflare account plan/headroom remains unverified. Supabase Security Advisor warning `auth_leaked_password_protection` remains open; no Auth setting was changed.
+- No backend resource, schema, secret, billing setting or Production resource was changed.
