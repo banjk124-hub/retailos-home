@@ -341,7 +341,7 @@ R2 replaces flat-only state ownership with a Context/Gift Set working aggregate 
 
 - **KEEP:** `DisplayContextWorkingState` as the sole local aggregate; `DisplayHamperWorkspace` as the only state/controller owner; the existing `working-active` and `working-sessions` IndexedDB stores; Context/Gift Set projection and aggregate Review.
 - **KEEP:** IndexedDB v3 migration from legacy flat v2 records. It promotes both active and retained records to a Context envelope, verifies read-back within the version-change transaction, and preserves the flat `lines` compatibility projection. Do not add another database/store or a second session manager.
-- **UPGRADE:** lease validation and executable recovery/concurrency coverage. A foreign writer may take over only when the current lease has a valid, explicitly expired timestamp. Missing or malformed expiry is not proof of release and now fails closed.
+- **UPGRADE:** lease validation and executable recovery/concurrency coverage. Resume must acquire the active checkpoint lease before restored work becomes editable. A foreign writer may take over only when the current lease has a valid, explicitly expired timestamp. Missing or malformed expiry fails closed. When a tab loses ownership, it stops automatic persistence retries; it must not silently take over later. Discard may clear only a checkpoint still owned by that tab.
 - **NO CHANGE:** no Customer/PII fields, remote persistence, provider/schema, Commit, Picked List or Production changes.
 
 ### R2 evidence added
@@ -349,7 +349,7 @@ R2 replaces flat-only state ownership with a Context/Gift Set working aggregate 
 - v2-to-v3 browser migration test seeds both an active checkpoint and a retained session, opens the current module, and verifies the upgraded database version, stable session identity, Product Line quantity and generated Context/Gift Set identity.
 - Multi-Gift-Set persistence round-trip test verifies Context identity, active Gift Set, independent Product Lines, physical quantities and per-Gift-Set budget overrides.
 - Explicit resume test starts with an empty workspace, selects a retained two-Gift-Set session, and verifies the complete Context and active Gift Set are restored into the active checkpoint. No auto-resume is introduced.
-- Multi-tab lease test verifies a live foreign lease blocks overwrite, a malformed lease blocks takeover, and concurrent writers after expiry produce exactly one successful owner.
+- Two-tab browser test verifies a live foreign lease blocks overwrite, a malformed lease blocks takeover, and concurrent writers after expiry produce exactly one successful owner. Session Switcher test verifies resume is rejected while another tab owns the checkpoint; the session remains un-restored and the error is surfaced.
 - Existing Gift Set UI test continues to verify Basket scoping, active selection, physical count and deletion isolation.
 
 ### Remaining R2 acceptance
