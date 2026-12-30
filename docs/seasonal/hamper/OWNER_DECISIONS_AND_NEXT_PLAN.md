@@ -369,12 +369,12 @@ The Owner has resolved seven of the nine HMP-SPEC-01 decision points. The canoni
 2. Display Context name uses the Hamper name.
 3. A no-Customer Context normally has one Hamper, but the model is not locked to one.
 4. Existing Customer selection allows the employee to choose an existing Context or create a new Context.
-5. Phone number is the primary Customer matching key.
+5. If the employee voluntarily supplies a phone while choosing to associate a Customer, phone is the preferred matching hint; it is optional and non-unique.
 6. Customer identification is resolved at Review within the same Hamper Context; no separate Display-to-Customer conversion/copy step exists.
 7. Deleting a Customer means deleting the Customer profile and all related Contexts.
 
 **Still open:**
-- Required/optional fields for a new Customer: derive from employee-entered consultation needs. Audit existing committed Customer-associated Picked List records, if any, and the previously selected phone-primary rule; do not assume an external Customer master/feed.
+- Customer identification is optional. No name, phone or lookup is required for Hamper. If a future optional Customer association collects fields, keep each field optional unless the employee explicitly chooses a Customer-specific flow and the business contract justifies it; no-Customer composition/Save must always remain available.
 - Numeric limits (configurations, physical quantity, product quantity) and monetary precision/rounding: decide only after auditing actual operational data.
 
 These open items are not to be filled by implementation assumptions. Customer cascade deletion business scope is confirmed; transaction atomicity, server authorization, audit and non-PII sync-marker retention remain engineering requirements. DEV runtime, specification, ED and PCR-01 proceed together in PR #438 by vertical slice; Production remains excluded.
