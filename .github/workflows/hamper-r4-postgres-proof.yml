@@ -13,6 +13,7 @@ jobs:
   postgres-transaction-proof:
     name: Isolated PostgreSQL 17 transaction proof
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     services:
       postgres:
         image: postgres:17
