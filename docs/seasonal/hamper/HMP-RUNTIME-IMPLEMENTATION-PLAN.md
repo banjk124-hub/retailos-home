@@ -493,3 +493,11 @@ Exact-head CI #5198 (52762971515) and isolated PostgreSQL R4 proof (52762971523)
 The 24-hour baseline flagged the existing Auth Worker approximate maximum sampled CPU at 9.042 ms against its 10 ms Free per-invocation limit. This exceeds the RetailOS 8.5 ms warning threshold. Profile and remeasure before accepting R4E; do not weaken session freshness or cache a live-session authorization result to reduce CPU.
 
 R4A is closed; R4B is closed for the initial no-Customer/no-PII release; R4C's isolated fixture passed. R4D remains open pending actual Supabase Realtime private-channel integration evidence. R4E remains open pending representative monthly/seasonal telemetry, module forecasts, recovery objective acceptance and later actual-schema restore evidence. No schema or Production work is authorized by these evidence updates.
+
+## 2026-12-30 — Shared Auth Worker CPU mitigation
+
+Cloudflare's longer-range telemetry query found 102 estimated successful Auth Worker invocations above the published 10 ms Free CPU baseline and 239 above the 8.5 ms warning threshold; approximate max sampled CPU was 17.308 ms. Available Worker data covered about 18.4 days, not a full 30 days. This is a platform-wide risk, not a Hamper-only quota.
+
+To remove one avoidable profile read from Data Worker authentication without weakening authorization, the branch adds Auth Worker GET /auth/verify. It verifies the caller JWT and calls the existing retailos_is_session_live RPC, which checks active employee status, must_change_password=false and credential freshness. Data Worker receives only a 204/401 result; it does not need employee profile fields. No live-session cache is added. Browser /auth/me profile behavior remains unchanged.
+
+This is a source/test change only. It is not deployed, so no CPU improvement is claimed. Full exact-head CI and a separately approved DEV telemetry sample are required before acceptance.
