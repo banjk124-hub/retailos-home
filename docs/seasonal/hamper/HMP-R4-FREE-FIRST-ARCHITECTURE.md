@@ -489,3 +489,22 @@ The first authoritative Hamper release is explicitly **no-Customer by default an
 - All active employees with a valid live session may perform the approved Hamper operations. Invalid/revoked/suspended/password-change-required sessions are denied; client role/department/position is never authority.
 
 **R4B status: CLOSED for the initial no-Customer release scope.** Any future Customer PII or Customer CRUD feature reopens a separate privacy/security gate before implementation. This closure does not authorize a Customer table, Customer endpoint or schema migration during R4.
+
+## 2026-12-30 — R4 evidence refresh after CI #5198
+
+**Canonical whole-application quota ledger:** [RETAILOS-PLATFORM-CAPACITY-LEDGER.md](../../platform/RETAILOS-PLATFORM-CAPACITY-LEDGER.md). The ledger is the platform-wide source of truth for shared quota scopes, baseline measurements, module forecasts, reserve and admission thresholds. This Hamper document must not be interpreted as assigning any provider allowance to Hamper.
+
+Read-only 24-hour telemetry was captured for 2026-12-29 15:08 UTC through 2026-12-30 15:08 UTC:
+- Cloudflare Workers: estimated 2,964 combined invocations/day (Data 2,927; Auth 37) against the shared 100,000/day ceiling. Auth Worker approximate maximum sampled CPU was 9.042 ms against the 10 ms per-invocation limit, above the 8.5 ms warning threshold. This is a profiling risk; the sample is small and not a p99/guaranteed maximum.
+- Cloudflare R2: 12 currently published Standard objects and 1,848,403 payload bytes; monthly GB-month and Class A/Class B operations remain unmeasured.
+- Supabase: current database size 12,777,139 bytes (about 12.78 MB, 2.56% of the published 500 MB database-size quota); seven current PostgreSQL sessions and one active session are point-in-time values, not peak Realtime client counts.
+- The 346 Supabase log records in the window, including eight Realtime log records, are observability records, not Realtime message, MAU, egress or storage quota units. Egress, Realtime message count, peak WebSocket clients, MAU, Storage bytes and physical disk remain unmeasured.
+
+**Current gate status:**
+- R4A — CLOSED.
+- R4B — CLOSED for the initial no-Customer/no-Customer-PII release.
+- R4C — isolated PostgreSQL 17 transaction/lifecycle/idempotency/concurrency proof PASSED (workflow run 52762971523); production migration/RLS authorization review remains required before R5.
+- R4D — policy-semantics fixture PASSED; actual Supabase private-only setting, real channel join/authorization/revocation, fan-out and reconnect/catch-up remain unverified. No shared DEV Realtime setting was changed.
+- R4E — encrypted fixture restore and deletion-tombstone replay PASSED; whole-platform capacity acceptance remains open because monthly/seasonal telemetry, module forecasts, Auth CPU profiling and owner acceptance of recovery objectives are incomplete.
+
+The exact-head RetailOS CI #5198 (52762971515) completed SUCCESS on 17c11ff4f07f07131cf7497b577fe04ea335141b. This is CI evidence, not R4 exit acceptance or physical-device acceptance.
