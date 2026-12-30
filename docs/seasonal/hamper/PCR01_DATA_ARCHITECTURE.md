@@ -1029,3 +1029,9 @@ The canonical quota ledger is docs/platform/RETAILOS-PLATFORM-CAPACITY-LEDGER.md
 The first read-only 24-hour snapshot recorded 2,964 estimated Cloudflare Worker invocations, a 9.042 ms approximate maximum sampled Auth Worker CPU value against a 10 ms hard limit, 12 published R2 objects / 1,848,403 payload bytes, and 12,777,139 bytes of Supabase database size. It is insufficient to establish monthly or seasonal headroom. Supabase egress, Realtime messages, peak clients, MAU, Storage bytes and physical disk, plus R2 GB-month and Class A/Class B operations, remain unmeasured.
 
 CI #5198 and the isolated PostgreSQL R4 proof passed on 17c11ff4f07f07131cf7497b577fe04ea335141b. R4D actual Supabase Realtime integration and R4E complete platform capacity acceptance remain open. No provider schema, Realtime setting or Production change is implied.
+
+## 2026-12-30 — Auth/Data service-binding verification and capacity risk
+
+The Data Worker requires only a live operational employee-session decision; it does not use the employee profile or role. Its service binding now targets the Auth Worker's internal /auth/verify endpoint, which validates the JWT and calls the existing retailos_is_session_live RPC. The RPC remains authoritative for active employee status, must_change_password=false and credential_updated_at freshness. No session decision is cached, and browser /auth/me continues to return the profile. This removes a redundant profile projection read from the shared Auth path without changing the authorization boundary.
+
+Longer-range telemetry found an approximate 17.308 ms Auth Worker CPU maximum and 102 weighted successful invocations above the published 10 ms Free baseline. The query window contained only about 18.4 days of Worker event coverage. The endpoint change is not deployed or performance-measured; R4E remains open until a post-optimization sample demonstrates safe CPU headroom and the complete platform forecast is accepted.
