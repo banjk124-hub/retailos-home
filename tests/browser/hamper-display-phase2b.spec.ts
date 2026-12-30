@@ -3406,3 +3406,50 @@ test('Hamper Session Switcher refuses to resume an interrupted checkpoint owned 
     await ownerTab.close();
   }
 });
+
+
+test('Hamper same-tab reload retains writer identity and can resume its own active checkpoint', async ({ page }) => {
+  await emulatePlatform(page, 'desktop', 1440, 900);
+  await seedAuthenticatedSession(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.home-main')).toBeVisible();
+  const fixture = await seedHamperFixture(page);
+
+  const openDisplay = async () => {
+    await page.locator('.seasonal-launcher--tet').click();
+    await expect(page.locator('.seasonal-page--tet')).toBeVisible();
+    await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
+    await page.locator('.hamper-capability--display').click();
+    await expect(page.locator('.display-hamper')).toBeVisible();
+  };
+  await openDisplay();
+  await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
+  const firstSessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
+  await firstSessions.getByRole('button', { name: /Tiếp tục phiên này/ }).click();
+  await expect(page.locator('.display-hamper__gift-card')).toHaveCount(1);
+
+  const firstOwner = await page.evaluate(async (userId) => {
+    const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    const state = await display.readDisplayActiveWorkingState(userId);
+    return state?.writerId ?? null;
+  }, fixture.userId);
+  expect(firstOwner).toBeTruthy();
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.home-main')).toBeVisible();
+  await openDisplay();
+  await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
+  const resumedSessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
+  await resumedSessions.getByRole('button', { name: /Tiếp tục phiên này/ }).click();
+  await expect(resumedSessions).toHaveCount(0);
+  await expect(page.locator('.display-hamper__gift-card')).toHaveCount(1);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+
+  const resumedOwner = await page.evaluate(async (userId) => {
+    const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    const state = await display.readDisplayActiveWorkingState(userId);
+    return state?.writerId ?? null;
+  }, fixture.userId);
+  expect(resumedOwner).toBe(firstOwner);
+});
