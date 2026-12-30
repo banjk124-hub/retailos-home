@@ -1,12 +1,12 @@
 > **Binding scope correction — 2026-12-25 (superseded by the unified Customer-first correction in §14):** Current delivery is one internal store and one custom Hamper workflow with optional Customer association resolved at Review. Customer is not a separate workflow/cache. Customer field, matching and privacy requirements remain specification gates; anonymous composition must remain valid. Employee authentication and operation authorization remain. HMP-SPEC-05 is the current integrated implementation plan.
 
-> **Current roadmap authority — 2026-12-25:** Earlier roadmap tables and stage descriptions are historical where they retain Display/Customer as peer workflows, Customer audits/PII, branch/site authorization, or old price/stock blockers. The current scope and delivery status are in §13 and HMP-SPEC-05.
+> **Current roadmap authority — 2026-12-30:** The current integrated delivery order is R4B → R4C → R4D → R4E, with UI/UX, ED, PCR-01 and DEV runtime implemented together in each eligible vertical slice. Older RD-05/RD-06 and VS-01/VS-02 sequences below are historical where they imply separate Display/Customer workflows, docs-only approval before runtime, a mandatory prototype gate, or a provider allocation that conflicts with HMP-R4. HMP-SPEC-05 and HMP-R4-FREE-FIRST-ARCHITECTURE are the current execution authorities.
 
 # Hamper Kit — Rebuild Roadmap
 
 **Authority:** Hamper domain delivery sequence. Whole-app sequencing remains in [RetailOS Roadmap](../../ai-context/ROADMAP.md).  
-**Baseline:** DEV main `efc4058eccb909e7d14da81422db65f526c292b7` (PR #379 merge); post-merge CI run `50023878977` / #4201 completed SUCCESS.  
-**Rule:** No slice begins until its own RD-04 business, source and security prerequisites are closed. A blocked capability does not block an independent safe slice. Every vertical slice starts with ED + PCR-01 and source/consumer audit.
+**Baseline:** DEV main for PR #438 is `1d659e0d8090d88b55eb66b3ad47940cdc22a0bf`; PR #438 is the active integrated DEV workstream. Query its exact head and CI live.  
+**Rule:** Specification, ED, PCR-01 and runtime proceed together by dependency-ordered vertical slices. Do not create docs-only staging gates or unrelated PRs. A slice may implement safe local/runtime behavior while remote schema and authoritative writes remain gated.
 
 ## 1. Rebuild baseline
 
