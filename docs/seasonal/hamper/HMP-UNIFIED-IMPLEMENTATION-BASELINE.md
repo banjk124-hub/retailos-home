@@ -259,3 +259,7 @@ R2 is active on PR #438. The existing Context aggregate, Workspace ownership and
 - The Review routing model is transient and does not enter the local Working State, IndexedDB session records or Realtime events. The anonymous Review state does not create a blank Customer profile and does not enable Commit.
 - Existing Customer lookup/new-Customer resolution/supplement UI is not yet implemented. The current DEV Supabase project has no public Customer or Hamper tables after its clean-slate migration; Cloudflare DEV currently has no D1 database and its existing Workers do not bind D1. No authoritative Customer/Context read API is available.
 - Continue with the R4 provider/read-contract proof. No D1 creation, Supabase schema change, Worker deployment, remote Save, Picked List or Production mutation is authorized by this checkpoint.
+
+## R2 duplicate-tab ownership invariant — 2026-12-30
+
+The browser may clone `sessionStorage` when a tab is duplicated. Runtime must therefore not treat a stored writer ID as unique by itself. The active document claims an origin-wide Web Lock for that ID; a duplicate receives a fresh ID before persistence/resume. IndexedDB lease checks remain the final write guard. Same-tab reload should reacquire the stored ID after unload releases the lock. Browsers without Web Locks use a fresh per-document ID and may require explicit checkpoint recovery. R2 remains open until a real cloned-sessionStorage browser test passes on exact-head CI.
