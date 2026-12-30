@@ -721,3 +721,10 @@ The current Review opens with the anonymous route when no Customer identity has 
 - Realtime is a quiet invalidation signal. The client rereads the authoritative aggregate revision; if the signal is missed, foreground/reconnect reconciliation recovers it. Never animate or announce a successful Save from an event alone.
 - Provider outage/quota exhaustion must map to truthful UX: preserve local composition, keep Commit unavailable or report an unresolved Save outcome, and provide a retry/read-back path. Do not discard local edits or claim a write succeeded before authoritative read-back.
 - Customer PII stays out of local Working Session persistence, URLs, analytics, Realtime payloads and routine errors regardless of which provider owns the Customer domain.
+
+## 22. Duplicate-tab Working Session safety — 2026-12-30
+
+- Duplicating a browser tab must never create two editable tabs with the same writer identity, even if the browser clones `sessionStorage`.
+- The active tab keeps its current Working Session lease. The duplicate receives a new writer identity and must not resume or overwrite the active checkpoint.
+- Reloading the owning tab may recover its identity and continue after the document releases/reacquires its origin-wide lock. If the browser lacks Web Locks, safety takes priority over instant reload continuity; the UI must preserve the checkpoint and use the existing recovery path rather than silently taking ownership.
+- If a tab loses ownership, stop automatic persistence and show a clear recovery message. Never discard another tab's checkpoint.
