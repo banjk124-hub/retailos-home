@@ -1006,3 +1006,11 @@ Hamper is not assigned the published provider quota. Supabase organization/proje
 - Database mutation and `realtime.send(..., private => true)` are in the same transaction after aggregate, children, audit and idempotency writes. Rollback must produce no event. Database Broadcast rows have provider-managed short retention (currently three days); they are not the business archive and Hamper must not use client Replay/persist.
 - Client events only invalidate. Coalesce duplicates, compare revisions and reread authoritative projections. Reconnect/foreground/network recovery performs a full Picked List catch-up; Broadcast outage leaves stale labeling and local Working State intact.
 - Test-only RLS semantics fixture added; it does not substitute for actual Supabase Realtime join/revocation/fan-out/reconnect tests. R4D remains unaccepted until those platform-specific tests pass.
+
+
+### R4E backup and capacity planning amendment
+
+- Proposed recovery objectives for owner acceptance: daily encrypted logical backup, RPO ≤24h, RTO ≤4h, 30-day rolling backup retention, and a non-PII deletion tombstone ledger retained until all backups containing the deleted record expire plus a 7-day safety margin (37 days maximum from deletion under the proposed 30-day window).
+- An isolated PostgreSQL fixture script now exercises encrypted export/decrypt, clean restore and post-backup deletion replay. It is not a live Supabase backup and does not validate production key custody or actual Hamper schema.
+- Whole-RetailOS resource ceilings and 70% planning thresholds are recorded per Supabase and Cloudflare resource. The 60-employee connection scenarios and Realtime fan-out calculation are planning examples only.
+- R4E remains open until existing shared usage is measured, every current module and future reserve has a demand estimate, the owner accepts recovery objectives/retention, and actual R5 schema backup/restore is repeated after schema creation.
