@@ -80,6 +80,7 @@ const checks = [
   },
   {
     name: "Hamper Review routing model",
+    command: process.execPath,
     args: ["scripts/test-hamper-context-review-routing-model.mjs"],
   },
   {
