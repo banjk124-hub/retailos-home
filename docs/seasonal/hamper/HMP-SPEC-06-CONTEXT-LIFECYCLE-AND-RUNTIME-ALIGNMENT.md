@@ -413,3 +413,14 @@ R2 Context/Gift Set Working State and IndexedDB v3 continuity passed exact-head 
 - Review renders the valid anonymous/new-Context state when no Customer is selected. Commit remains unavailable.
 - Existing Customer lookup, phone-primary matching, new Customer duplicate resolution and existing Context retrieval remain gated because the current DEV Hamper domain has no authoritative Customer/Context read source. Do not infer identity or silently downgrade lookup failure to anonymous.
 - No Customer PII, backend schema, D1/Worker, Supabase, remote Save, Picked List, Realtime or Production change is included.
+
+
+## R4 runtime boundary — local Working State and shared committed Context (2026-12-30)
+
+The binding architecture is in [HMP-R4-FREE-FIRST-ARCHITECTURE.md](./HMP-R4-FREE-FIRST-ARCHITECTURE.md).
+
+- The device owns the entire unsaved Working Context. Customer/destination routing remains transient until explicit Save; no Customer PII is copied into IndexedDB Working Sessions.
+- Supabase Postgres owns only committed Customer/Context/Gift Set/Product Line data, revision, idempotency and required audit metadata. One transaction commits the complete Context aggregate.
+- The frontend performs three-way reconciliation after a revision conflict; the server only enforces expected-revision CAS and returns the latest authoritative state.
+- Supabase Realtime private Broadcast signals committed revision changes only. Events never carry Customer PII or composition and never count as Save confirmation.
+- Offline editing remains available. Remote Save requires connectivity; unknown outcomes are resolved with the same idempotency key and authoritative read-back.
