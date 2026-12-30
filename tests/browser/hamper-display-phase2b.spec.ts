@@ -3493,9 +3493,7 @@ test('Hamper duplicated tab receives a distinct writer identity when sessionStor
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   const ownerWriterId = await page.evaluate(async () => {
     const identity = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayTabWriterIdentity.ts');
-    const claim = await identity.claimDisplayTabWriterIdentity();
-    (window as Window & { __hamperWriterClaim?: { release: () => void } }).__hamperWriterClaim = claim;
-    return claim.writerId;
+    return identity.claimDisplayTabWriterIdentity();
   });
   expect(ownerWriterId).toBeTruthy();
 
@@ -3506,9 +3504,7 @@ test('Hamper duplicated tab receives a distinct writer identity when sessionStor
   await duplicateTab.goto('./', { waitUntil: 'domcontentloaded' });
   const duplicateWriterId = await duplicateTab.evaluate(async () => {
     const identity = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayTabWriterIdentity.ts');
-    const claim = await identity.claimDisplayTabWriterIdentity();
-    (window as Window & { __hamperWriterClaim?: { release: () => void } }).__hamperWriterClaim = claim;
-    return claim.writerId;
+    return identity.claimDisplayTabWriterIdentity();
   });
 
   expect(duplicateWriterId).toBeTruthy();
@@ -3516,11 +3512,5 @@ test('Hamper duplicated tab receives a distinct writer identity when sessionStor
   expect(await page.evaluate(() => sessionStorage.getItem('retailos:hamper-display-writer-id'))).toBe(ownerWriterId);
   expect(await duplicateTab.evaluate(() => sessionStorage.getItem('retailos:hamper-display-writer-id'))).toBe(duplicateWriterId);
 
-  await duplicateTab.evaluate(() => {
-    (window as Window & { __hamperWriterClaim?: { release: () => void } }).__hamperWriterClaim?.release();
-  });
   await duplicateTab.close();
-  await page.evaluate(() => {
-    (window as Window & { __hamperWriterClaim?: { release: () => void } }).__hamperWriterClaim?.release();
-  });
 });
