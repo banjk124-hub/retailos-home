@@ -203,7 +203,7 @@ If another commit arrives while the employee is resolving conflicts, repeat reco
 - Event payloads are invalidation/version metadata, not the business record or Customer PII.
 - Receiving devices deduplicate notifications and reconcile their local committed projection against authoritative state. They do not apply event payloads as business truth.
 - If several events accumulated while a device was offline, coalesce them and fetch the latest authoritative state. Do not replay each intermediate employee action.
-- Update only the affected Customer Context, Hamper or Product Line subtree when the event/cursor and current revision prove the scope. If scope, ordering or completeness cannot be proven, refresh the smallest authoritative parent scope that restores correctness; fall back to the complete Picked Hamper projection only when necessary.
+- Use the event to identify the affected Context where possible, then reread that authoritative Context. If scope is unknown or a Picked List event is received, refresh the authoritative Picked List snapshot. Events never carry enough business data to patch local state directly.
 - A local successful Commit updates the committing device's own cache through the same verified final-state contract.
 
 ### 6.5 No continuous polling; reconnect and long absence
@@ -218,7 +218,7 @@ A one-time catch-up reconciliation is required when:
 
 When online, verify/catch up to the latest authoritative state **before presenting the Picked List**. Do not first paint a stale list and then replace it with a visibly different list. If offline, show the local cache as unverified/offline rather than claiming it is current. After several days away, fetch the latest final state; do not replay the full event history.
 
-Persist a durable synchronization cursor/revision watermark. If the server cannot prove that the cursor is still covered by retained change history, obtain a fresh authoritative snapshot for the affected Picked List scope and atomically replace/reconcile the local committed projection. Never infer freshness from a live Realtime subscription alone.
+R4 chooses authoritative snapshot catch-up instead of a durable synchronization cursor/change feed. On app open, foreground return or Realtime reconnect, fetch the latest authoritative Picked List snapshot and atomically reconcile the local committed projection. Never infer freshness from a live Realtime subscription alone.
 
 ### 6.6 Working State isolation
 
@@ -325,7 +325,7 @@ After this specification set is cross-aligned, CI is green and the documentation
 
 ### Stage E — Picked List and cross-device reconciliation
 - Build one committed Context projection, not separate Display and Customer lists.
-- Add one final-state invalidation after each successful Commit, event deduplication/coalescing, durable cursor, reconnect/foreground catch-up, authoritative bootstrap when the cursor is no longer covered, scoped incremental reconciliation and stale-revision conflict handling.
+- Add one final-state invalidation after each successful Commit, event deduplication/coalescing, reconnect/foreground snapshot catch-up, scoped authoritative reread and stale-revision conflict handling. No durable cursor/change feed is required in R4.
 - Keep Realtime optional for local composition; loss of Realtime must not block local work or compromise authoritative Save correctness.
 
 ### Stage F — Acceptance
@@ -359,7 +359,7 @@ After this specification set is cross-aligned, CI is green and the documentation
 2. Define server-side employee/Owner authorization and trusted single-store scope.
 3. Compare Cloudflare and Supabase options against whole-RetailOS workload, free-tier quotas, headroom, backup/recovery and graceful degradation. Choose one authoritative write owner per domain; no dual-write.
 4. Define physical aggregate transaction boundaries, revision/CAS, idempotency, cascade delete, read-back and unknown-outcome recovery.
-5. Define event/change-feed retention, cursor expiry, minimal event envelope and non-PII deletion-marker retention.
+5. Define private Broadcast authorization, minimal event envelope and snapshot catch-up behavior. R4 does not add a durable event/change-feed cursor or deletion-marker store.
 6. Verify IndexedDB compatibility, Working Session resume, shared-device privacy, account switching, storage eviction and app-update recovery.
 7. Prove all invariants through domain, persistence, concurrency, synchronization, offline and physical-device tests.
 
@@ -373,7 +373,7 @@ Before remote Runtime implementation, the engineering audit must still close and
 - actual DEV Customer persistence/source and phone normalization/duplicate behavior;
 - provider allocation across the whole RetailOS workload (Cloudflare and Supabase comparison, no paid-tier dependency, no dual-write);
 - atomic aggregate transaction, CAS/revision, idempotency, delete cascade and read-back semantics;
-- event/change-feed retention, cursor expiry, non-PII deletion marker policy and authoritative snapshot recovery;
+- private Broadcast authorization, non-PII event shape and authoritative snapshot recovery;
 - IndexedDB compatibility, local session recovery, shared-device privacy and storage failure behavior.
 
 ED and PCR-01 must be updated together with Business Model, Review contract, RD-04, SPEC-05, Owner Decisions, Roadmap and Implementation Status. Runtime AS-IS findings must be refreshed from merged `main`, not copied forward without verification. Tests must cover domain, persistence, concurrency, event/recovery and device-level behavior; a visually correct screen alone is not acceptance.
