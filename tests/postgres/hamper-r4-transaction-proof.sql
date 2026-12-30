@@ -264,16 +264,16 @@ WHERE context_id IN (
 CREATE OR REPLACE FUNCTION assert_supplement_customer(p_context uuid, p_customer uuid)
 RETURNS void LANGUAGE plpgsql
 SET search_path = hamper_r4_test, pg_temp
-AS $
+AS $function$
 DECLARE current_customer uuid;
 BEGIN
  SELECT customer_id INTO current_customer FROM contexts WHERE id=p_context AND deleted_at IS NULL;
  IF NOT FOUND OR current_customer IS DISTINCT FROM p_customer THEN
    RAISE EXCEPTION 'FOREIGN_CUSTOMER_SUPPLEMENT';
  END IF;
-END $;
+END $function$;
 
-DO $
+DO $block$
 DECLARE before_children bigint;
 BEGIN
  SELECT count(*) INTO before_children FROM gift_sets;
@@ -290,7 +290,7 @@ BEGIN
    'foreign Customer supplement leaves revision unchanged');
  PERFORM assert_true((SELECT count(*)=before_children FROM gift_sets),
    'foreign Customer supplement leaves children unchanged');
-END $;
+END $block$;
 
 -- Detach increments Context revision but preserves every Gift Set/Product Line.
 UPDATE contexts SET customer_id=NULL, revision=revision+1
