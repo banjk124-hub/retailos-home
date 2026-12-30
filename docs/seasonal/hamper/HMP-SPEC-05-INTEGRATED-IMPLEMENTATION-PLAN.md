@@ -26,7 +26,7 @@ The implementation must preserve local-first composition, explicit Save/Commit, 
 - Accessible responsive UI, tests, CI, device acceptance and rollback.
 
 ### Excluded from this release
-- Customer association, Review-time identity resolution and Context destination routing are in scope. Customer PII persistence/matching remains gated by the actual data/privacy audit; anonymous Contexts remain valid.
+- Customer association, Review-time identity resolution and Context destination routing are **included in the unified workflow**. Customer lookup/creation and PII-bearing remote persistence remain gated by the R4B data/privacy contract; no-Customer Context remains valid and uses the same aggregate with a null Customer association.
 - Branch/site selection, branch partitioning, cross-branch inventory or transfers.
 - Stock reservation, stock decrement, POS bundle behavior or inventory posting.
 - Ready-made catalog until its upstream feed is approved.
@@ -138,7 +138,7 @@ Each slice must be independently reviewable. Do not combine unrelated refactors 
 
 ## 10. Approval gate
 
-This plan is the implementation sequence to execute after the documentation PR is merged and the exact merged main has been re-audited. Runtime implementation is DEV-only and must start from verified main. Production remains excluded. Remote persistence remains gated by the source-backed authorization and whole-RetailOS provider/capacity decision.
+This plan is the integrated execution sequence for DEV. Specification, ED, PCR-01 and runtime advance together in dependency-ordered vertical slices on the same working branch/PR; a documentation-only merge is not a prerequisite for runtime progress. Each slice updates the business/data contract, implements eligible runtime behavior, adds tests and reconciles ED states. Remote schema/RPC/RLS/Realtime and authoritative remote Save remain gated until R4 exit and explicit R5 authorization. Production remains excluded.
 
 
 ## 11. DEV source audit — current implementation baseline
