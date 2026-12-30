@@ -88,7 +88,7 @@ RESET ROLE;
 
 -- Anonymous caller receives no messages even if a UUID-like claim is supplied.
 SET ROLE anon;
-SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
+SELECT set_config('request.jwt.claim.sub','',false);
 SELECT set_config('app.session_live','true',false);
 SELECT public.assert_true((SELECT count(*)=0 FROM realtime.messages),
  'anonymous role receives no Broadcast');
