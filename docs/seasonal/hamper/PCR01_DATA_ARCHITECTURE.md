@@ -996,3 +996,13 @@ Hamper is not assigned the published provider quota. Supabase organization/proje
 - Existing Cloudflare Auth/Data Workers, SnapshotHub and R2 consumption count against the shared baseline. Supabase DB size and physical disk, egress, Realtime messages and peak connections are tracked as separate dimensions. Client IndexedDB/device resources are also budgeted at app level.
 - New modules request incremental allocations and trigger consolidated reforecasting. No module may assume unused quota belongs to it. No automatic paid upgrade or hidden paid fallback.
 - R4E must evaluate the whole RetailOS workload and a 60-employee peak scenario with reserve for future modules; a Hamper-only calculation cannot satisfy capacity acceptance.
+
+
+### R4D private Broadcast contract amendment
+
+- Hamper uses private-only Broadcast topics: `retailos:hamper:store:v1` and `retailos:hamper:context:<canonical-uuid>`. Client subscriptions are view-scoped; clients do not publish invalidations.
+- Receive policy is SELECT-only, limited to Broadcast extension, exact topic patterns and a trusted live-employee session check. No broad policy and no client INSERT grant.
+- Event payload is an allowlist of schema version, event ID/type, opaque Context ID and committed revision only. No PII, Product Line, Gift Set, quantity, price, budget or actor profile.
+- Database mutation and `realtime.send(..., private => true)` are in the same transaction after aggregate, children, audit and idempotency writes. Rollback must produce no event. Database Broadcast rows have provider-managed short retention (currently three days); they are not the business archive and Hamper must not use client Replay/persist.
+- Client events only invalidate. Coalesce duplicates, compare revisions and reread authoritative projections. Reconnect/foreground/network recovery performs a full Picked List catch-up; Broadcast outage leaves stale labeling and local Working State intact.
+- Test-only RLS semantics fixture added; it does not substitute for actual Supabase Realtime join/revocation/fan-out/reconnect tests. R4D remains unaccepted until those platform-specific tests pass.
