@@ -1090,3 +1090,13 @@ Do not mark Runtime accepted from UI appearance alone. Evidence must cover domai
 - **No D1 database, Worker, binding, Supabase schema, migration, API, secret or Production resource was created or changed.**
 - R4 remains open pending Customer phone normalization/shared-number/duplicate policy, PII visibility/retention/deletion, employee permission matrix, Cloudflare billing verification, D1 CAS/idempotency/unknown-outcome integration proof, backup/restore and owner approval.
 - Latest exact-head CI for current branch head `22e8a29` is RetailOS CI #5092 / run `52686065176`, currently in progress at preflight. Do not treat earlier cancelled runs #5088–#5091 as acceptance.
+
+
+## 2026-12-30 — Hybrid provider correction and CI #5094 finding
+
+- Owner direction reaffirmed: RetailOS uses both Cloudflare and Supabase. Assign capabilities by feature; neither is a universal default. A Cloudflare Worker/API may call Supabase Postgres as the single aggregate store, or D1 may own a different proven domain. Supabase Realtime and Cloudflare delivery/coordination may participate together. One authoritative writer per aggregate/domain; no dual-authoritative write.
+- Live Supabase org and project are confirmed Free; project is ACTIVE_HEALTHY in `ap-northeast-1`. Current public schema contains `employee_accounts`, `account_directory_revision`, `account_audit_log`; no Hamper Customer/Context tables/RPCs and no Edge Functions. Supabase Auth remains the employee identity/profile foundation; leaked-password protection is currently disabled (security warning to track separately).
+- Live Cloudflare DEV diagrams confirm `retailos-auth-dev` and `retailos-data-dev`; the Data Worker uses R2 + SnapshotHub and a scheduled trigger, and calls Auth through service binding. D1 binding/database is absent. Cloudflare billing tier is still unverified.
+- CI #5094 / run `52686243461` failed 1 of 41 Data Platform tests. Failure is in the new anonymous Review test fixture: it requested `productCount=1`, but `seedHamperFixture` always seeds at least two base rows, so read-back verification could not pass. This is a test setup defect; it does not indicate a runtime Review defect. Corrected to seed 2 products in commit `6ebaa003f1d6d9f00f382637191f5fbce70b1d8b`; exact-head CI rerun is required.
+- Duplicate-tab writer identity remains a separate R2 hardening item. Existing same-tab reload and two-writer lease tests do not prove behavior when a browser clones `sessionStorage` into a duplicated tab. Do not close R2 until a real browser-context test covers this case and the runtime ownership strategy is safe.
+- No provider resource/schema/Worker/API/secret/Production resource was created or changed.
