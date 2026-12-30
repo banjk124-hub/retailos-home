@@ -378,3 +378,8 @@ No speculative schema or provider choice. Cloudflare and Supabase must be compar
 PR #428 is merged at `385c0abb7311d5b71f1c0f819bfee444796463bf`; exact post-merge CI #4960 passed. The merged source introduced the pure stock assessment model but did not wire it to Review. R1 connects it to the existing Review surface: exact-snapshot stock states, per-product acknowledgement, evidence-key invalidation and duplicate source identity protection. ED, PCR-01, runtime source and executable tests are updated together. The acknowledgement remains ephemeral and Commit stays unavailable until authoritative Save exists.
 
 The sequence proceeds directly from the approved specification into implementation. No interactive prototype approval gate is inserted. Exact-head CI, source review and physical-device acceptance remain mandatory evidence and are not interchangeable.
+
+
+## R4 provider allocation supersession — 2026-12-30
+
+The earlier Cloudflare-preferred/D1-candidate comparison remains historical context only. The current Hamper provider allocation is the frontend-first Supabase Postgres design in [HMP-R4-FREE-FIRST-ARCHITECTURE.md](./HMP-R4-FREE-FIRST-ARCHITECTURE.md). Supabase Postgres is the sole committed aggregate owner; Cloudflare Auth Worker and Data Worker/R2 retain their existing responsibilities. The current decision does not create a paid dependency or authorize schema deployment before R4B–R4E proof.
