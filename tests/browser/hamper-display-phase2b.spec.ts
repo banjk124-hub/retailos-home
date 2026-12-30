@@ -3487,3 +3487,40 @@ test('Hamper same-tab reload retains writer identity and can resume its own acti
   }, fixture.userId);
   expect(resumedOwner).toBe(firstOwner);
 });
+
+
+test('Hamper duplicated tab receives a distinct writer identity when sessionStorage is cloned', async ({ page }) => {
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  const ownerWriterId = await page.evaluate(async () => {
+    const identity = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayTabWriterIdentity.ts');
+    const claim = await identity.claimDisplayTabWriterIdentity();
+    (window as Window & { __hamperWriterClaim?: { release: () => void } }).__hamperWriterClaim = claim;
+    return claim.writerId;
+  });
+  expect(ownerWriterId).toBeTruthy();
+
+  const duplicateTab = await page.context().newPage();
+  await duplicateTab.addInitScript(({ key, writerId }) => {
+    sessionStorage.setItem(key, writerId);
+  }, { key: 'retailos:hamper-display-writer-id', writerId: ownerWriterId });
+  await duplicateTab.goto('./', { waitUntil: 'domcontentloaded' });
+  const duplicateWriterId = await duplicateTab.evaluate(async () => {
+    const identity = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayTabWriterIdentity.ts');
+    const claim = await identity.claimDisplayTabWriterIdentity();
+    (window as Window & { __hamperWriterClaim?: { release: () => void } }).__hamperWriterClaim = claim;
+    return claim.writerId;
+  });
+
+  expect(duplicateWriterId).toBeTruthy();
+  expect(duplicateWriterId).not.toBe(ownerWriterId);
+  expect(await page.evaluate(() => sessionStorage.getItem('retailos:hamper-display-writer-id'))).toBe(ownerWriterId);
+  expect(await duplicateTab.evaluate(() => sessionStorage.getItem('retailos:hamper-display-writer-id'))).toBe(duplicateWriterId);
+
+  await duplicateTab.evaluate(() => {
+    (window as Window & { __hamperWriterClaim?: { release: () => void } }).__hamperWriterClaim?.release();
+  });
+  await duplicateTab.close();
+  await page.evaluate(() => {
+    (window as Window & { __hamperWriterClaim?: { release: () => void } }).__hamperWriterClaim?.release();
+  });
+});
