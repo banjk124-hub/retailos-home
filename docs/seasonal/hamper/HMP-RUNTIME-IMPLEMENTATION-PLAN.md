@@ -433,3 +433,11 @@ Current Supabase Free documentation describes 500 MB database/project, 50,000 MA
 6. Owner approves the completed provider/data/security contract.
 
 **No provider resource, D1 database, Worker, Supabase schema, API endpoint, secret, Production resource or remote Hamper record was changed during this audit.**
+
+## R2 writer identity acceptance — 2026-12-30
+
+- `sessionStorage` persistence alone is not sufficient to identify a unique tab because Duplicate Tab can clone the stored writer ID.
+- Runtime uses an origin-wide Web Lock per writer ID. A duplicate that inherits the same ID must allocate a new identity before it can persist/resume. IndexedDB lease validation remains the final guard for active checkpoint writes.
+- Add a real browser test with two pages in one context and an explicitly cloned `sessionStorage` key. The duplicate must receive a different writer ID while the original remains owner. Retain same-tab reload continuity and the two-tab lease contention/takeover tests.
+- Web Locks-unavailable fallback is safe but has reduced continuity: fresh ID per document, with recovery governed by the existing lease/explicit resume path.
+- Do not close R2 until exact-head CI passes this case and the full diff is reviewed.
