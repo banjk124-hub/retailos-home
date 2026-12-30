@@ -424,3 +424,15 @@ The binding architecture is in [HMP-R4-FREE-FIRST-ARCHITECTURE.md](./HMP-R4-FREE
 - The frontend performs three-way reconciliation after a revision conflict; the server only enforces expected-revision CAS and returns the latest authoritative state.
 - Supabase Realtime private Broadcast signals committed revision changes only. Events never carry Customer PII or composition and never count as Save confirmation.
 - Offline editing remains available. Remote Save requires connectivity; unknown outcomes are resolved with the same idempotency key and authoritative read-back.
+
+## R4B binding correction — no-Customer Context is not anonymization (2026-12-30)
+
+This section supersedes earlier references to “anonymous/display-style Context” as a business classification. The no-Customer case is simply a normal Context whose Customer association is null.
+
+- One Context aggregate and one lifecycle serve both Customer-associated and no-Customer picks. No synthetic Customer, anonymous Customer profile, separate workflow or separate cache is created.
+- Customer data is retained until explicit employee deletion. No automatic expiry/anonymization. Deletion requires confirmation of cascade scope, server-side active-employee authorization, atomic cascade and audit.
+- Picked List renders no-Customer Hampers directly; Customer-associated Contexts are grouped by Customer/pick context with approved Customer fields, Pick date and Hamper count, expandable to Hampers and Product Lines.
+- Phone-primary matching remains the owner direction, but normalization, shared numbers and duplicate resolution are not yet specified. Phone is not assumed mandatory or unique.
+- Backup retention is separate from live Customer retention. R4E must define finite encrypted backup retention and restore-time deletion replay/verification to prevent deleted Customer data from being resurrected.
+
+R4B remaining gates: exact Customer field contract and requiredness, PII visibility, phone matching rules, destructive audit schema and numeric/monetary limits. Until accepted, Customer lookup/commit schema and remote writes remain gated.
