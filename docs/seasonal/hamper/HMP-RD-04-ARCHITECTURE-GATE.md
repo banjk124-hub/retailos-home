@@ -3,10 +3,10 @@
 > **Binding owner scope — 2026-12-25 (superseded by §16):** Current scope is one internal store and one custom Hamper workflow with optional Customer association resolved at Review. Customer is not a separate capability, cache or commit path. No branch/site partitioning or cross-branch inventory is required. Employee authentication and server-enforced operation authorization remain required. Ready-made remains a separate deferred capability. HMP-SPEC-05 is the current integrated delivery plan and controls current scope where older sections conflict.
 
 
-**Status:** Architecture decisions closed where supported by owner direction and verified contracts; explicitly blocked business/security decisions remain isolated with measurable exit criteria.  
-**Source audit baseline:** DEV main `d5851db6043f1f8f7528fda0532413ecf3bbf945`; source paths below were verified against this baseline. PR head and CI are volatile and must be queried live before review/merge.  
-**Scope:** Business boundary, source truth, feature cache lifecycle, transient Working State, product identity, price/stock, commit/reconciliation, employee/customer access, UI/runtime architecture, implementation readiness.  
-**Out of scope:** Runtime implementation, IndexedDB schema migration, Supabase schema/RPC/RLS, Realtime channel creation, Worker/deployment, Production changes.
+**Status:** Integrated business/data/ED/runtime gate. DEV runtime is authorized to proceed in parallel with specification, ED and PCR-01 through dependency-ordered vertical slices; each slice must remain inside its approved boundary. R4 remote security/transaction/recovery proof and R5 schema authorization remain separate gates.  
+**Source audit baseline:** PR #438 head is queried live for current implementation evidence; historical baseline SHAs below are point-in-time records only.  
+**Scope:** Business boundary, source truth, feature cache lifecycle, transient Working State, product identity, price/stock, commit/reconciliation, employee/customer access, UI/runtime architecture, implementation readiness and R4 provider/security/recovery alignment.  
+**Protected boundary:** No Production changes. No Supabase schema/RPC/RLS/Realtime publication, new Worker/D1/resource, secret or billing change before R4 exit and explicit R5 authorization.
 
 ## 0. Gate outcome
 
