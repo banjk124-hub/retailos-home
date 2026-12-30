@@ -1111,3 +1111,9 @@ Do not mark Runtime accepted from UI appearance alone. Evidence must cover domai
 - Review of PR #438 found no open inline review threads or submitted reviews. PR remains Draft and unmerged.
 - CI build emits a non-fatal esbuild CSS minifier warning, `Unexpected "}"`, at concatenated CSS line 1427 in both production and Pages builds. The directly changed Hamper workspace/session/token/detail CSS files have balanced braces; no safe source attribution has been established. Track as a pre-existing/global CSS audit item; do not delete a valid closing brace or weaken tests without identifying the originating stylesheet.
 - **Next executable slice:** R4 logical API/security/transaction contract and provider capability comparison across Hybrid Cloudflare + Supabase. Do not implement Customer lookup or remote Save until the Customer matching/privacy, employee permission, provider transaction, event recovery and backup/restore gates are closed. No backend or Production resource change is authorized by this checkpoint.
+
+
+### R3A routing guard follow-up — 2026-12-30
+
+- Code review found that an empty/whitespace `resolved.customerId` could pass readiness when the destination was `new-context`. The readiness guard now rejects it as unresolved, and preflight regression coverage verifies the case.
+- This is a local routing-model correctness fix only; no Customer lookup, PII, remote persistence or backend resource was added.
