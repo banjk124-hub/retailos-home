@@ -292,11 +292,11 @@ This planning correction adds owner-supplied Customer fields and a Cloudflare-fi
 3. **Review ED:** preserve the same composition and Review; resolve no-Customer vs Customer-associated presentation from actual Customer state. Partial identity remains unresolved without losing work.
 4. **Quote/export boundary:** record the supplied workbook as a later local quote-output reference. Define pricing, VAT, discounts, quote numbering, validity, file mapping and local generation in a separate future specification. Do not calculate or export now.
 5. **Platform architecture:** validate Workers + D1 as preferred API/data plane; evaluate Durable Objects only for required realtime coordination; use R2 only for retained objects, and KV only for non-authoritative data. Audit existing Supabase Auth/Realtime usage before retaining any Supabase capability.
-6. **Operational proof:** concurrency/CAS, atomic Context aggregate save, idempotency, recovery, backups, quota monitoring and a paid-tier escape hatch must be demonstrated before implementation approval.
+6. **Operational proof:** concurrency/CAS, atomic Context aggregate save, idempotency, recovery, backups and whole-RetailOS quota monitoring must be demonstrated before implementation approval. Any paid-tier decision is a separate owner-approved business decision, never an automatic escape hatch.
 
 ### Cost and capacity principle
 
-The design target remains one internal store and approximately 60 employees. Cloudflare Free is preferred as the starting tier, not treated as unlimited capacity. D1's daily read/write quotas and storage cap, Workers' request/CPU limits and any Durable Objects/Queues limits must be instrumented. Optimize for indexed reads, batched writes and snapshot/local-cache reads. Supabase is used only where a concrete audited need remains and must not become a second source of truth.
+The design target remains one internal store and approximately 60 employees. The selected architecture is Hybrid Cloudflare + Supabase with explicit ownership per responsibility. Published Free quotas are conservative technical baselines, not Hamper-owned allowances or proof of the active account plan. Maintain a consolidated RetailOS-wide resource ledger across all current and future modules; plan normal aggregate use at or below 70%, require review above 70%, throttle non-essential growth above 85%, and retain at least 15% unallocated platform reserve. Optimize for indexed reads, batched writes and snapshot/local-cache reads. Never introduce dual-authoritative writes or an automatic paid fallback.
 
 ### Implementation order after owner approval
 
@@ -383,3 +383,8 @@ The sequence proceeds directly from the approved specification into implementati
 ## R4 provider allocation supersession — 2026-12-30
 
 The earlier Cloudflare-preferred/D1-candidate comparison remains historical context only. The current Hamper provider allocation is the frontend-first Supabase Postgres design in [HMP-R4-FREE-FIRST-ARCHITECTURE.md](./HMP-R4-FREE-FIRST-ARCHITECTURE.md). Supabase Postgres is the sole committed aggregate owner; Cloudflare Auth Worker and Data Worker/R2 retain their existing responsibilities. The current decision does not create a paid dependency or authorize schema deployment before R4B–R4E proof.
+
+
+## R4 platform quota amendment — RetailOS-wide allocation
+
+The provider quota envelope belongs to the entire RetailOS application, not this feature. Every module draws from shared Supabase organization/project and Cloudflare account/resource pools. Hamper's capacity model is one workload entry only. New modules must provide incremental demand estimates and trigger a consolidated forecast; unknown workloads are marked unmeasured, never treated as zero. The shared ledger records existing baseline, per-module forecast/actual, peak/seasonality, provider accounting window, reserve, thresholds and mitigation. A Hamper-only fit against public limits is insufficient for R4E.
