@@ -7,55 +7,28 @@ function createWriterId(): string {
     : 'display-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
 }
 
-export type DisplayTabWriterIdentity = {
-  writerId: string;
-  release: () => void;
-};
+let documentIdentity: Promise<string> | null = null;
 
-async function tryClaimWriterId(writerId: string): Promise<DisplayTabWriterIdentity | null> {
-  if (typeof navigator === 'undefined' || !navigator.locks?.request) return null;
+async function tryClaimWriterId(writerId: string): Promise<boolean> {
+  if (typeof navigator === 'undefined' || !navigator.locks?.request) return false;
 
   let resolveAcquired!: (acquired: boolean) => void;
-  let releaseLock!: () => void;
   const acquired = new Promise<boolean>((resolve) => { resolveAcquired = resolve; });
-  const held = new Promise<void>((resolve) => { releaseLock = resolve; });
-  const lockRequest = navigator.locks.request(
+  void navigator.locks.request(
     LOCK_PREFIX + writerId,
     { mode: 'exclusive', ifAvailable: true },
     async (lock) => {
       resolveAcquired(Boolean(lock));
-      if (lock) await held;
+      // Keep the lock for this document's lifetime. The browser releases it
+      // when the document is destroyed; component remounts must not release it.
+      if (lock) await new Promise<void>(() => undefined);
     },
-  );
+  ).catch(() => resolveAcquired(false));
 
-  const didAcquire = await acquired;
-  if (!didAcquire) {
-    await lockRequest;
-    return null;
-  }
-
-  let released = false;
-  return {
-    writerId,
-    release: () => {
-      if (released) return;
-      released = true;
-      releaseLock();
-      void lockRequest.catch(() => undefined);
-    },
-  };
+  return acquired;
 }
 
-/**
- * sessionStorage survives a same-tab reload, but browsers may clone it when a
- * tab is duplicated. The origin-wide Web Lock makes the persisted writer ID
- * exclusive to one live browsing context. A duplicate that inherits the ID
- * receives a fresh ID rather than sharing the active checkpoint lease.
- *
- * Browsers without Web Locks fail closed by assigning a fresh ID per document;
- * they lose instant same-tab reload continuity, but cannot share writer identity.
- */
-export async function claimDisplayTabWriterIdentity(): Promise<DisplayTabWriterIdentity> {
+async function claimDocumentIdentity(): Promise<string> {
   let storedId = '';
   try {
     storedId = sessionStorage.getItem(STORAGE_KEY) ?? '';
@@ -64,18 +37,29 @@ export async function claimDisplayTabWriterIdentity(): Promise<DisplayTabWriterI
   }
 
   const preferredId = storedId || createWriterId();
-  const preferred = await tryClaimWriterId(preferredId);
-  if (preferred) {
-    try { sessionStorage.setItem(STORAGE_KEY, preferred.writerId); } catch { /* in-memory lease remains valid */ }
-    return preferred;
+  if (await tryClaimWriterId(preferredId)) {
+    try { sessionStorage.setItem(STORAGE_KEY, preferredId); } catch { /* in-memory lock remains valid */ }
+    return preferredId;
   }
 
-  // No Web Locks support, or another tab already owns the cloned session ID.
+  // Another live tab owns the cloned sessionStorage identity, or Web Locks
+  // are unavailable. Allocate a fresh per-document identity.
   const replacementId = createWriterId();
-  try { sessionStorage.setItem(STORAGE_KEY, replacementId); } catch { /* in-memory lease remains valid */ }
-  const replacement = await tryClaimWriterId(replacementId);
-  if (replacement) return replacement;
+  try { sessionStorage.setItem(STORAGE_KEY, replacementId); } catch { /* in-memory identity remains unique */ }
+  await tryClaimWriterId(replacementId);
+  return replacementId;
+}
 
-  // Web Locks unavailable: fresh-per-document identity is the safe fallback.
-  return { writerId: replacementId, release: () => undefined };
+/**
+ * sessionStorage survives same-tab reload, but browsers may clone it when a
+ * tab is duplicated. A Web Lock makes the persisted writer ID exclusive to
+ * one live document. Cache the promise at module scope so React StrictMode
+ * effect remounts cannot release/reacquire the same identity in one document.
+ *
+ * Browsers without Web Locks use a fresh ID per document. This is fail-closed
+ * for ownership but may require explicit checkpoint recovery after reload.
+ */
+export function claimDisplayTabWriterIdentity(): Promise<string> {
+  documentIdentity ??= claimDocumentIdentity();
+  return documentIdentity;
 }
