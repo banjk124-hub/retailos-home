@@ -104,10 +104,10 @@ Historical SQL migrations remain immutable evidence, not a schema to restore. Th
 - Build a committed-only local projection; never mix local Working Sessions into it.
 - Emit one post-commit invalidation with revision and minimal affected scope.
 - Coalesce missed events to latest authoritative state; do not replay operations.
-- Catch up on open/foreground/reconnect before online display; maintain a durable cursor and safe snapshot fallback.
+- Catch up on open/foreground/reconnect by fetching the latest authoritative Picked List snapshot; no durable cursor or replay log is required.
 - Preserve active Edit Working State and reconcile base/local/latest; deleted targets cannot be resurrected.
 
-**Exit:** multi-device, multi-day offline, duplicate/out-of-order/missed event, cursor-expiry and deletion-race tests pass.
+**Exit:** multi-device, multi-day offline, duplicate/out-of-order/missed event, snapshot catch-up and deletion-race tests pass.
 
 ### Phase 6 — Integrated acceptance and debt closure
 - Complete independent Desktop/Mobile surface composition where ED requires it.
@@ -210,7 +210,7 @@ The owner-confirmed architecture is a **Hybrid Cloudflare + Supabase portfolio**
 
 The Owner explicitly authorized DEV Runtime source implementation on 2026-12-25 after PR #426 was merged and the exact merged main was re-audited. This supersedes historical “do not start Runtime” stop wording in older planning sections.
 
-Authorization does not waive engineering gates: provider allocation, trusted employee authorization, atomic aggregate writes, CAS/revision, idempotency, deletion semantics, read-back, event/cursor recovery and backup/restore must be proven before remote business persistence. No Production work, no direct commits to `main`, and no destructive schema cleanup are authorized.
+Authorization does not waive engineering gates: provider allocation, trusted employee authorization, atomic aggregate writes, CAS/revision, idempotency, deletion semantics, read-back, Realtime invalidation and authoritative snapshot catch-up and backup/restore must be proven before remote business persistence. No Production work, no direct commits to `main`, and no destructive schema cleanup are authorized.
 
 
 ### 7.7 Working-session ownership and Review projection consistency
@@ -293,7 +293,7 @@ The roadmap is dependency ordered. Each slice must update domain model, runtime/
 | R3 — Final Review routing | Add optional Customer resolution at final Review; anonymous Context remains valid. Allow explicit new Context or explicit supplement of an eligible existing Context for the selected Customer. Supplement appends new distinct Gift Set configurations; editing an existing committed configuration remains a separate local Edit Working State flow. | Customer partial/ambiguous input cannot silently become anonymous or create a record; changing Customer/destination preserves composition; existing configurations remain unchanged on supplement. |
 | R4 — Authoritative Save design and provider proof | Prove the single write owner and provider allocation across Cloudflare/Supabase against whole-RetailOS Free quota, authorization, atomic aggregate transaction, expected-revision/CAS, idempotency, timeout/unknown outcome, read-back, backup/export/restore and failure degradation. | Owner approval of completed data/provider contract; no dual-write; no remote schema/API implementation before this gate. |
 | R5 — Commit and Picked Hamper List | Implement authoritative Context Save and committed projection; anonymous Hampers display directly, Customer Contexts group by Customer/pick date with drill-down. Keep local Working/Edit State separate from committed cache. | Atomic Save + read-back + idempotency tests; stale revision and uncertain outcome preserve local intent; cache never presents unverified data as synchronized. |
-| R6 — Multi-device reconciliation | Emit one final-state invalidation after successful commit only. Reconcile latest authoritative revision; preserve active Edit Working State, resolve overlapping conflicts, use catch-up on list open/foreground/reconnect and cursor/full-snapshot fallback. No continuous polling. | Two-device and multi-tab tests, missed-event coalescing, reconnect/offline recovery, stale/deleted-target protection and no event for local intermediate edits or failed commits. |
+| R6 — Multi-device reconciliation | Emit one final-state invalidation after successful commit only. Reconcile latest authoritative revision; preserve active Edit Working State, resolve overlapping conflicts, use full authoritative snapshot catch-up on list open/foreground/reconnect. No continuous polling. | Two-device and multi-tab tests, missed-event coalescing, reconnect/offline recovery, stale/deleted-target protection and no event for local intermediate edits or failed commits. |
 | R7 — Removal and lifecycle operations | Implement confirmed Customer detach, Customer cascade delete and single-Hamper delete as distinct authorized atomic operations; preserve unaffected sibling data and use non-PII tombstones only where required for stale-client protection. | Authorization, atomicity, cascade scope, cache invalidation and stale-write tests. |
 | R8 — Operational acceptance | Validate on real iOS/Android devices and desktop, low/medium devices, online/offline, reload/resume, scanner, focus/keyboard, long-running sessions and realistic employee concurrency. | Evidence-based runtime acceptance; physical-device acceptance is separate from Playwright. |
 | R9 — Production readiness (separately gated) | Review security, data migration, quota headroom, backup/restore, monitoring, rollback, ownership transfer and release procedure. | Explicit Owner approval. DEV green does not authorize PROD deployment. |
@@ -401,9 +401,9 @@ The owner-confirmed direction is to use both platforms and assign capabilities b
 - `retailos-auth-dev` is a Cloudflare Worker that validates the Supabase employee session and returns the trusted employee profile through its internal Auth route. `retailos-data-dev` is the Cloudflare snapshot plane, using R2 + SnapshotHub Durable Object and a scheduled trigger; it calls the Auth Worker through service binding. Keep these responsibilities explicit rather than merging unrelated data domains.
 - Cloudflare DEV currently has zero D1 databases. The Cloudflare account billing tier has not been verified; `usage_model=standard` is not evidence of Free/Paid status.
 
-For Hamper, compare at least two valid compositions rather than presuming D1: (A) Supabase Postgres as the Customer/Context aggregate authority, with a trusted Cloudflare Worker/API boundary where edge execution is useful and Supabase Realtime delivering post-commit invalidation; (B) Cloudflare Worker + D1 as the aggregate authority, with Supabase continuing Auth/profile and an explicit cross-provider event/reconciliation path. A third split may be valid where a feature owns a distinct domain (e.g. file assets in R2) without splitting one aggregate's authority. Score transaction guarantees, RLS/permissions, realtime delivery, event recovery, latency, quotas, operational simplicity, backup/restore and whole-RetailOS cost.
+Historical R4 provider comparison (superseded by the 2026-12-30 decision): Supabase Postgres is selected as the single Customer/Context aggregate authority. The PWA calls authenticated RPC directly; existing Cloudflare Auth Worker and Data Worker/R2 retain current responsibilities. D1 is not selected for Hamper. See HMP-R4-FREE-FIRST-ARCHITECTURE.md.
 
-No D1 or Hamper Supabase schema/API is created by this audit. The provider choice remains open until comparative integration proof and the security/data contract pass.
+No D1 or Hamper Supabase schema/API is created by the R4 architecture decision. Provider allocation is decided; schema/RPC deployment remains gated by Customer/PII, transaction, security, backup and Free-tier proof.
 
 ### Transaction and concurrency proof (provider-specific)
 
