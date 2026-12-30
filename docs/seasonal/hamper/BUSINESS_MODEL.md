@@ -324,3 +324,25 @@ This section supersedes earlier Archive/Restore proposals and any conflicting de
 ## 2026-12-26 — Runtime alignment note
 
 The owner-confirmed model is one Hamper tự chọn workflow and one Context aggregate with an optional Customer association. Landing contains Ready-made (deferred) and Hamper tự chọn (current); Picked List is committed output. The active runtime is not yet the complete model: it still persists one flat Basket/Working Session. The multi-Gift-Set review projection and snapshot-bound stock assessment exist as domain models; R1 connects stock assessment to local Review with ephemeral acknowledgement. Multi-Gift-Set editing/persistence, Customer routing, authoritative Save and Picked List remain later slices.
+
+
+## R4 technical boundary — local computation, shared committed aggregate (2026-12-30)
+
+The business workflow remains unchanged: employee composition is local, Customer is resolved at Review, and only explicit Save creates or changes committed shared data. The technical allocation is defined in [HMP-R4-FREE-FIRST-ARCHITECTURE.md](./HMP-R4-FREE-FIRST-ARCHITECTURE.md).
+
+- Customer association is optional on Context; anonymous Context remains valid.
+- Customer matching uses the owner-confirmed phone-primary rule, but normalization, shared-number/duplicate handling and mandatory fields remain explicit R5 schema gates.
+- Budget belongs to Context and may be overridden per Gift Set; it is not a permanent Customer field.
+- Server storage is limited to Customer identity, committed Context aggregate and the minimal revision/idempotency/audit metadata required for cross-device correctness.
+- No extra Customer fields or paid service dependency may be inferred.
+
+## R4B binding correction — Customer association, retention and Picked List projection (2026-12-30)
+
+This section supersedes earlier uses of “anonymous Customer”, “anonymous/display-style Context” and any wording that treats no-Customer picks as an anonymized Customer case.
+
+- Customer is an optional association on the single Context aggregate. A no-Customer pick is a normal Hamper Context with a null Customer association; it is not a Customer profile, an anonymized profile or a separate workflow. Never create a synthetic/default Customer.
+- Customer data is retained until an employee explicitly invokes the authorized Customer delete operation. No automatic TTL, expiry or anonymization is permitted. Customer deletion requires explicit cascade-scope confirmation and removes the Customer plus all dependent Hamper business data atomically, with server authorization and audit.
+- Both cases use one business model, lifecycle, authoritative Save and Picked List source. Picked List renders no-Customer Hampers directly. Customer-associated Contexts are grouped by Customer/pick context and expose only approved Customer fields, Pick date and Hamper count; expansion reveals Hampers and Product Lines. This is a presentation projection, not two workflows or data models.
+- Phone remains the primary matching key when Customer identity is supplied, but is not thereby mandatory or unique. Phone normalization, shared-number handling and duplicate/collision resolution remain open until supported by actual intake/source evidence. No speculative auto-merge or automatic selection is allowed.
+- Customer name/phone are candidate core identity fields. Their exact requiredness, optional company/MST fields, PII visibility matrix and numeric/monetary limits must be finalized before schema. Planned set count and common budget belong to Context/request scope, not permanent Customer attributes; Gift Set budget override remains per existing model.
+- Backups are encrypted, restricted recovery copies. R4E must define finite backup retention and ensure restore replays/validates post-backup Customer deletions so deleted Customers cannot silently reappear. Do not claim immediate erasure from every historical backup until the backup lifecycle proves it.
