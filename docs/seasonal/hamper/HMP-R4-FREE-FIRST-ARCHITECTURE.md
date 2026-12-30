@@ -188,11 +188,11 @@ This deliberately avoids a second durable event store/outbox for the single-stor
 
 ## 9. Free-tier portfolio and capacity budget
 
-Live DEV verification on 2026-12-30:
-- Supabase organization is **Free**; project is `ACTIVE_HEALTHY` in `ap-northeast-1`.
-- Current public schema has only `employee_accounts`, `account_directory_revision` and `account_audit_log`. No Customer/Context/Hamper tables or RPCs exist.
-- `supabase_realtime` currently publishes no public tables.
-- Use published Workers/R2 Free quotas as the architecture baseline. Measure workload against those limits; do not infer account plan or capacity from Worker `usage_model`.
+Live DEV technical verification on 2026-12-30 (read-only; no Billing inspection):
+- Supabase project was `ACTIVE_HEALTHY` in `ap-northeast-1`.
+- Current public schema had only `employee_accounts`, `account_directory_revision` and `account_audit_log`; no Customer/Context/Hamper tables or RPCs existed.
+- `supabase_realtime` published no public tables at the time of inspection.
+- The account's current paid/free plan is intentionally not inspected or inferred. Published provider Free quotas are a conservative design baseline, not evidence of the account's active plan or an allowance reserved for Hamper.
 
 Published Free-tier reference limits (verify again before rollout; quotas are shared at provider/account/organization scope):
 - Supabase Free: 500 MB database-size quota per project, 2 GB fixed Postgres disk, 1 GB Storage, 5 GB egress, 50,000 MAU, 500,000 Edge Function invocations, 2 million Realtime messages/month and 200 peak Realtime connections. The 500 MB database-size quota is distinct from the 2 GB physical disk; Free disk enters read-only mode at 95% usage. Free projects pause after one week of inactivity. Hamper adds no Edge Function; all allowances must be budgeted across the organization.
@@ -314,3 +314,66 @@ Official quota references:
 - Finite encrypted-backup retention and restore-time deletion propagation. This is carried into R4E and must prevent deleted Customer data from reappearing.
 
 **R4B acceptance evidence required:** owner-approved field/validation matrix, source-backed phone matching policy, employee/PII permission matrix, destructive audit contract and negative/positive validation test cases. No R5 schema/RPC/RLS work until these are accepted.
+
+## 9.1 — RetailOS-wide shared quota envelope (binding amendment, 2026-12-30)
+
+The quota subject is the **whole RetailOS application**, not Hamper. Hamper is only the first workload being modelled. Every present and future module (Inventory, Price & Cost, Promotions, Stocktake, Seasonal, reporting, identity, synchronization and later modules) consumes from the same provider-level resource pools. A module must never assume it owns the provider's full published Free allowance.
+
+### Budget hierarchy
+
+1. **Provider ceiling:** published quota/limit for the exact provider resource and scope (organization, project, account, bucket or daily/monthly window). This is a technical ceiling, not an operational target.
+2. **Existing platform baseline:** measured usage from current RetailOS services and shared infrastructure before adding a new workload.
+3. **Module allocation:** forecast and measured demand for each feature, split by operation class (read, write, auth, broadcast, storage, egress, CPU, connection and backup).
+4. **Unallocated platform reserve:** capacity deliberately left available for new modules, seasonal peaks, retries, incident recovery and estimation error.
+5. **Admission control:** a feature may add or expand remote work only when the consolidated platform forecast remains inside the operating envelope.
+
+Provider quotas are not additive across modules. Module allocations are internal accounting slices of one shared pool; they do not create extra quota.
+
+### Operating envelope
+
+- **Planning ceiling:** target normal aggregate consumption at or below 70% of each applicable provider quota/limit, after accounting for existing services and all approved modules.
+- **Warning band:** above 70%, require an owner-visible forecast and optimization plan before increasing that workload.
+- **Throttle/review band:** above 85%, block non-essential growth and optional background/realtime work; prioritize authoritative business operations and recovery.
+- **Hard boundary:** never design normal operation to depend on exceeding 85%; at the provider limit, fail safely, preserve local work, and do not silently upgrade or shift cost to another provider.
+- **Unallocated reserve:** at least 15% remains outside module allocations; the 70–85% band is not a normal feature budget. Any exception requires measured evidence and explicit owner approval.
+
+These percentages are RetailOS governance targets, not provider guarantees. Apply the stricter of the platform target and any provider-specific limit/behavior.
+
+### Consolidated resource ledger
+
+Maintain one versioned ledger for the application, with one row per provider resource and time window. Each row records: quota scope; published limit and source/date; current observed baseline; each module's forecast allocation; measured actual; forecast peak/seasonality; unallocated reserve; 70%/85% thresholds; owner; and mitigation. Do not add module allocations until their units and quota scope match.
+
+Minimum shared resource dimensions:
+- Supabase: database-size quota and physical disk separately; egress; Realtime messages and peak connections; Auth MAU; Storage; Edge Function invocations only if any module later uses them.
+- Cloudflare: Workers requests/day, CPU per invocation and subrequest ceiling; R2 storage GB-month, Class A and Class B operations; egress where applicable. Existing Auth/Data Workers and SnapshotHub are part of the baseline, not free capacity for Hamper.
+- Client-side resources: IndexedDB growth, device memory/CPU, cache churn and offline recovery. These are not provider quotas but still need application-wide budgets to avoid moving an unbounded cost to employee devices.
+
+### Workload allocation and forecasting
+
+For every module, estimate normal and peak usage from business actions, not page views alone. At minimum record:
+- active employees and concurrent devices;
+- operations per employee per shift/day/month;
+- provider requests per operation and rows/bytes per request;
+- broadcast fan-out (one sent message plus each receiving subscriber);
+- average and peak payload sizes, storage growth and retention;
+- retries, reconnect catch-up, background refresh and seasonal multipliers;
+- read/write mix, query latency and transaction contention.
+
+Use a common formula per resource:
+`forecast = existing_baseline + Σ(module_action_volume × resource_cost_per_action) + retry/recovery_allowance`.
+The forecast must be calculated for the provider's actual accounting window (daily, monthly, peak concurrent or GB-month). Where cost per action is unknown, mark it **unmeasured** and do not treat the allocation as zero.
+
+Hamper's current local-first runtime adds no remote Save/Broadcast workload because R5 is not implemented. Do not label the current Hamper server allocation as a measured zero-cost production workload; keep the R5 demand forecast separate until remote operations exist. Existing shared Auth/Data/snapshot consumption remains in the platform baseline and must be measured before final R4E acceptance.
+
+### Module admission and rebalancing
+
+- New feature/module work submits an incremental demand estimate against the shared ledger.
+- Reuse existing snapshots/cache and batch operations before requesting new provider resources.
+- A module cannot consume another module's allocation without a consolidated reforecast.
+- During seasonal peaks, prioritize authenticated access, authoritative commits and recovery; defer optional search refreshes, non-critical Broadcasts and analytics.
+- Review allocations monthly and before major seasonal campaigns; compare forecast to actual and revise assumptions.
+- If measured usage cannot be attributed reliably, do not claim spare headroom. Improve telemetry or use conservative upper-bound estimates first.
+
+### R4E acceptance consequence
+
+R4E cannot be accepted by showing that Hamper alone fits published Free quotas. It requires a whole-RetailOS inventory of shared provider resources, existing baseline measurement, workload forecasts for currently implemented modules, explicit reserve, and a 60-employee peak scenario with future-module reserve. Any unknown workload remains a named risk, not assumed spare capacity.
