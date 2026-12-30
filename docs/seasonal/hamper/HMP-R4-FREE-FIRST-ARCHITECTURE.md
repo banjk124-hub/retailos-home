@@ -78,10 +78,10 @@ The server must still validate every command. Frontend validation improves respo
 ## 4. Customer and PII boundary
 
 - Customer is an optional association on the same Context aggregate. A Context with `customer_id = NULL` is a normal no-Customer Hamper pick, not an anonymous Customer, anonymized profile or separate business workflow. No synthetic/default Customer row is created.
-- Customer is resolved at final Review, after composition. Changing Customer/destination must preserve the exact composition.
-- Phone remains the previously owner-selected primary matching key where a Customer is being identified. This does not make phone mandatory or unique. Canonicalization (country code/format), shared business/family numbers, duplicate records, collision handling and match confidence remain unresolved until supported by actual intake/source evidence; do not implement speculative auto-merge or auto-selection.
-- **Logical field ownership from the latest owner direction:** Customer name and phone are core identity fields when a Customer is identified; company name and MST are optional metadata. Requested Hamper quantity belongs to the Context/request, not the permanent Customer profile. The Context carries the common per-Hamper reference budget (optional, not a hard price cap); a Gift Set may override it. Do not revive the historical “budget per set” as a mandatory Customer field.
-- **Validation boundary:** requested quantity, when present, is a positive integer; actual Gift Set physical quantity and Product Line quantities must be positive integers. Budget reference is non-negative and may be blank. Exact maximums, VND precision/rounding, maximum name/phone/company/MST lengths, and whether both name and phone are mandatory for every new-Customer path must be fixed from actual intake/UI/business evidence before schema. Do not invent limits.
+- Customer association is optional and may be skipped entirely. The default Review route is a no-Customer Context; no name, phone, Customer lookup or matching is required. If an employee voluntarily resolves a Customer at Review, changing Customer/destination must preserve the exact composition.
+- If the employee voluntarily supplies a phone number for Customer matching, it may be used as a matching hint only. Phone is never mandatory or unique. Canonicalization, shared business/family numbers, duplicate records and collision handling must not block the no-Customer path; do not implement speculative auto-merge or auto-selection.
+- **Logical field ownership:** Customer association is optional. If an employee voluntarily identifies a Customer, name and phone may be collected as optional identity attributes; company name and MST remain optional metadata. No Customer field may block Context creation, composition, Review or Save. Requested Hamper quantity belongs to the Context/request, not the permanent Customer profile. The Context carries the common per-Hamper reference budget (optional, not a hard price cap); a Gift Set may override it.
+- **Validation boundary:** requested quantity, when present, is a positive integer; actual Gift Set physical quantity and Product Line quantities must be positive integers. Budget reference is non-negative and may be blank. Optional Customer fields, when supplied, must have safe format and length validation; incomplete or invalid optional identity must be clearable without blocking no-Customer operation. Exact numeric maxima, VND precision/rounding and optional field length bounds must be fixed before schema. Do not invent limits or make Customer fields mandatory.
 - Phone-primary matching remains the owner direction but does not create a unique-phone constraint or make phone mandatory for a no-Customer Context. Canonicalization, country-code policy, shared numbers, duplicates/collisions and ambiguous match handling remain unresolved until source evidence exists.
 - Do not add address, email, delivery date, deposit, payment status or other personal fields without explicit business approval.
 - **Customer retention:** retain each Customer record and its approved PII until an employee explicitly invokes the authorized Customer delete operation. No automatic TTL, scheduled expiry or automatic anonymization is permitted. Deletion requires explicit scope confirmation, active-employee authorization, atomic cascade and audit. This retention rule does not authorize adding unnecessary fields or broadening employee visibility.
@@ -195,10 +195,9 @@ Live DEV verification on 2026-12-30:
 - Cloudflare account plan/usage headroom remains unverified; do not infer Free/Paid from Worker `usage_model`.
 
 Published Free-tier reference limits (verify again before rollout; quotas are shared at provider/account/organization scope):
-- Supabase Free: 500 MB database per project, 50,000 MAU, 500,000 Edge Function invocations, 2 million Realtime messages/month and 200 peak Realtime connections. R4 does not add Edge Functions.
-- Cloudflare Workers Free: 100,000 requests/day and 10 ms CPU per request. Existing Workers must remain bounded; R4 adds no Worker.
-- Cloudflare D1 Free: 5 million rows read/day, 100,000 rows written/day and 5 GB total storage. D1 Free query limits are enforced; exceeding daily read/write limits causes queries to fail until reset. This is one reason D1 is not the Hamper aggregate owner.
-- Cloudflare R2 Standard Free: 10 GB-month storage, 1 million Class A and 10 million Class B operations/month; egress is free. Existing R2 workload shares this account allowance.
+- Supabase Free: 500 MB database per project, 50,000 MAU, 2 million Realtime messages/month and 200 peak Realtime connections; 5 GB uncached egress, 5 GB cached egress and 1 GB Storage. Published pricing also lists 500,000 Edge Function invocations; R4 adds no Edge Function. Free projects pause after one week of inactivity, so production use must keep the project active.
+- Cloudflare Workers Free: 100,000 requests/day, 10 ms CPU per invocation, 128 MB memory and 50 subrequests/request. Existing Workers must remain bounded; R4 adds no Worker.
+- Cloudflare R2 Standard Free: 10 GB-month storage, 1 million Class A and 10 million Class B operations/month; internet egress is free. Existing R2 workload shares these allowances. D1 is not selected for the Hamper aggregate and is outside this quota budget.
 
 Optimization targets:
 - No network traffic for typing, product selection, local calculations or animation.
@@ -230,7 +229,7 @@ Do not create a new paid backup product or new storage service. Existing R2/owne
 
 ### R4B — Security and data contract
 Complete before schema:
-- reconfirm Customer name/phone requiredness and phone normalization/shared-number/duplicate policy;
+- keep Customer association optional and define handling/visibility only for PII voluntarily collected;
 - bind explicit-delete-only Customer retention (no TTL/anonymization), minimum necessary PII fields and employee visibility; specify cascade/audit behavior and backup restore/deletion semantics;
 - encode the confirmed all-active-employee operation scope, trusted active-session checks and a minimal non-PII destructive audit contract;
 - finalize exact persisted fields and numeric/monetary limits from actual business evidence.
@@ -251,8 +250,8 @@ Before remote Save:
 ### R4E — Backup and Free-tier proof
 - working encrypted export/restore drill;
 - measured query/Realtime/egress capacity using a 60-employee workload model;
-- Cloudflare actual plan and usage verified in account dashboard;
-- no hidden paid dependency.
+- validate against publicly documented Workers Free and R2 Free quotas and measure actual application workload from available telemetry; no Billing API access or billing-setting change is required;
+- static dependency review confirms no paid-only product/feature is required; compare measured workload with published Free quotas;
 
 **R4 exit:** Architecture and contracts documented, provider allocation approved, all R4B–R4E evidence accepted. Only then may R5 create DEV schema/RPC/RLS/Realtime and wire the authoritative Save/Picked List. Production remains a separate approval.
 
@@ -282,8 +281,7 @@ Official quota references:
 - Customer fields are scoped to name/phone core identity, optional company/MST; request quantity and per-Hamper budget belong to Context; budget is reference information, not a hard cap.
 
 **Still open — do not mark R4B accepted yet**
-- Name/phone requiredness at each new/match path; canonical phone format/country code; shared-number and duplicate/collision resolution. Current DEV has no authoritative Customer rows or Customer read endpoint to establish empirical behavior.
-- Exact PII field visibility/shared-device exposure details, beyond the confirmed active-employee operation scope; exact audit schema/retention and deletion evidence.
+- Exact PII field visibility/shared-device exposure details for optional Customer association; exact audit schema/retention and deletion evidence only for Customer records voluntarily created/linked.
 - Maximum string lengths, numeric maxima, currency precision/rounding and server validation bounds. Existing business rules establish positive integer quantities and non-negative optional budget reference, but not safe maxima/precision.
 - Finite encrypted-backup retention and restore-time deletion propagation. This is carried into R4E and must prevent deleted Customer data from reappearing.
 
