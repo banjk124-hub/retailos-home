@@ -1,9 +1,9 @@
 # HMP-SPEC-06 — Context Lifecycle, Request Routing & Runtime Alignment
 
-**Status:** Owner-confirmed business and interaction rules for Context presentation, deletion, commit batching, conflict reconciliation and final-state synchronization; technical contracts and provider/security decisions remain subject to source audit and implementation design.  
-**Baseline audited:** PR #428 is merged; DEV `main` re-audited at `385c0abb7311d5b71f1c0f819bfee444796463bf` (exact post-merge CI #4960 SUCCESS). Earlier PR #426 and documentation-branch SHAs are historical.  
+**Status:** Owner-confirmed business and interaction rules for Context presentation, deletion, commit batching, conflict reconciliation and final-state synchronization. R4 provider/security/recovery proof remains in progress alongside DEV runtime and ED/PCR-01 refinement.  
+**Baseline:** DEV `main` for PR #438 is `1d659e0d8090d88b55eb66b3ad47940cdc22a0bf`; PR #438 is the active integrated workstream. Query exact PR head and CI live.  
 **Scope:** One internal store, one employee-led Hamper workflow, optional Customer association, Context lifecycle and routing, and current runtime alignment.  
-**Delivery boundary:** PR #426 is merged and its exact merged DEV `main` has been re-audited. The Owner explicitly authorized DEV Runtime implementation on 2026-12-25. Runtime work must start from the verified merged `main`; Production remains out of scope. Provider/security/transaction gates still apply before authoritative remote writes.
+**Delivery boundary:** DEV runtime, specification, ED and PCR-01 progress together in dependency-ordered vertical slices on PR #438. Remote schema/RPC/RLS/Realtime and authoritative Save remain gated until R4 exit and explicit R5 authorization; Production remains out of scope.
 
 ## 1. Purpose and authority
 
@@ -30,7 +30,7 @@ Context
         └── Product Lines
 ```
 
-- A Context without a Customer is valid. It is not represented by a fake/empty Customer record.
+- A Context without a Customer is valid and has a null Customer association. It is not a fake/empty Customer record, an anonymized Customer, or a separate anonymous business entity.
 - A Customer may own multiple independent Contexts/requests.
 - One Customer-associated Context may contain multiple Hamper configurations.
 - A Hamper configuration represents a configured hamper type/set and its product lines; physical hamper count is distinct from the number of configurations.
