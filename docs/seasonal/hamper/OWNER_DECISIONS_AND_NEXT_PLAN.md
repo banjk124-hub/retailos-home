@@ -116,7 +116,7 @@ On event:
 - compare current authoritative existence, revision and lifecycle state with the local committed cache;
 - apply insert/update/detach/delete reconciliation atomically;
 - ignore duplicate/stale signals;
-- recover missed events using startup/foreground/reconnect bootstrap and a durable cursor or authoritative snapshot;
+- recover missed events using startup/foreground/reconnect authoritative snapshot catch-up; no durable cursor is required in the R4 single-store design;
 - never trust the event body as the final business record.
 
 Detach and delete must invalidate other devices. Offline clients reconcile to latest final state and remove deleted records; stale cached data must never resurrect them.
@@ -147,7 +147,7 @@ ED and PCR-01 are broad, connected disciplines, not UI-only and data-only checkl
 
 **ED scope:** business task and actor; journey; information architecture; Page/View/Overlay boundaries; content hierarchy; interaction grammar; visual/art direction; responsive composition; motion choreography and physics; focus and accessibility; empty/loading/stale/offline/error/conflict/success states; interruption and return; device/runtime performance; operational clarity.
 
-**PCR-01 scope:** source truth and provenance; snapshot timing; data validity and readiness; LKG; cache ownership; incremental reconciliation; Working State isolation; derived calculations; commit/idempotency; revision; cross-device invalidation; offline recovery; cursor gaps; archive/restore/purge; security boundaries; resource/performance costs.
+**PCR-01 scope:** source truth and provenance; snapshot timing; data validity and readiness; LKG; cache ownership; incremental reconciliation; Working State isolation; derived calculations; commit/idempotency; revision; cross-device invalidation; offline recovery; snapshot catch-up; archive/restore/purge; security boundaries; resource/performance costs.
 
 The disciplines must be designed together:
 - ED decides what the employee needs to understand and do at each moment.
@@ -198,7 +198,7 @@ Design and implement one authoritative committed Hamper contract supporting both
 - atomic create/update by revision;
 - idempotent requests and unknown-outcome recovery;
 - one shared Realtime invalidation;
-- authoritative reconciliation and bootstrap/cursor-gap recovery;
+- authoritative reconciliation and snapshot catch-up on open/foreground/reconnect;
 - Customer detach/delete, Hamper delete and offline deletion reconciliation;
 - offline, multi-device, stale/duplicate event and concurrent revision tests.
 
@@ -393,7 +393,7 @@ Operational meaning:
 - Recalculate affected Hamper/Context totals and re-check the expected revision immediately before Save. If the revision changed again, reconcile again rather than overwriting.
 - No silent loss of local edits and no stale overwrite.
 
-**Specification progress:** logical merge scopes, durable event/cursor recovery requirements, offline/multi-tab behavior and deletion safety are documented in PCR-01 §12. Atomic Save, idempotency, authorization, event publication, Customer deletion and uncertain-outcome requirements are documented in HMP-RD-04 §14. Remaining gates are the trusted site/permission source, Customer PII/retention decisions, actual DEV AUTH/database reconciliation and selection of a deployable event/cursor mechanism; implementation remains unauthorized.
+**Specification progress:** logical merge scopes, authoritative snapshot catch-up requirements, offline/multi-tab behavior and deletion safety are documented in PCR-01 §12. Atomic Save, idempotency, authorization, event publication, Customer deletion and uncertain-outcome requirements are documented in HMP-RD-04 §14. Remaining gates are the trusted site/permission source, Customer PII/retention decisions, actual DEV AUTH/database reconciliation and selection of a deployable event/cursor mechanism; implementation remains unauthorized.
 
 This decision closes the business choice between copy/direct/history options. It does not close the technical contract and does not authorize runtime/backend implementation.
 
@@ -401,7 +401,7 @@ This decision closes the business choice between copy/direct/history options. It
 
 Option B is an employee-facing direct-edit experience, not an in-place mutation of the committed record or Picked List cache. The Picked List remains a read-only committed projection. Opening an item creates a separate local Edit Working State with a captured base revision. Only explicit Save creates a new authoritative revision.
 
-PCR-01 §12 now defines the binding three-way reconciliation (base/local/remote), stable identity and conflict scopes, event/cursor recovery, offline/multi-tab behavior and deletion safety. HMP-RD-04 §13 records the supersession of the older immutable-first-release language. HMP-SPEC-04 and HMP-SPEC-05 remain required before implementation authorization.
+PCR-01 §12 now defines the binding three-way reconciliation (base/local/remote), stable identity and conflict scopes, Realtime invalidation and snapshot catch-up, offline/multi-tab behavior and deletion safety. HMP-RD-04 §13 records the supersession of the older immutable-first-release language. HMP-SPEC-04 and HMP-SPEC-05 remain required before implementation authorization.
 
 
 ## 30. Owner correction — current scope and quantity-aware stock gate (2026-12-25)
@@ -430,7 +430,7 @@ The worked example and binding UI/data rules are in [HAMPER_SELF_SELECTED_FOUNDA
 
 **Archive target:** retired. The owner rejected Archive/Restore as the user-facing lifecycle. Implement distinct Customer detach, cascading Customer delete and one-Hamper delete operations.
 
-**Technical gates (not additional business choices):** verify the DEV AUTH source for Owner/employee identity and server-side permissions; verify the atomic Context write boundary and idempotent request recovery; prove Realtime invalidation plus authoritative read-back/cursor repair; and validate bounded opportunistic expiry cleanup against Supabase Free limits. These are source/architecture verification tasks, not requests to revisit the confirmed business rules.
+**Technical gates (not additional business choices):** verify the DEV AUTH source for Owner/employee identity and server-side permissions; verify the atomic Context write boundary and idempotent request recovery; prove Realtime invalidation plus authoritative read-back and snapshot catch-up; and validate bounded opportunistic expiry cleanup against Supabase Free limits. These are source/architecture verification tasks, not requests to revisit the confirmed business rules.
 
 This decision record authorizes the documentation merge and subsequent DEV Runtime sequence after green exact-head CI and merged-main re-audit. It does not authorize Production changes or bypass remote authorization/provider gates.
 
@@ -485,7 +485,7 @@ The uploaded workbook “mini go! - Mẫu bảng báo giá khách hàng.xlsx” 
 Cloudflare is the preferred primary application/backend platform, with Supabase retained only where an audited requirement justifies it. Target direction for architecture evaluation:
 
 - **Workers**: application API and trusted server-side business/authorization boundary.
-- **D1**: candidate authoritative relational store for Customer, Context, Hamper configurations, Product Lines and committed revisions, subject to transaction/concurrency proof.
+- **D1**: historical candidate only; superseded by R4. Supabase Postgres is the single committed Hamper aggregate owner; no D1 Hamper database will be created under the current allocation.
 - **Durable Objects**: optional coordination/realtime channel only where per-Context serialization or live invalidation is demonstrably needed; not a second source of truth.
 - **R2**: optional object storage for later server-retained exports/assets; local quote generation does not require R2.
 - **KV**: configuration or disposable/non-authoritative cache only; never the transactional Customer/Context source.
@@ -584,9 +584,9 @@ This section is the latest binding decision record and supersedes earlier open q
 - No continuous polling.
 - A connected active Picked List receives lightweight post-commit invalidation events.
 - Multiple missed events are coalesced into one reconciliation against the latest final state, not replayed action by action.
-- Update only the affected scope when its identity/revision/cursor is provably complete; otherwise refresh the smallest safe parent scope or the full Picked List when necessary.
+- Use the invalidation to identify the affected scope and reread it; if scope is unknown, refresh the authoritative Picked List snapshot.
 - On open, foreground return, network recovery or Realtime reconnect, catch up to the authoritative latest state before showing the online Picked List. Offline cache must be labelled unverified.
-- If the change cursor has expired or a gap cannot be proven complete, fetch an authoritative snapshot and reconcile atomically.
+- On open, foreground or reconnect, fetch the latest authoritative snapshot and reconcile atomically. No change cursor is used.
 
 ### Customer and budget
 - Customer is selected/entered at final Review, not before composition. Skipping Customer is valid.
@@ -597,7 +597,7 @@ This section is the latest binding decision record and supersedes earlier open q
 Archive/Restore is not the user-facing lifecycle for the current Picked Hamper workflow. A record present in Picked List remains an existing business record. Removal is performed through explicit Gỡ or Xóa semantics above. Any temporary non-PII deletion marker is synchronization metadata only, not a restorable archived business record.
 
 ### Remaining engineering gates (not business questions)
-The technical owner must source-audit and specify server-side authorization, actual DEV Customer persistence/matching behavior, provider allocation across RetailOS, atomic aggregate writes, revision/CAS, idempotency, event/change-feed retention, cursor expiry, deletion marker retention, IndexedDB compatibility, shared-device privacy and recovery. These are engineering deliverables to document and test, not assumptions to hide in implementation.
+The technical owner must source-audit and specify server-side authorization, Customer persistence/matching and PII policy, atomic aggregate writes, revision/CAS, idempotency, Broadcast authorization, snapshot catch-up, backup/restore, IndexedDB compatibility, shared-device privacy and quota recovery. R4 intentionally does not add a durable change-feed cursor or event outbox for the single-store workload.
 
 
 ## 2026-12-25 — Owner authorization to begin DEV Runtime implementation
@@ -615,3 +615,24 @@ Binding execution instructions:
 ## 2026-12-26 — DEV main re-audit and R1 execution status
 
 PR #428 merged into DEV `main` at `385c0abb7311d5b71f1c0f819bfee444796463bf`; post-merge CI #4960 passed on the exact merge commit. Main re-audit confirms that the active runtime is still one flat local Basket/Working Session even though the pure Context/Gift Set calculation model now exists. R1 on `feat/hamper-r1-review-stock-ack` connects the exact-snapshot stock assessment to local Review with ephemeral per-product acknowledgement. This is not persisted Context evidence and does not enable Commit. Subsequent slices remain Context/Gift Set Working State and migration, Review Customer/destination routing, provider/transaction proof, authoritative Save/Picked List, reconciliation and lifecycle operations. No Production action.
+
+
+## Owner direction — frontend-first and free-first R4 (2026-12-30)
+
+The Owner's latest direction is binding: **use the frontend for every responsibility that can be safely and correctly completed on the device; keep server responsibilities to shared data, authoritative commit, permission enforcement and multi-device synchronization.** Normal internal RetailOS operation must stay within the useful combined Free-tier capacity; no planned paid dependency or automatic upgrade.
+
+The recommended R4 provider allocation and technical contract are recorded in [HMP-R4-FREE-FIRST-ARCHITECTURE.md](./HMP-R4-FREE-FIRST-ARCHITECTURE.md): Supabase Postgres owns committed Hamper aggregates; Supabase Auth and private Broadcast provide identity and invalidation; existing Cloudflare Auth Worker and Data Worker/R2 keep their current roles. Do not add D1, a new Hamper Worker/BFF, Edge Functions, Durable Objects or queues without measured necessity.
+
+This direction does not waive Customer PII/field, transaction, backup/restore or security proof. R4 must close those gates before R5 applies schema/RPC changes. All active employees retain the owner-confirmed Hamper operation scope; server authorization derives from live active employee session, never client role fields.
+
+## R4B owner-confirmed policy — Customer retention and no-Customer Context (2026-12-30)
+
+The following decisions are binding and supersede older “anonymous/display-style Context” terminology:
+
+1. Customer PII is retained until an employee explicitly deletes the Customer through the authorized destructive operation. No automatic TTL, expiry or anonymization.
+2. A Hamper pick without Customer is a normal Context with a nullable Customer association. It is not an anonymous Customer, synthetic Customer or second workflow.
+3. Customer-associated and no-Customer Hampers share one aggregate/lifecycle and one authoritative Picked List source. The list presents no-Customer Hampers directly and Customer-associated Contexts as expandable Customer/pick groups.
+4. Customer deletion cascades to all dependent Hamper business data atomically after explicit scope confirmation and is server-authorized/audited. A restore must not resurrect a Customer deleted after the backup snapshot.
+5. Phone-primary matching remains the prior business direction, but phone is not assumed mandatory or unique. Normalization, shared numbers and duplicate resolution remain open until actual source/intake evidence is reviewed.
+
+R4B remains partially open: confirm exact Customer field requiredness/optional metadata, PII visibility, phone canonicalization/shared-number/duplicate rules, audit field contract, and numeric/monetary limits. Do not invent these values or implement schema from assumptions. R4E must approve finite backup retention and deletion propagation/recovery semantics.
