@@ -79,6 +79,10 @@ const checks = [
     args: ["scripts/test-hamper-context-working-model.mjs"],
   },
   {
+    name: "Hamper Review routing model",
+    args: ["scripts/test-hamper-context-review-routing-model.mjs"],
+  },
+  {
     name: "JRN-03B Stocktake Page ownership and exit guard contracts",
     command: process.execPath,
     args: ["scripts/test-jrn-03b-stocktake-page.mjs"],
