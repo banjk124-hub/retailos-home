@@ -10,7 +10,7 @@
 
 ## 1. Architectural objective
 
-Provide one custom Hamper workflow with one shared Hamper data model, using the existing Display workspace as its current runtime foundation. The workflow consumes the existing Seasonal normalized product projection for loose-product selection. Local transient Working State remains separate from the committed Picked Hamper List projection. Publish only explicitly confirmed Hamper records as authoritative shared records. Ready-made remains deferred and separate; Customer is outside the current release.
+Provide one custom Hamper workflow with one shared Hamper data model, using the existing Display workspace as its current runtime foundation. The workflow consumes the existing Seasonal normalized product projection for loose-product selection. Local transient Working State remains separate from the committed Picked Hamper List projection. Publish only explicitly confirmed Hamper records as authoritative shared records. Ready-made remains deferred and separate. Customer association belongs to the same Context lifecycle; the current runtime exposes only the safe anonymous route until an authoritative Customer/Context read and privacy contract is implemented.
 
 The architecture must preserve:
 - one authoritative Seasonal normalized product projection for custom Hamper product selection;
@@ -88,7 +88,7 @@ Authoritative committed Context aggregate
           | post-commit invalidation only
           v
 Picked Hamper List Cache
-(verified committed Contexts + revisions/cursor)
+(verified committed Contexts + revisions + last authoritative refresh time)
           |
           v
 Shared Picked Hamper List on all authorized employee devices
@@ -107,7 +107,7 @@ The current release has one custom Hamper feature cache boundary and one separat
 | Cache / logical boundary | Owner | Contains | Must not contain |
 |---|---|---|---|
 | Hamper feature cache | Hamper tự chọn | Seasonal-derived product projection, source identity, employee/device-scoped transient Working State and separate Edit Working State | Authoritative committed records; other employees' uncommitted work; Ready-made catalog |
-| Picked Hamper List Cache | Shared committed read model | Verified authoritative Context aggregates, all Hamper configurations/Product Lines, Context revision, sync cursor and lifecycle/tombstone state | Transient Working State, uncommitted intent, Ready-made catalog |
+| Picked Hamper List Cache | Shared committed read model | Verified authoritative Context aggregates, all Hamper configurations/Product Lines, Context revision and last authoritative refresh time; deletion is reconciled from the next authoritative snapshot | Transient Working State, uncommitted intent, Ready-made catalog |
 | Ready-made Kit Cache (deferred) | Future Ready-made capability | Supplied-kit feed and its version/provenance, only after upstream contract approval | Current Hamper Working State or committed Picked List authority |
 
 A logical cache boundary defines ownership, schema/version, processed-input identity, invalidation and failure isolation. It does not mandate one IndexedDB database per boundary. Physical database/store/key design must follow a current storage audit and owner-approved migration plan. Do not reuse retired Hamper IndexedDB names or migration paths without compatibility review.
@@ -156,7 +156,7 @@ Do not use only snapshot date or release label as identity. A same-date release 
 ### 5.2 Current feature identities
 
 - Custom Hamper: Seasonal product-cache identity **plus** Hamper projection/calculation schema version. The identity is retained with the source-derived projection and any Working State that depends on it.
-- Picked list: authoritative Context revision and the approved server-side sync position/cursor; it is not keyed to the Seasonal product snapshot identity.
+- Picked list: authoritative Context revision and last successful snapshot refresh time; it is not keyed to the Seasonal product snapshot identity.
 - Ready-made: future upstream kit-feed identity/version plus any explicitly mapped Seasonal product-cache identity used for enrichment. This is deferred and has no current-release dependency.
 
 No Customer-specific processor, cache identity or schema version is part of the current release.
@@ -271,13 +271,13 @@ Exact SQL schema, RPC shape, RLS policies, grants and Realtime mechanism are not
 - Realtime carries a small invalidation/identity/revision signal, not the full Hamper payload or customer PII.
 - Receiving devices fetch/read the authoritative record under their authenticated scope.
 - Reject stale/duplicate revisions; reconcile by stable record identity and revision.
-- Bootstrap a new device from an authoritative committed snapshot/cursor.
-- Detect cursor gaps/replay expiry and recover from an authoritative snapshot.
+- Bootstrap a new device from an authoritative committed snapshot.
+- On reconnect/foreground, fetch the latest authoritative snapshot; no durable event cursor or replay log is required.
 - Update the picked-list cache atomically and verify the committed result.
 - Keep offline LKG list content usable; do not claim remote commit while offline.
 - Do not use full-data polling or keep an unnecessary persistent connection alive.
 
-The exact Realtime channel type, replay window and cursor contract are implementation decisions gated by Supabase security/operational audit.
+Superseded by R4: use private Supabase Broadcast for live invalidation and authoritative snapshot catch-up on open/foreground/reconnect. Do not add a durable cursor, replay log or outbox for the current single-store workload.
 
 ## 9. Picked-list read model
 
@@ -288,7 +288,7 @@ It should support:
 - display title/summary and relevant committed metadata;
 - Context revision and updated/committed timestamps;
 - source provenance needed for traceability;
-- sync cursor/replay checkpoint;
+- last successful authoritative refresh timestamp;
 - delete/tombstone projection only under the owner-confirmed detach/delete and offline invalidation contract.
 
 It must not:
@@ -312,7 +312,7 @@ Current release authorization is single-store employee authentication plus serve
 | Account switches | Never expose one employee's transient Working State to another; lock prior-identity work on account change |
 | Commit response is ambiguous | Keep frozen intent/request ID; reconcile before retry or cleanup |
 | Server rejects validation | Preserve local Working State and show the actionable business reason |
-| Realtime signal is missed | Startup/foreground/cursor-gap reconciliation recovers authoritative state |
+| Realtime signal is missed | Open/foreground/reconnect snapshot catch-up recovers authoritative state |
 | Local committed cache write fails | Do not claim fully reconciled success; retain receipt/intent and retry read-back/cache |
 | Storage quota/corruption | Preserve recoverable records where possible; quarantine/diagnose; never silently erase committed state |
 
@@ -332,7 +332,7 @@ The current release has no Customer fields or PII. Realtime payloads must remain
 | Ambiguous product identity resolution | Open; safe default is commit-blocking | Blocks ambiguous Product Line commit |
 | Stock unknown/insufficient validation | Explicit acknowledgement required; confirmation allowed after acknowledgement | Persist evidence with committed revision and project across devices |
 | Committed Hamper edit/revision | Owner-confirmed Option B; logical reconciliation contract documented in §12 | Runtime/backend remains blocked pending HMP-SPEC-04 security/atomicity approval and HMP-SPEC-05 plan |
-| Customer detach / Customer cascade delete / Hamper delete | Owner-confirmed business operations, distinct from micro-edit Save | Requires atomic authorization, delete reconciliation and non-PII cursor/tombstone retention design |
+| Customer detach / Customer cascade delete / Hamper delete | Owner-confirmed business operations, distinct from micro-edit Save | Requires atomic authorization and snapshot reconciliation; no separate tombstone/cursor store in R4 |
 | Trusted employee/Owner authorization | Single-store boundary is confirmed; actual AUTH role source and server-side operation enforcement must be verified | Blocks authoritative writes until verified; no branch/site claim required |
 | Ready-made kit use inside customer/display flow | Not confirmed | No cross-flow action until confirmed |
 
@@ -354,7 +354,7 @@ Do not ask the owner to choose a library, cache engine, database object name or 
 - Picked List contains only fully committed and read-back-verified Context aggregates and recovers missed events.
 - No generic background sync/progress/loading UI is shown.
 - Customer name/phone may be entered at final Review when the employee needs a Customer association; do not persist Customer PII in Working State or Realtime payloads. Customer persistence/matching must be source-audited.
-- Offline, account-switch, multi-tab, interrupted commit, cursor-gap and two-device cases are tested.
+- Offline, account-switch, multi-tab, interrupted commit, snapshot catch-up and two-device cases are tested.
 - No schema, RPC, migration, Realtime channel or Production change is treated as approved by this architecture document alone.
 
 
@@ -478,14 +478,14 @@ After a successful merge, the new Remote snapshot becomes the new base and the m
 - Recalculate per-line totals, per-Hamper totals, extended totals and Context aggregates from the reconciled composition using the approved calculation/price contract. Persisted/displayed derived totals are not merge authorities.
 - Do not merge across different Context IDs, different employee/site scopes or incompatible schema/processor versions.
 
-### 12.4 Event, cursor and recovery contract
+### 12.4 Realtime invalidation and snapshot recovery contract
 
 Realtime is a prompt to check for change, not a durable queue and not authoritative content.
 
-- A committed mutation must have a durable authoritative revision/change position. Event publication must occur after transaction success and must be recoverable if publication is interrupted (e.g. transactional outbox or an equivalent durable change feed; exact mechanism is an implementation decision).
+- A committed mutation has an authoritative aggregate revision. A database-triggered private Broadcast is emitted after commit. R4 does not add a separate durable outbox/change-feed table; missed notifications are recovered by an authoritative snapshot read on open/foreground/reconnect.
 - Event payload is minimal: event identity, Context ID, capability kind, new revision, mutation kind and committed timestamp. No customer name/phone, product composition, prices or full business payload.
-- Receiving client deduplicates event identity and compares monotonic revision. Older/equal revisions are ignored; a gap triggers authoritative Context read, not blind event application.
-- On startup, foreground, reconnect and detected cursor gap, reconcile from the last durable cursor/revision. Realtime subscription alone cannot prove no event was missed.
+- Receiving client deduplicates/coalesces invalidations and compares the returned authoritative revision. It never applies event payload as business data.
+- On startup, foreground and reconnect, fetch the latest authoritative Picked List snapshot and reconcile atomically. Realtime subscription alone cannot prove no event was missed; no durable cursor is used.
 - If a Context read is unauthorized, deleted or unavailable, do not retain it as current/verified. Show the correct access/deleted/stale state without exposing data from another scope.
 - Update the committed Picked List replica atomically only after authoritative read-back validates identity, revision and content. Preserve the prior LKG replica if the read/cache transaction fails and mark it stale.
 - For an active Edit Working State, do not replace the screen or local data when an event arrives. Fetch R, run three-way reconciliation and notify the employee. The employee's local intent remains available through interruption/reload according to the approved local retention policy.
@@ -504,13 +504,13 @@ Realtime is a prompt to check for change, not a durable queue and not authoritat
 
 - A committed Context deletion is a distinct authorized mutation with its own expected revision, idempotency and audit contract.
 - Customer deletion is an owner-confirmed current business operation: it deletes the Customer and all Hamper data belonging to that Customer after explicit employee confirmation. The authoritative transaction must be atomic, revision-checked, idempotent and server-authorized; offline replicas must not resurrect the deleted aggregate.
-- Deletion advances a durable lifecycle revision/change position and leaves sufficient tombstone/retention metadata to prevent an offline replica or stale Edit Working State from resurrecting the record.
+- Deletion is committed atomically and audited. The next authoritative snapshot removes the deleted record from local replicas; stale Edit Working State cannot recreate it because Save requires the current target and expected revision.
 - Any editor of the deleted Context receives a clear deleted/access-changed outcome. It may not Save a stale revision or silently recreate the Context. A separate explicit copy/new-Context action is required if business later authorizes it.
 - Physical purge timing, legal retention, audit fields and recovery policy remain privacy/legal/security gates; a tombstone is not permission to retain PII indefinitely.
 
 ### 12.7 Explicitly unresolved implementation decisions
 
-This contract does not select physical IndexedDB stores, SQL table names, RPC names, event provider, cursor storage format or retention duration. HMP-SPEC-04 must close trusted employee/Owner authorization for the single-store boundary, atomic Context revision enforcement, idempotency, recoverable post-commit invalidation, non-PII tombstone/change-feed retention and uncertain-outcome recovery. Customer/Context/Hamper deletion semantics are owner-confirmed; server authorization, atomicity and recovery remain implementation gates. Customer identity is entered by employees at final Review when needed; no external Customer master/feed is assumed. HMP-SPEC-05 turns the accepted contract into implementation slices and tests. Runtime implementation starts only after documentation merge and merged-main source/migration/test re-audit; remote persistence remains gated by trusted authorization and provider/capacity decisions.
+The physical schema and RPC contract are defined by the R4 architecture record and finalized at R5. The server must enforce active employee authorization, atomic Context revision, idempotency, post-commit private Broadcast and uncertain-outcome read-back. No durable cursor, outbox or tombstone store is required for the current single-store workload; authoritative snapshot catch-up is the recovery mechanism. Customer field/PII policy remains a pre-schema gate. HMP-SPEC-05 and HMP-RUNTIME-IMPLEMENTATION-PLAN define implementation slices.
 
 ### 12.8 Employee-visible states and acceptance scenarios
 
@@ -538,7 +538,7 @@ Minimum acceptance scenarios:
 4. A edits a line while B deletes that same line; conflict is explicit and neither silent resurrection nor silent data loss occurs.
 5. B deletes the Context or Customer aggregate while A edits; A is notified, Save is blocked and stale state cannot recreate the record.
 6. Event arrives twice or out of order; the committed projection never regresses.
-7. Event is missed while A is offline; reconnect/startup cursor repair fetches the latest aggregate before Save.
+7. Event is missed while A is offline; reconnect/startup authoritative snapshot catch-up fetches the latest aggregate before Save.
 8. A loses network after pressing Save; the same request identity is verified before any retry and no duplicate revision is created.
 9. Local cache write fails after server commit; the receipt is retained and read-back/cache repair is retried without re-submitting the mutation.
 10. Two tabs for the same employee edit from the same base; the second stale Save follows the same conflict path as another employee.
@@ -602,7 +602,7 @@ Each affected product row must expose required quantity, available snapshot quan
 - Confirmation must persist an immutable stock-evaluation record or equivalent revision-bound evidence: stable product identity, per-Hamper quantity, configured Hamper count, aggregate required quantity, evaluated snapshot identity/time, available quantity or unknown reason, shortage quantity when calculable, acknowledgement actor/time and the committed Hamper revision. Do not store only a transient UI boolean.
 - The confirmation record is a statement of selected demand and acknowledged stock exception. It is **not** a stock reservation, inventory decrement, purchase order, supplier request or guarantee of physical availability.
 - If employees intend to order missing goods later, the confirmed shortage must remain visible from the committed Picked Hamper List on every device. A later replenishment workflow may resolve/annotate the shortage; do not imply that a purchase-order workflow already exists.
-- On other devices, the authoritative commit/event invalidates the prior projection; clients fetch the committed revision and render the same confirmed composition, Hamper count and stock-exception record. Realtime event is only an invalidation signal, not the full payload. Missed events are recovered through revision/cursor reconciliation.
+- On other devices, the authoritative commit/event invalidates the prior projection; clients fetch the latest authoritative snapshot and render the same confirmed composition, Hamper count and stock-exception record. Realtime event is only an invalidation signal, not the full payload.
 - Two employees confirming/editing concurrently still use expected-revision compare-and-swap and idempotency. Stock acknowledgement does not bypass revision conflict handling or authorize stale overwrite.
 - A newer stock snapshot after confirmation may update the **current availability view**, but must not rewrite the historical snapshot/acknowledgement evidence attached to the committed revision. Show both the confirmed evaluation and latest known availability where useful.
 
@@ -635,7 +635,7 @@ This decision supersedes every conflicting 2026-12-25 statement that Customer is
 
 This is a binding correction to the business model, not implementation authorization.
 
-## Customer intake ownership and Cloudflare-first data plane (2026-12-25)
+## Customer intake ownership and initial provider hypothesis (2026-12-25; superseded by Hybrid owner correction below)
 
 This section records the current owner input as a logical data contract only. It does not define or authorize physical SQL/IndexedDB schema changes.
 
@@ -657,18 +657,18 @@ Do not collapse requested quantity into the sum of configured physical quantitie
 ### Review resolution
 
 - Empty Customer identity inputs and no selected existing Customer resolve to an anonymous Context.
-- Customer identification requires a resolved identity with name and phone. A partial or ambiguous attempt must remain unresolved; it cannot silently become anonymous or create/match a Customer.
+- Customer identification requires enough information to resolve identity under the approved matching contract. Name and phone are candidate core fields, but do not infer that both are mandatory; phone-primary matching does not by itself make phone mandatory. Partial or ambiguous attempts remain unresolved and cannot silently become anonymous.
 - Existing Customer lookup by phone must be audited for canonicalization, country code, formatting, duplicate records, shared business phone numbers, and collision handling before the matching contract is finalized.
 - Optional company name and MST enrich the Customer profile but do not determine whether the Context is Customer-associated.
 - Customer fields are included in the same atomic Context commit only when the association is resolved and the employee is authorized to persist them.
 
-### Cloudflare-first target (subject to technical proof)
+### Initial Cloudflare-first hypothesis (superseded)
 
-Workers is the trusted API boundary; D1 is the preferred candidate for authoritative relational records and committed revisions. D1 should own the single write path for Customer and Context aggregates if transaction, idempotency and expected-revision checks are proven. Client IndexedDB remains a local Working State/committed projection, never the authority. Realtime transports invalidation/version signals only; receivers read authoritative D1 state and reconcile.
+Historical initial hypothesis (superseded by R4 on 2026-12-30): Workers/D1 as a candidate aggregate store and provider not preselected. Current binding allocation is Supabase Postgres as the sole committed Hamper aggregate owner, with existing Cloudflare Auth and snapshot Workers retained. See HMP-R4-FREE-FIRST-ARCHITECTURE.md.
 
 Durable Objects are an optional coordination/event-delivery component, not a parallel database. Use them only if the required live cross-device behavior cannot be met acceptably with a simpler event/cursor mechanism. KV is non-authoritative configuration/cache only. R2 is for object files or retained artifacts when required; it is not needed merely to generate a quote locally. Queues, Workflows and Cron are workload-driven additions, not default dependencies.
 
-Supabase is not selected as a second business database. Audit the existing AUTH and realtime dependencies first; retain a Supabase capability only when it is demonstrably needed and define a single source of truth for each data domain. Avoid cross-provider dual writes.
+Supabase is part of the shared platform portfolio alongside Cloudflare. Evaluate Supabase Postgres/Auth/Realtime/Storage and Cloudflare Workers/D1/DO/R2/KV by function. Define one source of truth for each authoritative business data domain; avoid dual-authoritative writes.
 
 ### Quota and resilience implications
 
@@ -743,23 +743,23 @@ This section defines the target data/cache behavior for the unified Hamper workf
 - A successful operation emits one final-state invalidation after commit. Failed/rolled-back writes emit no success event.
 
 ### Event envelope and receiver behavior
-The event is a small invalidation envelope, not a business payload. It should carry only the identifiers, affected scope, authoritative revision/change cursor and event identity required to reconcile; never Customer phone, MST or Product Line business payload.
+The event is a small invalidation envelope, not a business payload. It carries only event kind, opaque Context ID and committed revision; never Customer phone, MST or Product Line business payload.
 
 Receivers:
 1. deduplicate event identity and ignore revisions already applied;
-2. compare event revision/cursor to the local committed projection;
+2. compare the event's Context ID/revision to the local committed projection;
 3. obtain the latest authoritative state for the affected scope;
 4. coalesce multiple notifications and reconcile to the newest state rather than replaying intermediate event history;
-5. apply an incremental subtree update only when identity, revision, parent-child scope and cursor continuity are proven;
+5. reread the affected authoritative Context; refresh the Picked List snapshot when event scope is unknown;
 6. otherwise refresh the smallest parent aggregate needed for correctness, falling back to a full Picked List snapshot only when necessary;
-7. commit the new projection and cursor atomically in local storage before presenting it as synchronized.
+7. commit the authoritative projection and its refresh timestamp atomically in local storage before presenting it as synchronized.
 
 ### No-polling and catch-up triggers
 Do not poll continuously. Use Realtime invalidation while the app is active and connected. Perform one authoritative catch-up when the Picked List is opened, the app returns to foreground, connectivity returns or the Realtime connection is re-established after a gap.
 
 When online, finish the required catch-up before presenting Picked List. Never paint a stale cached list and then visibly replace it with a different current list. When offline, cache may be shown only with an explicit unverified/offline state.
 
-Persist a durable cursor/revision watermark. If change history no longer covers that cursor, or event order/scope cannot be proven, fetch a fresh authoritative snapshot for the affected Picked List scope and atomically reconcile it. Multiple missed events collapse into the latest authoritative state; event history is not replayed action-by-action.
+Do not persist a durable event cursor or change-feed watermark. Realtime is best-effort invalidation; on app open, foreground return or reconnect, fetch the latest authoritative snapshot and atomically reconcile. Multiple missed events collapse into the latest authoritative state; no event history is replayed.
 
 ### Concurrent edit reconciliation
 If the affected Context is also open in a local Edit Working State, do not mutate that buffer directly. Compare base state, local intent and authoritative latest state:
@@ -779,9 +779,9 @@ Tests must prove:
 - multiple missed events coalesce to the latest state;
 - no continuous polling;
 - open/foreground/reconnect catch-up completes before online Picked List display;
-- multi-day offline cursor recovery and full-snapshot fallback after cursor expiry;
+- multi-day offline recovery by fetching the latest authoritative snapshot after reconnect;
 - incremental update changes only the correct subtree;
-- uncertain scope or cursor gap triggers a safe parent/full refresh;
+- uncertain event scope triggers a safe parent/full snapshot refresh;
 - active Edit Working State is preserved and reconciled rather than overwritten;
 - deleted targets cannot be recreated by stale local data.
 
@@ -863,3 +863,123 @@ Selection-time `stockAtSelection` remains provenance only and is never used for 
 - Assessment keys bind stable row identity and current fingerprint, the complete Display snapshot provenance, aggregate required quantity, observed stock and state. A provenance-only refresh under the same visible release/date therefore invalidates the prior acknowledgement.
 - The checkbox is transient Review state only. It is not saved as Context evidence and cannot enable Commit. The future authoritative Save must store immutable evaluation evidence, acknowledgement actor/time and committed revision under §12.9.
 - R1 retires the active zero-stock physical-collection prompt and no longer writes or consults `collectionState` as a business fact. The optional legacy field remains readable for older IndexedDB sessions and is stripped during Working Line reconciliation; no IndexedDB version change or destructive migration is performed. R1 does not add a business provider/API/schema, reserve/decrement stock or implement multi-Gift-Set persistence.
+
+
+## R2 runtime binding — Context-owned Working State and IndexedDB v3
+
+This section supersedes earlier runtime notes that describe a flat-only Basket adapter or multi-Gift-Set persistence as still absent.
+
+- The local aggregate is `DisplayContextWorkingState`, containing stable Context identity, active Gift Set identity, request-level quantity/budget and one-or-more independently identified Gift Sets. Each Gift Set owns its physical Hamper quantity, optional per-Hamper budget override and Product Lines.
+- `DisplayHamperWorkspace` remains the single state owner. Product Discovery, scanner, Detail Add and Basket mutations target the selected Gift Set; Basket remains a projection of that Gift Set, while Context Review and stock demand aggregate all Gift Sets.
+- IndexedDB v3 stores the Context envelope in both active Working State and retained Working Session records. The v2 migration promotes legacy flat records to one Context/one Gift Set, preserves the original flat `lines` compatibility projection, and verifies migrated records by read-back inside the atomic version-change transaction. Empty records are not promoted into retained sessions.
+- Session Switcher remains the only resume surface. New entry does not auto-resume; retained sessions are resumed only by explicit employee selection. Resume restores Context/Gift Set identities, Product Lines, quantities, active Gift Set and per-Gift-Set planning values, then reconciles source facts without discarding employee intent.
+- Active Working State uses a single-writer lease in the existing user-scoped active record. Resume acquires that lease before exposing restored work as editable. A foreign writer is denied while the lease is live or malformed; takeover is allowed only after a valid expiry. The write and read-back occur in one IndexedDB read-write transaction, so simultaneous takeover attempts serialize and only one writer can acquire the expired record. If an active tab loses ownership, it stops automatic retries and must not silently acquire a later expiry. Discard may clear only a checkpoint that still belongs to the current session and writer.
+- The active checkpoint and retained-session store remain device-local. This is not a committed Context, Customer record, shared Picked List entry or Realtime payload. No remote business write is implied.
+- Automated R2 coverage now includes v2 active/retained migration, Context/Gift Set round-trip, explicit multi-Gift-Set resume, live/malformed/expired lease behavior and concurrent takeover. Exact-head CI remains the acceptance authority for this branch head.
+
+
+## R2 acceptance and R3A Review routing binding — 2026-12-30
+
+### R2 — accepted on exact-head CI
+
+- Context/Gift Set is the single local Working State aggregate. The existing IndexedDB v3 active and retained-session stores remain the only persistence owner.
+- v2 active/retained records migrate to Context envelopes with read-back verification in the version-change transaction.
+- Active writer lease rules: only a valid expired lease can be taken over; resume acquires the lease before restoring editable state; a losing tab stops automatic retries; discard cannot clear a foreign checkpoint.
+- Exact-head RetailOS CI #5076 passed on `cf454b28463ff00e8bfc302c51416d35aecfb354`, including preflight, TypeScript/production build, Hamper browser and Data Platform IndexedDB/recovery suites. Physical iOS/Android acceptance remains separate.
+
+### R3A — Review routing model and anonymous Context runtime
+
+The Review routing decision is a transient state machine separate from `DisplayContextWorkingState`:
+
+| State | Meaning | Destination behavior |
+|---|---|---|
+| `anonymous` | No Customer identity was entered or selected | Explicit new anonymous Context |
+| `unresolved: partial` | Customer identity fields are incomplete | Block route resolution; preserve composition |
+| `unresolved: ambiguous` | Identity cannot be safely resolved | Block route resolution; preserve composition |
+| `unresolved: lookup-unavailable` | Trusted Customer lookup is unavailable | Block Customer route; never silently fall back to anonymous |
+| `resolved(customerId)` | Opaque identity was resolved by a trusted source | Employee must explicitly choose new Context or eligible supplement |
+
+- Customer identity and destination are separate dimensions. Selecting/changing/clearing Customer clears the previous destination; it never auto-selects an existing Context.
+- Supplement requires an eligible target Context, matching Customer ID and a valid expected revision. The complete incoming composition is appended as new Gift Set configuration(s); no existing Gift Set/Product Line is overwritten.
+- Routing state contains opaque IDs and revision metadata only. Customer name, phone, company name and MST are not part of the Working State model, IndexedDB checkpoint, or Realtime payload.
+- The Review UI now explicitly renders the valid anonymous/new-Context route when Customer identity is absent. This does not create a placeholder Customer and does not enable Commit.
+- Existing Customer lookup and new Customer matching are not wired: the current DEV Hamper source has no authoritative Customer store/read contract, and phone normalization/shared-number/duplicate behavior cannot be proven against current records. Do not add an IndexedDB Customer cache, fabricate a lookup result, or treat unavailable lookup as anonymous.
+- No provider schema, Worker, D1, Supabase, remote Save, Picked List or Production mutation is part of R3A.
+
+
+## R4 provider portfolio and authoritative write boundary — live DEV audit 2026-12-30
+
+### Current ownership observed
+
+- Supabase DEV is the current employee identity/profile source. The live public schema contains employee account, account-directory revision and account audit tables only; there is no current Customer/Context/Hamper table or authoritative Hamper RPC. The applied clean-slate migration removed the previous experimental Hamper schema. Historical migrations must not be replayed as a shortcut.
+- Cloudflare DEV has `retailos-auth-dev` and `retailos-data-dev`, but zero D1 databases. The Data Worker is already the R2 + SnapshotHub snapshot plane and must remain separate from Hamper business operations.
+- The Auth Worker exposes internal `GET /auth/me` via service binding. It verifies a live employee session and returns the employee profile. A future Hamper API must use that trusted profile and enforce a server-side operation permission matrix; client-provided role/department/position is not authorization.
+
+### Candidate Hybrid topologies — no provider preselection
+
+1. `PWA → Cloudflare Worker/API → Supabase Postgres` for trusted edge routing/authorization integration with one Postgres transaction owner; Supabase Realtime publishes post-commit invalidation. This uses both providers without splitting aggregate authority.
+2. `PWA → Cloudflare Worker/API → D1` for the aggregate store, while Supabase remains employee Auth/profile and a separate, explicitly designed event/reconciliation path connects committed changes to other devices.
+3. Separate data domains may use different providers (for example, business aggregate in Postgres and object assets in R2) where each domain has one clear owner.
+
+The existing Auth Worker validates employee identity/profile, and the Data Worker remains the snapshot delivery plane. Any new API must enforce server-side operation permissions using trusted profile data. No Customer PII in Realtime payloads, no direct public D1 access, and no dual-authoritative writes.
+
+### Transaction and synchronization contract to prove
+
+- For Supabase Postgres: one atomic transaction/RPC boundary; RLS/grants and server-side role checks; expected-revision CAS; idempotency ledger; conflict/no-child-write behavior; and idempotency-key read-back after uncertain outcomes.
+- For D1: `batch([...])` atomicity, guarded revision CAS, conditional child writes, idempotency ledger and read-back. D1 is single-threaded per database; index Customer/Context paths, bound result sizes and measure peak employee contention.
+- For either store: one aggregate revision and one authoritative commit; a duplicate idempotency key cannot append twice; stale revision cannot mutate children; unknown outcomes are resolved by read-back, not a new logical operation.
+- Realtime is post-commit invalidation only. Event payload contains opaque aggregate ID/revision and approved metadata, not Customer PII or full composition. Clients reread authoritative state; reconnect/foreground snapshot catch-up recovers missed events.
+- If Cloudflare and Supabase both participate in a feature, specify which one stores the aggregate, which one executes the API, which one emits/consumes invalidations and how failure/retry is recovered. No synchronous dual-write of the same aggregate.
+
+### Approval gates
+
+Provider allocation is intentionally open pending comparative proof. Supabase DEV organization/project are confirmed Free and healthy; the current public schema contains only employee/account-directory/audit tables, with no Customer/Context/Hamper tables or RPCs, and no Edge Functions. Cloudflare DEV has Auth and Data Workers but zero D1 databases; the Data Worker remains R2 + SnapshotHub snapshot delivery. Cloudflare billing tier and usage headroom remain unverified. Customer phone normalization/shared-number/duplicate policy, PII visibility/retention/deletion, employee permission matrix, both provider transaction proofs, cross-provider invalidation/recovery, backup/restore and owner approval remain open. Do not create D1, Worker bindings, schema, migration, API routes or remote records until these gates close.
+
+## R2 writer identity hardening — duplicated browser tabs (2026-12-30)
+
+- `sessionStorage` is retained for same-tab reload continuity, but it is not a unique tab identity: browser Duplicate Tab may clone its contents.
+- Runtime now claims an origin-wide exclusive Web Lock named by the stored writer ID before it may persist or resume a Working Session. A duplicated tab that inherits an already-owned ID must claim a fresh writer ID; it cannot share the active writer lease.
+- Same-tab reload releases the document lock on unload and reacquires the same stored ID in the new document. The existing IndexedDB active-checkpoint lease remains the final persistence guard; Web Locks prevent cloned identity, IndexedDB lease prevents concurrent checkpoint takeover.
+- Browsers without Web Locks use a fresh writer ID per document. This is fail-closed for ownership but does not promise instant same-tab reload continuity; a prior checkpoint may need to expire or be recovered through the existing explicit recovery flow.
+- Browser acceptance must exercise two pages in the same browser context, copy the first page's sessionStorage writer ID into the second page, and prove the second page receives a different ID while the first keeps ownership. Also retain same-tab reload and two-tab IndexedDB lease race tests.
+
+
+## 2026-12-30 — R2/R3A exact-head acceptance and R4 next slice
+
+- Exact head `99e5fe19cb199423cf43a9841dbe09331363f913`, RetailOS CI #5106 / run `52688338802`: SUCCESS. Hamper browser suite: 42 passed; Data Platform IndexedDB/recovery and responsive/runtime suites passed. R2 automated acceptance is closed; physical-device acceptance remains separate.
+- R3A anonymous Review routing and PII-free routing state are implemented. Customer lookup, matching and eligible Context retrieval remain intentionally unavailable until an authoritative read contract exists.
+- R4 must compare hybrid capability allocation by function: employee identity/profile, trusted API/authorization, Customer+Context aggregate transaction, post-commit invalidation, snapshot distribution, object assets, audit and operational recovery. Each aggregate has one authoritative writer; cross-provider API execution and invalidation are allowed, synchronous dual-write is not.
+- Before any remote Customer/Context code, define phone normalization/shared-number/duplicate resolution, PII field visibility and retention/deletion, employee operation permissions, expected-revision CAS, idempotency and unknown-outcome read-back, event replay/catch-up, backup/export/restore and quota/latency headroom. No provider schema, Worker, D1 database, binding, secret or Production resource is created by this specification step.
+
+
+### R3A routing invariant hardening — 2026-12-30
+
+- A `resolved` Customer state must carry a non-empty opaque Customer ID. An empty/whitespace ID cannot arm either a new-Customer Context route or a supplement route.
+- Added a regression test for an empty resolved Customer ID. This closes a model-level gap without adding PII, lookup behavior or persistence.
+
+
+## R4 binding data boundary — frontend-first / free-first (2026-12-30)
+
+The detailed provider and transaction contract is [HMP-R4-FREE-FIRST-ARCHITECTURE.md](./HMP-R4-FREE-FIRST-ARCHITECTURE.md). This section supersedes earlier candidate wording that left D1 and Supabase Postgres as equal Hamper aggregate owners.
+
+- **Authoritative committed owner:** Supabase Postgres, one Context aggregate and one monotonic revision. No D1/Supabase dual write.
+- **Frontend owns:** product discovery over cached snapshots, price projection, stock/demand calculations, composition, Review, local validation, Working State, retained sessions and local three-way conflict resolution.
+- **Server owns only shared truth:** employee/session authorization, Customer identity/matching, committed Context/Gift Set/Product Line records, revision/CAS, idempotency, audit and post-commit invalidation.
+- PWA calls narrowly scoped Supabase RPCs using the employee's authenticated JWT. No service-role key in the client, no extra Hamper Worker/BFF, no Edge Function, D1, Durable Object, Queue or KV by default.
+- Supabase Realtime private Broadcast is a minimal post-commit invalidation hint. The receiver rereads the authoritative projection; app open/foreground/reconnect performs snapshot catch-up. No continuous polling and no PII in events.
+- Unsaved drafts remain device-local. Offline composition/calculation remains available; an offline Save is not accepted as a remote commit and must preserve the exact draft.
+- R4 does not yet authorize schema deployment. Customer phone normalization/shared-number/duplicate resolution, PII visibility/retention/backup policy and numeric limits must be closed before R5 schema/RPC implementation.
+- Capacity is budgeted across all RetailOS modules. No paid upgrade or hidden paid fallback is permitted.
+
+## R4B binding correction — Customer retention and Picked List read projection (2026-12-30)
+
+This correction supersedes earlier “anonymous Context/anonymous Hamper” terminology where it implies anonymization or a Customer subtype.
+
+- The committed Context aggregate has an optional Customer association. Null association means the employee picked Hamper without a Customer; no Customer row is created and no separate cache, workflow or commit path exists.
+- Customer PII remains in the authoritative Customer domain until explicit employee deletion. No automatic TTL or anonymization. Customer delete is an authorized atomic cascade with audit; replicas reconcile the authoritative deletion and stale clients cannot resurrect it.
+- Picked List is one authoritative projection: no-Customer Contexts appear as direct Hamper entries; Customer-associated Contexts appear as expandable Customer/pick groups with approved fields, Pick date and Hamper count. This is presentation-only differentiation.
+- Do not persist Customer PII in Working State, IndexedDB, URLs, analytics, Realtime or routine logs. Lookup results are minimal and memory-only, cleared on logout, account switch and session expiry.
+- Phone-primary matching is not a unique-phone constraint or proof that phone is mandatory. Normalization, shared numbers, duplicate collisions and match resolution remain gated on actual data/intake evidence.
+- Backup copies require encryption and restricted access. R4E must define finite retention and replay/verify post-backup deletions before restore publication; a tombstone must not retain deleted PII.
+
+R4B is not fully closed until Customer field requiredness/optional metadata, employee PII visibility, destructive audit fields and exact numeric/monetary constraints are evidenced and accepted. No schema/RPC/RLS changes are authorized by this amendment.
