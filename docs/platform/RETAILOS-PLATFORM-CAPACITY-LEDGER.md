@@ -1,7 +1,7 @@
 # RetailOS Platform Capacity Ledger
 
 **Snapshot:** 2026-12-30 15:08 UTC (22:08 ICT)  
-**Measurement window:** 2026-12-29 15:08 UTC through 2026-12-30 15:08 UTC  
+**Measurement windows:** 24-hour snapshot: 2026-12-29 15:08 UTC through 2026-12-30 15:08 UTC; longer-range query window: 2026-11-30 15:08 UTC through 2026-12-30 15:08 UTC (available Worker events begin 2026-12-12, and R2 events begin 2026-12-08)  
 **Status:** Shared platform baseline captured; R4E is not accepted.  
 **Scope:** The whole RetailOS application, all existing modules, shared services and future modules. This is not a Hamper quota or feature allocation.
 
@@ -38,15 +38,16 @@ The figures below are published Free-tier ceilings checked on 2026-12-30. They a
 |---|---:|---:|---|
 | Supabase database size | 500 MB | 350 MB | Per project |
 | Supabase physical database disk | 2 GB | 1.4 GB | Per project; separate from DB-size quota |
-| Supabase egress | 5 GB | 3.5 GB | Monthly, shared project/organization accounting |
-| Supabase Realtime messages | 2,000,000 | 1,400,000 | Monthly; one send plus each receiving subscriber |
-| Supabase peak Realtime connections | 200 | 140 | Concurrent clients for the project |
-| Supabase Storage | 1 GB | 700 MB | Shared project storage |
-| Supabase MAU | 50,000 | 35,000 | Monthly active users, published organization/project scope |
-| Supabase Edge Function invocations | 500,000 | 350,000 | Monthly; only relevant if a module deploys Edge Functions |
+| Supabase egress | 5 GB | 3.5 GB | Monthly, per organization shared by its projects |
+| Supabase Realtime messages | 2,000,000 | 1,400,000 | Monthly, per organization; one send plus each receiving subscriber |
+| Supabase peak Realtime connections | 200 | 140 | Concurrent clients per project |
+| Supabase Storage | 1 GB | 700 MB | Shared monthly organization allowance |
+| Supabase MAU | 50,000 | 35,000 | Monthly active users per organization |
+| Supabase Edge Function invocations | 500,000 | 350,000 | Monthly per organization; only relevant if a module deploys Edge Functions |
 | Cloudflare Workers requests | 100,000 | 70,000 | Per account per day, across all Workers |
 | Cloudflare Workers CPU | 10 ms | 7 ms | Per invocation; not a monthly pool |
 | Cloudflare Workers subrequests | 50 | 35 | Per invocation |
+| Cloudflare Workers memory | 128 MB | 89.6 MB | Per invocation; keep actual peak well below this ceiling |
 | Cloudflare R2 Standard storage | 10 GB-month | 7 GB-month | Account-wide Standard storage |
 | Cloudflare R2 Class A operations | 1,000,000 | 700,000 | Monthly, account-wide |
 | Cloudflare R2 Class B operations | 10,000,000 | 7,000,000 | Monthly, account-wide |
@@ -77,13 +78,30 @@ Cloudflare Analytics SQL `events.workersInvocations` was queried for the window 
 - Average subrequests are low, but per-invocation maximum subrequests were not established.
 - Worker counts are account-wide service baseline. They are not attributable to a specific RetailOS feature because the Data Worker and SnapshotHub serve shared snapshot duties.
 
-### 4.2 Cloudflare R2
+### 4.2 Cloudflare Workers — longer-range query (partial observed coverage)
+
+The query used a 30-day time range, but available Worker events begin at **2026-12-12 04:45:43 UTC** and end at **2026-12-30 13:51:35 UTC** (about 18.4 days of event coverage). This is not a complete 30-day baseline.
+
+| Existing Worker | Estimated invocations over available coverage | Weighted average CPU | Approx. max sampled CPU | Estimated subrequests | Response bytes | Approx. max memory | Approx. max subrequests/invocation |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| retailos-data-dev | 34,406 | 0.478 ms | 9.100 ms | 3,579 total | 37,259,955 | 2.53 MB | 2 |
+| retailos-auth-dev | 2,500 | 5.126 ms | 17.308 ms | 6,055 total | 728,036 | 2.15 MB | 8 |
+| **Combined** | **36,906** | — | — | **9,634 total** | **37,987,991** | — | — |
+
+- Highest observed daily bin in the available period was approximately **5,165 invocations** on 2026-12-23 (Auth 381 + Data 4,784), about 5.17% of the shared 100,000/day ceiling. This is observed traffic, not a seasonal peak or forecast for 60 employees.
+- Auth Worker CPU is the material risk: the weighted sample estimates **102 successful invocations above 10 ms** and **239 above 8.5 ms**; the approximate maximum sampled value is **17.308 ms**. The usage dataset reports usageModel = standard and status = success; no Billing/plan inspection was performed, so do not infer why those invocations completed. For a Free-first design, they exceed the published 10 ms baseline and require profiling/optimization.
+- The Auth CPU query includes about 2,452 successful weighted invocations; counts are estimates from adaptive-sampled telemetry, not a p99 or complete request trace.
+- Worker memory and subrequest counts are comfortably below published per-invocation ceilings in this sample. Auth approximate max memory was 2.15 MB and max subrequests 8; Data values were 2.53 MB and 2. The approximate max CPU, not memory or subrequest count, is the current capacity risk.
+- A route-level HTTP analytics query saw 367 external /auth/me requests to the Auth Worker in the longer-range window, while Worker invocation telemetry counted more internal invocations. Data Worker service-binding calls also use the Auth Worker, so public HTTP route counts do not represent all Auth Worker work.
+- To reduce avoidable shared Auth CPU/DB work without weakening session checks, the current PR adds an internal /auth/verify endpoint for Data Worker service-binding calls. It verifies the JWT and calls the existing retailos_is_session_live RPC, which checks an active employee, must_change_password = false, and session creation after credential_updated_at; it does not fetch or return the employee profile. Data Worker only needs this live-session decision. This change is source/test-only in PR #438 and is not deployed or performance-measured yet. Do not cache live-session decisions or bypass the RPC.
+
+### 4.3 Cloudflare R2
 
 Account-level R2 metrics at the snapshot time reported Standard storage with **12 published objects**, **1,848,403 payload bytes** and **2,785 metadata bytes** (approximately 1.85 MB payload). This is a current object-footprint snapshot, not a monthly GB-month measurement.
 
-The 24-hour R2 operations analytics query returned three weighted operation events (two with no bucket name and one for `retailos-home`). The available dataset does not provide a reliable Class A/Class B monthly split for this ledger. Do not infer that the account has spare monthly operation capacity from this small event sample.
+The 24-hour R2 operations query returned three weighted operation events. A longer-range query window had available R2 event coverage from 2026-12-08 11:55:10 UTC to 2026-12-30 11:28:15 UTC (about 22 days), with 1,366 estimated operations: 1,268 attributed to `retailos-home` and 98 with no bucket name. The event-size sum was 126,942,740 bytes; this is not stored GB-month or billable egress. The available dataset does not provide a reliable Class A/Class B monthly split. Do not infer spare monthly operation capacity from these samples.
 
-### 4.3 Supabase
+### 4.4 Supabase
 
 Read-only DEV telemetry at the snapshot time:
 
@@ -97,16 +115,16 @@ Read-only DEV telemetry at the snapshot time:
 
 The unified logs stream contained 346 log records during the 24-hour window: Edge 137, PgBouncer 116, Auth 36, Postgres 19, workflow 18, Realtime 8, Auth audit 8 and Storage 4. **Log records are not request, message, MAU, egress or quota-unit counts.** The eight Realtime log records are not a count of Broadcast messages.
 
-The Postgres cumulative statistics reported no usable reset timestamp (`stats_reset = NULL`); cumulative counters therefore cannot be converted into a 24-hour transaction rate. Do not use them as a daily baseline.
+The Postgres cumulative statistics reported no usable reset timestamp (`stats_reset = NULL`); cumulative counters therefore cannot be converted into a 24-hour transaction rate. Do not use them as a daily baseline. A read-only aggregate query found **zero persisted rows in `realtime.messages` during the last 24 hours**. This means no database-persisted Realtime message rows were present in that window; it does not count ephemeral client Broadcasts, WebSocket joins or all Realtime messages and must not be treated as zero Realtime usage.
 
-### 4.4 Measurements still missing
+### 4.5 Measurements still missing
 
 These remain **UNMEASURED** and cannot be assigned zero or claimed as spare capacity:
 
 - Supabase monthly egress, Realtime message count, peak Realtime clients, MAU and Storage bytes.
 - Supabase physical disk consumption (distinct from `pg_database_size`).
 - Cloudflare R2 monthly GB-month and reliable monthly Class A/Class B operation counts.
-- Representative 30-day and seasonal-peak service usage.
+- A complete 30-day and seasonal-peak service baseline. The Worker query range covered only about 18.4 days of available events; R2 covered about 22 days.
 - Per-module request attribution and the future Hamper R5 remote Save/Broadcast workload.
 - Device-side IndexedDB growth, storage pressure, memory and CPU budgets across the PWA.
 
@@ -157,8 +175,8 @@ R4E remains open until all items are evidenced:
 - [x] 70%/85% platform thresholds and 15% reserve policy defined.
 - [x] Initial 24-hour Supabase/Cloudflare telemetry snapshot captured without Billing API or account-plan inspection.
 - [x] Isolated PostgreSQL encrypted backup/decrypt/restore and post-backup deletion-tombstone replay fixture passes.
-- [ ] Collect representative 30-day and seasonal-peak baseline; establish reliable monthly R2 operation/storage and Supabase egress/Realtime/MAU/Storage measurements.
-- [ ] Profile Auth Worker CPU: current approximate maximum sampled value is above the 85% per-invocation warning threshold.
+- [ ] Complete the 30-day and seasonal-peak baseline; current Worker event coverage is only about 18.4 days and R2 about 22 days. Establish reliable monthly R2 operation/storage and Supabase egress/Realtime/MAU/Storage measurements.
+- [ ] Re-measure Auth Worker CPU after the internal session-only verification endpoint is deployed in a separately approved DEV release; current sampled estimate includes 102 successful invocations above the published 10 ms baseline and must not be treated as Free-tier compliant.
 - [ ] Complete workload forecast for each existing module and the future-module reserve, with one mitigation owner per resource.
 - [ ] Owner accepts RPO ≤24h, RTO ≤4h, 30-day rolling backup retention and tombstone retention policy.
 - [ ] After R5 schema creation, repeat encrypted backup/restore against the actual Hamper schema and measure RPO/RTO.
