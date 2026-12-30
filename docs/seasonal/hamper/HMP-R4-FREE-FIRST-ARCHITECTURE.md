@@ -205,6 +205,7 @@ Optimization targets:
 - Batch all Gift Set/Product Line mutations into one Context Save.
 - One post-commit Broadcast per committed operation, not per row or keystroke.
 - Subscribe only while Picked List/Context views are active.
+- Realtime message accounting includes one message sent plus one message per subscribed client receiving the Broadcast; the sender is not counted as a recipient unless self-send is enabled. Capacity calculations must use actual active subscribers, not total employee count by default.
 - Fetch bounded Picked List projections and full Context only when opened.
 - Cache source snapshots locally; do not duplicate large catalog data in Supabase.
 - Measure monthly Realtime messages, peak connections, database size, egress and query latency across all RetailOS modules. Alert before 70% and 85% of Free quota where metrics are available.
@@ -286,6 +287,7 @@ Official quota references:
 - [Supabase Realtime Broadcast](https://supabase.com/docs/guides/realtime/broadcast)
 - [Supabase Realtime authorization](https://supabase.com/docs/guides/realtime/authorization)
 - [Supabase Realtime message accounting](https://supabase.com/docs/guides/platform/manage-your-usage/realtime-messages)
+- [Supabase database and disk size](https://supabase.com/docs/guides/platform/database-size)
 - [Supabase database and disk size](https://supabase.com/docs/guides/platform/database-size)
 - [Cloudflare Workers limits](https://developers.cloudflare.com/workers/platform/limits/)
 - [Cloudflare R2 pricing and Free tier](https://developers.cloudflare.com/r2/pricing/)
