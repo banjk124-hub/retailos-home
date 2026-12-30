@@ -16,7 +16,7 @@ This section supersedes the older Display/Customer split in this document, inclu
 - Customer continuation restores the same context and active Hamper; adding a new Hamper must not overwrite an existing one.
 - Customer identity is resolved in Review before the first Context commit. Do not create a separate Display-to-Customer conversion/copy workflow.
 
-The specification sequence is HMP-SPEC-01 Unified Business Workflow → HMP-SPEC-02 ED/View Architecture → HMP-SPEC-03 PCR-01 Data/Cache Architecture → HMP-SPEC-04 Commit/Security Contract → HMP-SPEC-05 Integrated Implementation Plan. Owner direction for this delivery is: merge this documentation PR only after exact-head CI is green; then re-audit merged DEV `main`, current source, migrations and tests; then begin DEV Runtime implementation on that verified `main`. Remote persistence/schema/provider work remains gated by source-backed authorization, atomicity, idempotency, recovery and whole-RetailOS provider/capacity decisions. Production remains excluded.
+The specification sequence is HMP-SPEC-01 Unified Business Workflow → HMP-SPEC-02 ED/View Architecture → HMP-SPEC-03 PCR-01 Data/Cache Architecture → HMP-SPEC-04 Commit/Security Contract → HMP-SPEC-05 Integrated Implementation Plan. Owner direction for this delivery is concurrent, dependency-ordered execution: runtime, business/data specification, ED and PCR-01 progress together in vertical slices. No docs-only merge prerequisite or mandatory prototype gate. Re-audit main/source before each implementation slice. Remote persistence/schema work remains gated by R4 contracts and evidence. Production remains excluded.
 
 # Hamper Kit — Owner Decision Reconciliation & Next Delivery Plan
 
@@ -415,7 +415,7 @@ This is the binding scope correction for the current release and supersedes olde
 - A stock feasibility pass does not reserve or decrement inventory and does not guarantee live shelf stock.
 - SPEC-05 is now the integrated delivery plan covering business calculation, PCR-01, Review UX, confirmation gate, concurrency, CI, physical-device acceptance and rollback.
 
-The worked example and binding UI/data rules are in [HAMPER_SELF_SELECTED_FOUNDATION.md §20](./HAMPER_SELF_SELECTED_FOUNDATION.md#20-owner-scope-correction--single-store-customer-deferred-stock-aware-hamper-quantity--2026-12-25) and [ROADMAP.md §12](./ROADMAP.md#12-hmp-spec-05--integrated-implementation-plan-owner-correction-2026-12-25). This specification update authorizes the staged DEV Runtime sequence only after documentation merge and merged-main source/migration/test re-audit. It does not authorize Production or bypass the separate remote persistence/provider/security gates.
+The worked example and binding UI/data rules are in [HAMPER_SELF_SELECTED_FOUNDATION.md §20](./HAMPER_SELF_SELECTED_FOUNDATION.md#20-owner-scope-correction--single-store-customer-deferred-stock-aware-hamper-quantity--2026-12-25) and [ROADMAP.md §12](./ROADMAP.md#12-hmp-spec-05--integrated-implementation-plan-owner-correction-2026-12-25). This specification update authorizes the integrated DEV Runtime, ED and PCR-01 sequence in dependency-ordered vertical slices. It does not authorize Production or bypass R4 remote persistence/provider/security gates.
 
 ## 7. Current owner-confirmed scope and remaining business gate — 2026-12-25
 
@@ -633,6 +633,6 @@ The following decisions are binding and supersede older “no-Customer/display-s
 2. A Hamper pick without Customer is a normal Context with a nullable Customer association. It is not an no-Customer Customer, synthetic Customer or second workflow.
 3. Customer-associated and no-Customer Hampers share one aggregate/lifecycle and one authoritative Picked List source. The list presents no-Customer Hampers directly and Customer-associated Contexts as expandable Customer/pick groups.
 4. Customer deletion cascades to all dependent Hamper business data atomically after explicit scope confirmation and is server-authorized/audited. A restore must not resurrect a Customer deleted after the backup snapshot.
-5. Phone-primary matching remains the prior business direction, but phone is not assumed mandatory or unique. Normalization, shared numbers and duplicate resolution remain open until actual source/intake evidence is reviewed.
+5. Phone-primary matching is only a preference when the employee voluntarily supplies a phone for Customer association. Phone is optional and non-unique; normalization, shared numbers and duplicate resolution must not block no-Customer operation.
 
 R4B remains partially open: define PII visibility/handling only if Customer details are voluntarily supplied, audit fields for Customer deletion when applicable, and numeric/monetary limits. No Customer field is required for Hamper operation. R4E must approve finite backup retention and deletion propagation/recovery semantics.
