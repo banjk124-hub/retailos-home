@@ -1293,7 +1293,7 @@ test('Hamper Review defaults to a valid no-Customer Context without requiring Cu
   await expect(routing).toBeVisible();
   await expect(routing).toHaveAttribute('data-review-route', 'no-customer-new-context');
   await expect(routing).toContainText('Chưa gắn khách hàng');
-  await expect(routing).toContainText('Context này được lưu dưới dạng không gắn Customer');
+  await expect(routing).toContainText('Context hiện tại chưa gắn Customer');
   await expect(routing).toContainText('Không tạo hồ sơ khách hàng trống');
   await expect(review.getByRole('button', { name: 'Commit chưa khả dụng' })).toBeDisabled();
 });
