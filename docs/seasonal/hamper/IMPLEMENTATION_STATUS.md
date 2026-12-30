@@ -1,6 +1,6 @@
- > **Current scope — 2026-12-26:** One internal store, one Hamper workflow, optional Customer association, one Context with one-or-more Hamper configurations and Product Lines. DEV main after PR #428 is `385c0abb7311d5b71f1c0f819bfee444796463bf`; exact post-merge CI #4960 passed. R1 connects snapshot-bound stock assessment to local Review; acknowledgement is ephemeral and is not committed evidence. Multi-Gift-Set runtime, Customer routing, authoritative Save, Picked List and cross-device synchronization remain incomplete.
+ > **Historical baseline — 2026-12-26:** The initial restored runtime used one flat Working Session. This status is superseded by the latest dated entry at the end of this document. Current scope is one Context with one-or-more Gift Sets and an optional Customer association; a no-Customer Context is a normal Context with a null Customer association.
 
-> **Status authority:** Historical phase entries below are point-in-time records. Current baseline and delivery pointer are recorded in the latest dated entry at the end of this document and in `HMP-RUNTIME-IMPLEMENTATION-PLAN.md`.
+> **Status authority:** Historical phase entries below are point-in-time records. Current baseline and delivery pointer are recorded in the latest dated entry at the end of this document and in `HMP-RUNTIME-IMPLEMENTATION-PLAN.md`. Do not use the 2026-12-26 status table as the current PR #438 implementation state.
 
 # Hamper Kit — Implementation Status
 
