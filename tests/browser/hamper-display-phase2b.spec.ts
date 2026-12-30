@@ -3239,3 +3239,102 @@ test('Hamper active Working State lease prevents foreign-tab overwrite and allow
     finalQuantity: expect.any(Number),
   });
 });
+
+
+test('Hamper explicitly resumes the complete multi-Gift-Set Context from a retained session', async ({ page }) => {
+  test.setTimeout(120_000);
+  await emulatePlatform(page, 'desktop', 1440, 900);
+  await seedAuthenticatedSession(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.home-main')).toBeVisible();
+  const fixture = await seedHamperFixture(page);
+
+  await page.evaluate(async ({ userId, activeSessionId }) => {
+    const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    const active = await display.readDisplayActiveWorkingState(userId);
+    const catalog = await display.getDisplayCatalogSnapshot();
+    if (!active?.lines[0] || !catalog) throw new Error('R2 retained-session fixture prerequisites are missing.');
+    const secondProduct = catalog.products.find((product: { goldcode: string }) => product.goldcode === '00012346');
+    if (!secondProduct) throw new Error('R2 second Gift Set source product is missing.');
+    await display.clearDisplayActiveWorkingState(userId, activeSessionId);
+    const secondLine = {
+      rowId: secondProduct.rowId,
+      name: secondProduct.name,
+      goldcode: secondProduct.goldcode,
+      barcode: secondProduct.barcode,
+      quantity: 2,
+      appliedUnitPrice: secondProduct.displayPrice.effectiveUnitPrice,
+      regularUnitPrice: secondProduct.displayPrice.regularUnitPrice,
+      discountPercentage: secondProduct.displayPrice.discountPercentage,
+      rawDisplayPrice: secondProduct.displayPrice.raw,
+      promotionNote: secondProduct.displayPrice.promotionNote,
+      pricePresentation: secondProduct.displayPrice.presentation,
+      sourceFingerprint: secondProduct.sourceFingerprint,
+      stockAtSelection: secondProduct.stock,
+      sourceMissing: false,
+    };
+    const firstLine = { ...active.lines[0], quantity: 3 };
+    const context = {
+      id: 'hmp-r2-resume-context',
+      requestedHamperQuantity: 3,
+      budgetPerHamper: 90000,
+      activeGiftSetId: 'hmp-r2-resume-set-b',
+      giftSets: [
+        { id: 'hmp-r2-resume-set-a', name: 'Hamper R2 A', physicalQuantity: 2, budgetOverridePerHamper: null, lines: [firstLine] },
+        { id: 'hmp-r2-resume-set-b', name: 'Hamper R2 B', physicalQuantity: 1, budgetOverridePerHamper: 110000, lines: [secondLine] },
+      ],
+    };
+    await display.saveDisplayWorkingSession({
+      userId,
+      sessionId: 'hmp-r2-resume-retained',
+      createdAt: active.createdAt,
+      updatedAt: new Date().toISOString(),
+      retainedAt: new Date().toISOString(),
+      sourceReleaseId: active.sourceReleaseId,
+      sourceSnapshotDate: active.sourceSnapshotDate,
+      lines: [firstLine, secondLine],
+      context,
+    });
+  }, { userId: fixture.userId, activeSessionId: fixture.sessionId });
+
+  await page.locator('.seasonal-launcher--tet').click();
+  await expect(page.locator('.seasonal-page--tet')).toBeVisible();
+  await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
+  await page.locator('.hamper-capability--display').click();
+  await expect(page.locator('.display-hamper')).toBeVisible();
+  await expect(page.locator('.display-hamper__gift-card')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
+  const sessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
+  await expect(sessions).toBeVisible();
+  const retained = sessions.locator('.display-hamper__session-row').filter({ hasText: '2 Gift Set · 2 dòng sản phẩm' });
+  await expect(retained).toBeVisible();
+  await retained.click();
+
+  const cards = page.locator('.display-hamper__gift-card');
+  await expect(cards).toHaveCount(2);
+  await expect(cards.nth(0)).toContainText('Hamper R2 A');
+  await expect(cards.nth(1)).toContainText('Hamper R2 B');
+  await expect(cards.nth(1).locator('.display-hamper__gift-card-select')).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(async () => page.evaluate(async (userId) => {
+    const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    const state = await display.readDisplayActiveWorkingState(userId);
+    return state?.context ? {
+      contextId: state.context.id,
+      activeGiftSetId: state.context.activeGiftSetId,
+      giftSets: state.context.giftSets.map((giftSet: { id: string; physicalQuantity: number; lines: Array<{ rowId: string; quantity: number }> }) => ({
+        id: giftSet.id,
+        physicalQuantity: giftSet.physicalQuantity,
+        lines: giftSet.lines.map((line) => ({ rowId: line.rowId, quantity: line.quantity })),
+      })),
+    } : null;
+  }, fixture.userId)).toEqual({
+    contextId: 'hmp-r2-resume-context',
+    activeGiftSetId: 'hmp-r2-resume-set-b',
+    giftSets: [
+      { id: 'hmp-r2-resume-set-a', physicalQuantity: 2, lines: [{ rowId: fixture.rowId, quantity: 3 }] },
+      { id: 'hmp-r2-resume-set-b', physicalQuantity: 1, lines: [{ rowId: 'gold:00012346', quantity: 2 }] },
+    ],
+  });
+});
