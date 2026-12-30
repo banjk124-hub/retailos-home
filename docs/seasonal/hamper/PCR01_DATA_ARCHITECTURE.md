@@ -876,3 +876,32 @@ This section supersedes earlier runtime notes that describe a flat-only Basket a
 - Active Working State uses a single-writer lease in the existing user-scoped active record. Resume acquires that lease before exposing restored work as editable. A foreign writer is denied while the lease is live or malformed; takeover is allowed only after a valid expiry. The write and read-back occur in one IndexedDB read-write transaction, so simultaneous takeover attempts serialize and only one writer can acquire the expired record. If an active tab loses ownership, it stops automatic retries and must not silently acquire a later expiry. Discard may clear only a checkpoint that still belongs to the current session and writer.
 - The active checkpoint and retained-session store remain device-local. This is not a committed Context, Customer record, shared Picked List entry or Realtime payload. No remote business write is implied.
 - Automated R2 coverage now includes v2 active/retained migration, Context/Gift Set round-trip, explicit multi-Gift-Set resume, live/malformed/expired lease behavior and concurrent takeover. Exact-head CI remains the acceptance authority for this branch head.
+
+
+## R2 acceptance and R3A Review routing binding — 2026-12-30
+
+### R2 — accepted on exact-head CI
+
+- Context/Gift Set is the single local Working State aggregate. The existing IndexedDB v3 active and retained-session stores remain the only persistence owner.
+- v2 active/retained records migrate to Context envelopes with read-back verification in the version-change transaction.
+- Active writer lease rules: only a valid expired lease can be taken over; resume acquires the lease before restoring editable state; a losing tab stops automatic retries; discard cannot clear a foreign checkpoint.
+- Exact-head RetailOS CI #5076 passed on `cf454b28463ff00e8bfc302c51416d35aecfb354`, including preflight, TypeScript/production build, Hamper browser and Data Platform IndexedDB/recovery suites. Physical iOS/Android acceptance remains separate.
+
+### R3A — Review routing model and anonymous Context runtime
+
+The Review routing decision is a transient state machine separate from `DisplayContextWorkingState`:
+
+| State | Meaning | Destination behavior |
+|---|---|---|
+| `anonymous` | No Customer identity was entered or selected | Explicit new anonymous Context |
+| `unresolved: partial` | Customer identity fields are incomplete | Block route resolution; preserve composition |
+| `unresolved: ambiguous` | Identity cannot be safely resolved | Block route resolution; preserve composition |
+| `unresolved: lookup-unavailable` | Trusted Customer lookup is unavailable | Block Customer route; never silently fall back to anonymous |
+| `resolved(customerId)` | Opaque identity was resolved by a trusted source | Employee must explicitly choose new Context or eligible supplement |
+
+- Customer identity and destination are separate dimensions. Selecting/changing/clearing Customer clears the previous destination; it never auto-selects an existing Context.
+- Supplement requires an eligible target Context, matching Customer ID and a valid expected revision. The complete incoming composition is appended as new Gift Set configuration(s); no existing Gift Set/Product Line is overwritten.
+- Routing state contains opaque IDs and revision metadata only. Customer name, phone, company name and MST are not part of the Working State model, IndexedDB checkpoint, or Realtime payload.
+- The Review UI now explicitly renders the valid anonymous/new-Context route when Customer identity is absent. This does not create a placeholder Customer and does not enable Commit.
+- Existing Customer lookup and new Customer matching are not wired: the current DEV Hamper source has no authoritative Customer store/read contract, and phone normalization/shared-number/duplicate behavior cannot be proven against current records. Do not add an IndexedDB Customer cache, fabricate a lookup result, or treat unavailable lookup as anonymous.
+- No provider schema, Worker, D1, Supabase, remote Save, Picked List or Production mutation is part of R3A.
