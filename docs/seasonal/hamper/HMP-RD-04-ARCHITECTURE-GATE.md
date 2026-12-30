@@ -606,7 +606,7 @@ Architecture gate requirements:
 2. Allocate API execution, relational data, Auth, Realtime, object storage, cache and background work according to measured fit and Free-tier limits.
 3. No planned paid upgrade. Track headroom, avoid quota concentration, and define safe degraded behavior/recovery; never assume quotas are unlimited.
 4. Keep one authoritative write owner per data domain; no dual-write of the same business record across providers.
-5. Compare D1 and Supabase Postgres for Hamper transaction, concurrency/CAS, query and backup requirements before selecting the owner.
+5. Historical comparison gate — superseded by R4A: Supabase Postgres is the single committed Hamper aggregate owner. R4C proves its transaction, concurrency/CAS, query and backup behavior.
 6. Use cross-provider events as invalidation/coordination signals, with idempotency and recovery. Event payloads are not authoritative business state.
 7. Preserve current PWA hosting unless a separate platform decision is approved.
 
