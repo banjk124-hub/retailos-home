@@ -240,7 +240,7 @@ The currently agreed Customer fields are:
 Do not add address, email, contact person or quote-only fields from the sample quotation workbook to the Customer model without a separate business requirement. Requested hamper quantity belongs to request planning, not the Customer profile. The common reference budget belongs to the Context/request; an individual Hamper configuration may override it. Configurations without an override inherit the Context reference budget. This is guidance, not a hard price cap.
 
 Customer identity is selected at final Review, not before product composition. Review must support:
-- skip Customer entirely and save an no-Customer Context;
+- skip Customer entirely and save a Context without Customer;
 - enter a new Customer when needed;
 - select an existing Customer already known to the Hamper system;
 - change or clear the Customer/destination without losing the composition.
