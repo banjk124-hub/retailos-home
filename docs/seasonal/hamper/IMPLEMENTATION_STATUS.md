@@ -1189,3 +1189,10 @@ No Supabase schema/RPC/RLS/Realtime publication, Cloudflare resource, secret, bi
 - Added a whole-RetailOS capacity table with published provider ceilings and 70% planning thresholds, plus 60-employee/120-session and Realtime fan-out scenarios.
 - Proposed recovery baseline is daily backup, RPO ≤24h, RTO ≤4h, 30-day rolling retention and tombstone retention through the backup expiry window plus 7 days. These remain proposed owner-acceptance values; no live schedule, key or backup object was created.
 - R4E remains open: actual shared usage telemetry is incomplete, future module demand is not yet fully measured, and the actual Hamper schema restore drill must occur after R5 schema creation.
+
+
+### R4B — CLOSED for initial no-Customer release
+
+- The first R5 release is no-Customer and does not accept/persist Customer PII. No Customer lookup, matching, manual identity entry or Customer CRUD is in scope. The logical relationship remains nullable; no synthetic Customer or assumed data source.
+- Initial audit is restricted to non-PII operational metadata (trusted actor UUID, operation, opaque target, revisions, outcome, timestamp and correlation/idempotency reference); no payload, Customer, product, price or budget fields.
+- Proposed audit retention is 12 months with controlled purge. Future Customer PII/CRUD reopens a separate privacy/security gate.
