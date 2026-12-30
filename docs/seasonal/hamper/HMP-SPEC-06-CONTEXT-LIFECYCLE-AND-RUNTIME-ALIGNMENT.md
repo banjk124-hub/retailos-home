@@ -203,7 +203,7 @@ If another commit arrives while the employee is resolving conflicts, repeat reco
 - Event payloads are invalidation/version metadata, not the business record or Customer PII.
 - Receiving devices deduplicate notifications and reconcile their local committed projection against authoritative state. They do not apply event payloads as business truth.
 - If several events accumulated while a device was offline, coalesce them and fetch the latest authoritative state. Do not replay each intermediate employee action.
-- Update only the affected Customer Context, Hamper or Product Line subtree when the event/cursor and current revision prove the scope. If scope, ordering or completeness cannot be proven, refresh the smallest authoritative parent scope that restores correctness; fall back to the complete Picked Hamper projection only when necessary.
+- Use the event to identify the affected Context where possible, then reread that authoritative Context. If scope is unknown or a Picked List event is received, refresh the authoritative Picked List snapshot. Events never carry enough business data to patch local state directly.
 - A local successful Commit updates the committing device's own cache through the same verified final-state contract.
 
 ### 6.5 No continuous polling; reconnect and long absence
@@ -218,7 +218,7 @@ A one-time catch-up reconciliation is required when:
 
 When online, verify/catch up to the latest authoritative state **before presenting the Picked List**. Do not first paint a stale list and then replace it with a visibly different list. If offline, show the local cache as unverified/offline rather than claiming it is current. After several days away, fetch the latest final state; do not replay the full event history.
 
-Persist a durable synchronization cursor/revision watermark. If the server cannot prove that the cursor is still covered by retained change history, obtain a fresh authoritative snapshot for the affected Picked List scope and atomically replace/reconcile the local committed projection. Never infer freshness from a live Realtime subscription alone.
+R4 chooses authoritative snapshot catch-up instead of a durable synchronization cursor/change feed. On app open, foreground return or Realtime reconnect, fetch the latest authoritative Picked List snapshot and atomically reconcile the local committed projection. Never infer freshness from a live Realtime subscription alone.
 
 ### 6.6 Working State isolation
 
@@ -325,7 +325,7 @@ After this specification set is cross-aligned, CI is green and the documentation
 
 ### Stage E — Picked List and cross-device reconciliation
 - Build one committed Context projection, not separate Display and Customer lists.
-- Add one final-state invalidation after each successful Commit, event deduplication/coalescing, durable cursor, reconnect/foreground catch-up, authoritative bootstrap when the cursor is no longer covered, scoped incremental reconciliation and stale-revision conflict handling.
+- Add one final-state invalidation after each successful Commit, event deduplication/coalescing, reconnect/foreground snapshot catch-up, scoped authoritative reread and stale-revision conflict handling. No durable cursor/change feed is required in R4.
 - Keep Realtime optional for local composition; loss of Realtime must not block local work or compromise authoritative Save correctness.
 
 ### Stage F — Acceptance
@@ -359,7 +359,7 @@ After this specification set is cross-aligned, CI is green and the documentation
 2. Define server-side employee/Owner authorization and trusted single-store scope.
 3. Compare Cloudflare and Supabase options against whole-RetailOS workload, free-tier quotas, headroom, backup/recovery and graceful degradation. Choose one authoritative write owner per domain; no dual-write.
 4. Define physical aggregate transaction boundaries, revision/CAS, idempotency, cascade delete, read-back and unknown-outcome recovery.
-5. Define event/change-feed retention, cursor expiry, minimal event envelope and non-PII deletion-marker retention.
+5. Define private Broadcast authorization, minimal event envelope and snapshot catch-up behavior. R4 does not add a durable event/change-feed cursor or deletion-marker store.
 6. Verify IndexedDB compatibility, Working Session resume, shared-device privacy, account switching, storage eviction and app-update recovery.
 7. Prove all invariants through domain, persistence, concurrency, synchronization, offline and physical-device tests.
 
@@ -373,7 +373,7 @@ Before remote Runtime implementation, the engineering audit must still close and
 - actual DEV Customer persistence/source and phone normalization/duplicate behavior;
 - provider allocation across the whole RetailOS workload (Cloudflare and Supabase comparison, no paid-tier dependency, no dual-write);
 - atomic aggregate transaction, CAS/revision, idempotency, delete cascade and read-back semantics;
-- event/change-feed retention, cursor expiry, non-PII deletion marker policy and authoritative snapshot recovery;
+- private Broadcast authorization, non-PII event shape and authoritative snapshot recovery;
 - IndexedDB compatibility, local session recovery, shared-device privacy and storage failure behavior.
 
 ED and PCR-01 must be updated together with Business Model, Review contract, RD-04, SPEC-05, Owner Decisions, Roadmap and Implementation Status. Runtime AS-IS findings must be refreshed from merged `main`, not copied forward without verification. Tests must cover domain, persistence, concurrency, event/recovery and device-level behavior; a visually correct screen alone is not acceptance.
@@ -398,3 +398,41 @@ This authorization supersedes historical stop wording that prohibited all Runtim
 The runtime still uses one flat Display Working State/Basket and the single-Gift-Set compatibility adapter. The multi-Gift-Set calculation model is not yet a persisted Context editor. PR #428 added the pure snapshot stock model, but not the Review consumer. R1 connects that model to the existing Review surface using the ready Display projection of the current Seasonal release/date.
 
 R1 acknowledgements are transient to the active Review and reset when evidence or Review lifecycle changes. They do not persist as committed stock evidence and do not enable Commit. The future Context Save must atomically persist full snapshot-bound evidence plus acknowledgement actor/time and committed revision. Customer/destination routing, Context/Gift Set persistence, Save, Picked List and synchronization remain subsequent dependency-ordered slices. No provider/schema/Production change is included.
+
+
+## 12. Runtime binding — R2 accepted and R3A Review routing
+
+### R2 acceptance
+
+R2 Context/Gift Set Working State and IndexedDB v3 continuity passed exact-head RetailOS CI #5076 on `cf454b28463ff00e8bfc302c51416d35aecfb354`. The run completed preflight, TypeScript/production build, responsive/runtime evidence, Data Platform IndexedDB/recovery and Hamper browser tests. This is automated DEV CI evidence, not physical-device acceptance.
+
+### R3A implementation boundary
+
+- `contextReviewRoutingModel.ts` owns the pure Review routing state contract: anonymous, unresolved and resolved Customer identity states; explicit new Context and eligible supplement destinations; Customer/destination invalidation; and readiness evaluation.
+- Routing state is transient and contains opaque IDs/revision metadata only. It is not embedded in `DisplayContextWorkingState`, retained sessions or active IndexedDB checkpoints.
+- Review renders the valid anonymous/new-Context state when no Customer is selected. Commit remains unavailable.
+- Existing Customer lookup, phone-primary matching, new Customer duplicate resolution and existing Context retrieval remain gated because the current DEV Hamper domain has no authoritative Customer/Context read source. Do not infer identity or silently downgrade lookup failure to anonymous.
+- No Customer PII, backend schema, D1/Worker, Supabase, remote Save, Picked List, Realtime or Production change is included.
+
+
+## R4 runtime boundary — local Working State and shared committed Context (2026-12-30)
+
+The binding architecture is in [HMP-R4-FREE-FIRST-ARCHITECTURE.md](./HMP-R4-FREE-FIRST-ARCHITECTURE.md).
+
+- The device owns the entire unsaved Working Context. Customer/destination routing remains transient until explicit Save; no Customer PII is copied into IndexedDB Working Sessions.
+- Supabase Postgres owns only committed Customer/Context/Gift Set/Product Line data, revision, idempotency and required audit metadata. One transaction commits the complete Context aggregate.
+- The frontend performs three-way reconciliation after a revision conflict; the server only enforces expected-revision CAS and returns the latest authoritative state.
+- Supabase Realtime private Broadcast signals committed revision changes only. Events never carry Customer PII or composition and never count as Save confirmation.
+- Offline editing remains available. Remote Save requires connectivity; unknown outcomes are resolved with the same idempotency key and authoritative read-back.
+
+## R4B binding correction — no-Customer Context is not anonymization (2026-12-30)
+
+This section supersedes earlier references to “anonymous/display-style Context” as a business classification. The no-Customer case is simply a normal Context whose Customer association is null.
+
+- One Context aggregate and one lifecycle serve both Customer-associated and no-Customer picks. No synthetic Customer, anonymous Customer profile, separate workflow or separate cache is created.
+- Customer data is retained until explicit employee deletion. No automatic expiry/anonymization. Deletion requires confirmation of cascade scope, server-side active-employee authorization, atomic cascade and audit.
+- Picked List renders no-Customer Hampers directly; Customer-associated Contexts are grouped by Customer/pick context with approved Customer fields, Pick date and Hamper count, expandable to Hampers and Product Lines.
+- Phone-primary matching remains the owner direction, but normalization, shared numbers and duplicate resolution are not yet specified. Phone is not assumed mandatory or unique.
+- Backup retention is separate from live Customer retention. R4E must define finite encrypted backup retention and restore-time deletion replay/verification to prevent deleted Customer data from being resurrected.
+
+R4B remaining gates: exact Customer field contract and requiredness, PII visibility, phone matching rules, destructive audit schema and numeric/monetary limits. Until accepted, Customer lookup/commit schema and remote writes remain gated.
