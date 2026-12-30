@@ -712,3 +712,12 @@ The current Review opens with the anonymous route when no Customer identity has 
 - Partial or ambiguous Customer identity must retain the composition and show a resolve path; it must never silently become anonymous.
 - Customer PII must not appear in local Working Session persistence, URLs, analytics, Realtime payloads or routine error messages. Only approved Customer fields may be displayed to employees authorized for that operation.
 - Provider/API availability must not be represented as a successful Save. Commit remains unavailable until the authoritative transaction, idempotency, read-back and permission contracts are implemented and verified.
+
+
+## 21. Hybrid platform experience boundary — 2026-12-30
+
+- Hamper UX must not expose or imply a provider-specific workflow. Customer lookup, Review, explicit Save, Picked List and conflict resolution remain one continuous business experience whether the trusted API executes on Cloudflare or Supabase.
+- Cloudflare and Supabase may both participate in a feature: for example, Cloudflare edge/API routing with Supabase Postgres as the single aggregate transaction owner and Supabase Realtime as post-commit invalidation; or a D1-owned aggregate with a separately specified invalidation bridge. Provider choice must not create duplicate Save controls, duplicate loading states, competing revisions or two sources of truth.
+- Realtime is a quiet invalidation signal. The client rereads the authoritative aggregate revision; if the signal is missed, foreground/reconnect reconciliation recovers it. Never animate or announce a successful Save from an event alone.
+- Provider outage/quota exhaustion must map to truthful UX: preserve local composition, keep Commit unavailable or report an unresolved Save outcome, and provide a retry/read-back path. Do not discard local edits or claim a write succeeded before authoritative read-back.
+- Customer PII stays out of local Working Session persistence, URLs, analytics, Realtime payloads and routine errors regardless of which provider owns the Customer domain.
