@@ -635,7 +635,7 @@ This decision supersedes every conflicting 2026-12-25 statement that Customer is
 
 This is a binding correction to the business model, not implementation authorization.
 
-## Customer intake ownership and Cloudflare-first data plane (2026-12-25)
+## Customer intake ownership and initial provider hypothesis (2026-12-25; superseded by Hybrid owner correction below)
 
 This section records the current owner input as a logical data contract only. It does not define or authorize physical SQL/IndexedDB schema changes.
 
@@ -662,13 +662,13 @@ Do not collapse requested quantity into the sum of configured physical quantitie
 - Optional company name and MST enrich the Customer profile but do not determine whether the Context is Customer-associated.
 - Customer fields are included in the same atomic Context commit only when the association is resolved and the employee is authorized to persist them.
 
-### Cloudflare-first target (subject to technical proof)
+### Initial Cloudflare-first hypothesis (superseded)
 
-Workers is the trusted API boundary; D1 is the preferred candidate for authoritative relational records and committed revisions. D1 should own the single write path for Customer and Context aggregates if transaction, idempotency and expected-revision checks are proven. Client IndexedDB remains a local Working State/committed projection, never the authority. Realtime transports invalidation/version signals only; receivers read authoritative D1 state and reconcile.
+Initial hypothesis only: Workers as trusted API boundary and D1 as a candidate aggregate store. This paragraph is superseded by the owner correction below: the project uses both Cloudflare and Supabase, and no Hamper provider is preselected. Client IndexedDB remains local Working State/committed projection, never the authority. Realtime transports invalidation/version signals only; receivers read authoritative state and reconcile.
 
 Durable Objects are an optional coordination/event-delivery component, not a parallel database. Use them only if the required live cross-device behavior cannot be met acceptably with a simpler event/cursor mechanism. KV is non-authoritative configuration/cache only. R2 is for object files or retained artifacts when required; it is not needed merely to generate a quote locally. Queues, Workflows and Cron are workload-driven additions, not default dependencies.
 
-Supabase is not selected as a second business database. Audit the existing AUTH and realtime dependencies first; retain a Supabase capability only when it is demonstrably needed and define a single source of truth for each data domain. Avoid cross-provider dual writes.
+Supabase is part of the shared platform portfolio alongside Cloudflare. Evaluate Supabase Postgres/Auth/Realtime/Storage and Cloudflare Workers/D1/DO/R2/KV by function. Define one source of truth for each authoritative business data domain; avoid dual-authoritative writes.
 
 ### Quota and resilience implications
 
@@ -907,7 +907,7 @@ The Review routing decision is a transient state machine separate from `DisplayC
 - No provider schema, Worker, D1, Supabase, remote Save, Picked List or Production mutation is part of R3A.
 
 
-## R4 provider and authoritative write boundary — live DEV audit 2026-12-30
+## R4 provider portfolio and authoritative write boundary — live DEV audit 2026-12-30
 
 ### Current ownership observed
 
@@ -915,20 +915,22 @@ The Review routing decision is a transient state machine separate from `DisplayC
 - Cloudflare DEV has `retailos-auth-dev` and `retailos-data-dev`, but zero D1 databases. The Data Worker is already the R2 + SnapshotHub snapshot plane and must remain separate from Hamper business operations.
 - The Auth Worker exposes internal `GET /auth/me` via service binding. It verifies a live employee session and returns the employee profile. A future Hamper API must use that trusted profile and enforce a server-side operation permission matrix; client-provided role/department/position is not authorization.
 
-### Candidate single-authority topology
+### Candidate Hybrid topologies — no provider preselection
 
-`PWA → retailos-hamper-dev Worker → D1`
+1. `PWA → Cloudflare Worker/API → Supabase Postgres` for trusted edge routing/authorization integration with one Postgres transaction owner; Supabase Realtime publishes post-commit invalidation. This uses both providers without splitting aggregate authority.
+2. `PWA → Cloudflare Worker/API → D1` for the aggregate store, while Supabase remains employee Auth/profile and a separate, explicitly designed event/reconciliation path connects committed changes to other devices.
+3. Separate data domains may use different providers (for example, business aggregate in Postgres and object assets in R2) where each domain has one clear owner.
 
-The Hamper Worker verifies the bearer session through `retailos-auth-dev` service binding, applies server-side permission checks and is the only writer for Customer + Context aggregates. D1 is the only authoritative Hamper business store. Supabase remains the employee Auth/profile system; `retailos-data-dev` remains the snapshot publisher/read plane. No dual-write, no Customer PII in Realtime events and no direct public D1 access.
+The existing Auth Worker validates employee identity/profile, and the Data Worker remains the snapshot delivery plane. Any new API must enforce server-side operation permissions using trusted profile data. No Customer PII in Realtime payloads, no direct public D1 access, and no dual-authoritative writes.
 
-### Transaction contract to prove
+### Transaction and synchronization contract to prove
 
-- Use D1 `batch([...])` for atomic multi-statement Context mutations; it runs in one SQLite transaction and rolls back on a failing statement.
-- Use revision-guarded CAS. All child Gift Set/Product Line writes and the mutation ledger insert must be conditional on the exact new Context revision.
-- A duplicate idempotency key must never increment revision or append a second Gift Set. Read the existing mutation ledger and compare actor and canonical payload hash before replaying the stored result.
-- A stale expected revision must produce a conflict with no child mutation. A timeout/unknown outcome must be resolved by idempotency-key read-back, not by a fresh append.
-- D1 is single-threaded per database; index Customer lookup and Context read paths, bound result sizes, batch writes, and measure peak employee contention.
+- For Supabase Postgres: one atomic transaction/RPC boundary; RLS/grants and server-side role checks; expected-revision CAS; idempotency ledger; conflict/no-child-write behavior; and idempotency-key read-back after uncertain outcomes.
+- For D1: `batch([...])` atomicity, guarded revision CAS, conditional child writes, idempotency ledger and read-back. D1 is single-threaded per database; index Customer/Context paths, bound result sizes and measure peak employee contention.
+- For either store: one aggregate revision and one authoritative commit; a duplicate idempotency key cannot append twice; stale revision cannot mutate children; unknown outcomes are resolved by read-back, not a new logical operation.
+- Realtime is post-commit invalidation only. Event payload contains opaque aggregate ID/revision and approved metadata, not Customer PII or full composition. Clients reread the authoritative revision; reconnect/foreground/cursor-gap recovery must catch missed events.
+- If Cloudflare and Supabase both participate in a feature, specify which one stores the aggregate, which one executes the API, which one emits/consumes invalidations and how failure/retry is recovered. No synchronous dual-write of the same aggregate.
 
 ### Approval gates
 
-The candidate topology is not yet selected for implementation. Cloudflare account subscription details could not be verified through the connected API; actual billing plan and usage headroom must be checked in the dashboard. Customer phone normalization, shared-number and duplicate resolution, privacy/retention/deletion, employee permission matrix, D1 integration proof, backup/restore and owner approval remain open. Do not create D1, Worker bindings, schema, migration, API routes or remote records until these gates close.
+Provider allocation is intentionally open pending comparative proof. Supabase DEV organization/project are confirmed Free and healthy; the current public schema contains only employee/account-directory/audit tables, with no Customer/Context/Hamper tables or RPCs, and no Edge Functions. Cloudflare DEV has Auth and Data Workers but zero D1 databases; the Data Worker remains R2 + SnapshotHub snapshot delivery. Cloudflare billing tier and usage headroom remain unverified. Customer phone normalization/shared-number/duplicate policy, PII visibility/retention/deletion, employee permission matrix, both provider transaction proofs, cross-provider invalidation/recovery, backup/restore and owner approval remain open. Do not create D1, Worker bindings, schema, migration, API routes or remote records until these gates close.
