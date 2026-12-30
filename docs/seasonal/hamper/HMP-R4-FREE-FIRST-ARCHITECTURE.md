@@ -418,3 +418,60 @@ Official implementation references:
 - Supabase Realtime Authorization: https://supabase.com/docs/guides/realtime/authorization
 - Supabase Broadcast from Database: https://supabase.com/docs/guides/realtime/broadcast
 - Supabase Realtime architecture and message retention: https://supabase.com/docs/guides/realtime/architecture
+
+
+## R4E — Backup/restore and whole-platform capacity proof plan
+
+### Recovery baseline (proposed for owner acceptance)
+
+- Backup cadence: one encrypted logical export per 24 hours; proposed RPO ≤24 hours.
+- Restore objective: proposed RTO ≤4 hours for the single-store operational dataset, measured from restore initiation to validated service availability.
+- Retention: proposed rolling 30-day backup window. Do not retain indefinite full copies.
+- Deletion propagation: keep a separate encrypted, access-restricted, non-PII tombstone ledger containing opaque deleted aggregate IDs and server deletion timestamp/revision. Retain each tombstone until every backup that could contain the deleted record has expired, plus a 7-day restore-safety margin (37 days maximum from deletion under a 30-day backup window). Replay and verify tombstones before a restored dataset can be exposed.
+- Key custody: backup encryption keys are not stored beside backup objects or in Git; production key rotation and restore access are separated from ordinary staff access.
+- These are proposed service objectives, not yet owner-approved production policy. The R4 fixture uses ephemeral keys only and does not configure a live backup schedule.
+
+### Executable fixture evidence
+
+Added `tests/postgres/run-hamper-r4-backup-restore-proof.sh` to the isolated PostgreSQL workflow. It:
+1. creates a fixture with Customer → Context cascade;
+2. produces a custom-format logical dump;
+3. encrypts it with OpenPGP AES-256 and verifies authenticated decrypt/byte equality;
+4. commits a post-backup deletion into a separate non-PII tombstone ledger;
+5. restores the pre-deletion backup into a clean database;
+6. replays the tombstone ledger and asserts that deleted Customer and dependent Contexts are not resurrected.
+
+This proves the fixture procedure only. It does not prove production key management, actual R5 schema completeness, scheduled backup execution, retention cleanup or measured RPO/RTO. Actual Hamper restore drill must be repeated after R5 creates the approved DEV schema; no migration or live export is performed in R4.
+
+### Whole-RetailOS 60-employee capacity envelope
+
+Use the published limits as shared ceilings. The 70% planning values below are application governance thresholds, not reserved allocations for Hamper.
+
+| Shared resource | Published Free ceiling | RetailOS 70% planning threshold | Capacity accounting |
+|---|---:|---:|---|
+| Supabase DB size quota | 500 MB/project | 350 MB | All current/future relational modules |
+| Supabase physical disk | 2 GB/project | 1.4 GB | Separate from DB-size quota; monitor disk/read-only behavior |
+| Supabase egress | 5 GB/month | 3.5 GB/month | All reads, RPCs and Realtime egress |
+| Supabase Realtime messages | 2,000,000/month | 1,400,000/month | All modules; each Broadcast send + each recipient counts |
+| Supabase peak Realtime connections | 200 | 140 | Whole project, not per feature |
+| Supabase Storage | 1 GB | 700 MB | All modules and shared assets |
+| Supabase MAU | 50,000/month | 35,000/month | Whole organization/project accounting scope |
+| Supabase Edge Function invocations | 500,000/month | 350,000/month | Shared; Hamper currently allocates none |
+| Cloudflare Workers requests | 100,000/day | 70,000/day | Existing Auth/Data and any future Workers together |
+| Cloudflare Workers CPU | 10 ms/invocation | Stay materially below hard per-invocation cap | Not a monthly pool; every invocation must fit |
+| Cloudflare R2 Standard storage | 10 GB-month | 7 GB-month | Existing snapshots + all future assets |
+| Cloudflare R2 Class A | 1,000,000/month | 700,000/month | Writes/listing operations across all modules |
+| Cloudflare R2 Class B | 10,000,000/month | 7,000,000/month | Reads across all modules |
+
+60-employee connection scenarios (before other project users/services): 60 simultaneous employee sessions ≈30% of the 200 connection ceiling; a two-session-per-employee stress case (120) ≈60%, leaving only 20 connections before the 140 planning threshold. Do not assume the full 140 is available to Hamper.
+
+Realtime fan-out illustration: one event with 60 receiving subscribers consumes 61 messages (one send + 60 deliveries); at the 1.4M whole-app planning threshold this would support about 22.9k such events/month before other modules' usage. With five recipients, one event consumes six messages. Use measured subscriber fan-out, not total employee count, in the actual forecast.
+
+### Current measurement gaps — do not claim spare headroom
+
+- Cloudflare Auth/Data request totals and CPU need reliable account-level measurement; the historical partial log sample is not a complete baseline.
+- Existing R2 daily snapshot reads/writes and GB-month must be measured over a representative month and a seasonal peak.
+- Supabase DB size, disk, egress, Realtime connections/messages and existing Auth workload need project telemetry over a representative month.
+- Hamper remote Save/Broadcast is not live; forecast it separately as a future R5 workload, not as observed zero-cost production usage.
+- Inventory, Price & Cost, Promotions, Stocktake, seasonal pages and future reporting modules must each contribute demand estimates. Unknown operations remain unmeasured.
+- R4E is not accepted until the consolidated ledger includes measured existing baseline, approved module forecasts, the 60-employee peak/stress scenario, reserve and a mitigation owner for each resource.
