@@ -552,7 +552,7 @@ These are target acceptance requirements, not completed tests. HMP-SPEC-05 must 
 
 ### 13.1 Scope and authority
 
-The current Hamper deployment is scoped to one internal store. Do not introduce branch/site IDs, branch partitioning, branch selection or cross-branch inventory into the current data model. Employee identity and authorization are separate concerns. Customer is an optional association on the unified Context; an no-Customer Context has a null Customer association and remains fully valid. Do not create a second Customer feature cache or separate commit path. Customer field persistence and matching remain gated by the data/privacy audit.
+The current Hamper deployment is scoped to one internal store. Do not introduce branch/site IDs, branch partitioning, branch selection or cross-branch inventory into the current data model. Employee identity and authorization are separate concerns. Customer is an optional association on the unified Context; a Context without Customer has a null Customer association and remains fully valid. Do not create a second Customer feature cache or separate commit path. Customer field persistence and matching remain gated by the data/privacy audit.
 
 ### 13.2 Source facts and derived demand
 
@@ -652,11 +652,11 @@ This section records the current owner input as a logical data contract only. It
 | Hamper configuration quantity | Hamper configuration | Actual number of identical physical Hampers represented by that configuration |
 | Product Lines | Hamper configuration | Selected product identity and composition quantities |
 
-Do not collapse requested quantity into the sum of configured physical quantities: preserve the distinction between planning target and actual composition where both are needed. Do not assume the historical “budget per set” semantics. Customer association remains nullable; no Customer row is created for an no-Customer Context.
+Do not collapse requested quantity into the sum of configured physical quantities: preserve the distinction between planning target and actual composition where both are needed. Do not assume the historical “budget per set” semantics. Customer association remains nullable; no Customer row is created for a Context without Customer.
 
 ### Review resolution
 
-- Empty Customer identity inputs and no selected existing Customer resolve to an no-Customer Context.
+- Empty Customer identity inputs and no selected existing Customer resolve to a Context without Customer.
 - Customer identification is optional. No name, phone or lookup is required for any Context. If an employee voluntarily starts identifying a Customer but the identity is partial or ambiguous, keep the composition intact and let the employee clear the optional identity and continue as no-Customer; never auto-attach an uncertain Customer.
 - Existing Customer lookup by phone must be audited for canonicalization, country code, formatting, duplicate records, shared business phone numbers, and collision handling before the matching contract is finalized.
 - Optional company name and MST enrich the Customer profile but do not determine whether the Context is Customer-associated.
