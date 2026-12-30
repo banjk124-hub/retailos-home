@@ -70,28 +70,8 @@ psql -v ON_ERROR_STOP=1 -At -d "$src_db" \
 
 # Restore the pre-deletion backup, then replay the external deletion ledger before exposure.
 pg_restore --no-owner --no-acl -d "$dst_db" "$tmp_dir/retailos.restored.dump"
-psql -v ON_ERROR_STOP=1 -d "$dst_db" <<SQL
-CREATE SCHEMA recovery_ledger;
-CREATE TABLE recovery_ledger.customer_deletions (
-  customer_id uuid PRIMARY KEY,
-  deleted_at timestamptz NOT NULL DEFAULT clock_timestamp()
-);
-\\copy recovery_ledger.customer_deletions(customer_id) FROM '$tmp_dir/deletions.txt'
-DELETE FROM backup_proof.customers
-WHERE id IN (SELECT customer_id FROM recovery_ledger.customer_deletions);
-DO \\$\$
-BEGIN
-  IF EXISTS (SELECT 1 FROM backup_proof.customers
-             WHERE id='30000000-0000-0000-0000-000000000001') THEN
-    RAISE EXCEPTION 'restore resurrected a deleted Customer';
-  END IF;
-  IF EXISTS (SELECT 1 FROM backup_proof.contexts
-             WHERE id IN ('00000000-0000-0000-0000-000000000031',
-                          '00000000-0000-0000-0000-000000000032')) THEN
-    RAISE EXCEPTION 'restore resurrected dependent Contexts';
-  END IF;
-END
-\\$\$;
-SQL
+psql -v ON_ERROR_STOP=1 -d "$dst_db" -c "CREATE SCHEMA recovery_ledger; CREATE TABLE recovery_ledger.customer_deletions (customer_id uuid PRIMARY KEY, deleted_at timestamptz NOT NULL DEFAULT clock_timestamp());"
+psql -v ON_ERROR_STOP=1 -d "$dst_db" -c "\\copy recovery_ledger.customer_deletions(customer_id) FROM '$tmp_dir/deletions.txt'"
+psql -v ON_ERROR_STOP=1 -d "$dst_db" -c "DELETE FROM backup_proof.customers WHERE id IN (SELECT customer_id FROM recovery_ledger.customer_deletions); DO \\$\\$ BEGIN IF EXISTS (SELECT 1 FROM backup_proof.customers WHERE id='30000000-0000-0000-0000-000000000001') THEN RAISE EXCEPTION 'restore resurrected a deleted Customer'; END IF; IF EXISTS (SELECT 1 FROM backup_proof.contexts WHERE id IN ('00000000-0000-0000-0000-000000000031','00000000-0000-0000-0000-000000000032')) THEN RAISE EXCEPTION 'restore resurrected dependent Contexts'; END IF; END \\$\\$;"
 
 echo "R4 encrypted backup/restore and post-backup deletion propagation proof passed."
