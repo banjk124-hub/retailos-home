@@ -942,3 +942,11 @@ Provider allocation is intentionally open pending comparative proof. Supabase DE
 - Same-tab reload releases the document lock on unload and reacquires the same stored ID in the new document. The existing IndexedDB active-checkpoint lease remains the final persistence guard; Web Locks prevent cloned identity, IndexedDB lease prevents concurrent checkpoint takeover.
 - Browsers without Web Locks use a fresh writer ID per document. This is fail-closed for ownership but does not promise instant same-tab reload continuity; a prior checkpoint may need to expire or be recovered through the existing explicit recovery flow.
 - Browser acceptance must exercise two pages in the same browser context, copy the first page's sessionStorage writer ID into the second page, and prove the second page receives a different ID while the first keeps ownership. Also retain same-tab reload and two-tab IndexedDB lease race tests.
+
+
+## 2026-12-30 — R2/R3A exact-head acceptance and R4 next slice
+
+- Exact head `99e5fe19cb199423cf43a9841dbe09331363f913`, RetailOS CI #5106 / run `52688338802`: SUCCESS. Hamper browser suite: 42 passed; Data Platform IndexedDB/recovery and responsive/runtime suites passed. R2 automated acceptance is closed; physical-device acceptance remains separate.
+- R3A anonymous Review routing and PII-free routing state are implemented. Customer lookup, matching and eligible Context retrieval remain intentionally unavailable until an authoritative read contract exists.
+- R4 must compare hybrid capability allocation by function: employee identity/profile, trusted API/authorization, Customer+Context aggregate transaction, post-commit invalidation, snapshot distribution, object assets, audit and operational recovery. Each aggregate has one authoritative writer; cross-provider API execution and invalidation are allowed, synchronous dual-write is not.
+- Before any remote Customer/Context code, define phone normalization/shared-number/duplicate resolution, PII field visibility and retention/deletion, employee operation permissions, expected-revision CAS, idempotency and unknown-outcome read-back, event replay/catch-up, backup/export/restore and quota/latency headroom. No provider schema, Worker, D1 database, binding, secret or Production resource is created by this specification step.
