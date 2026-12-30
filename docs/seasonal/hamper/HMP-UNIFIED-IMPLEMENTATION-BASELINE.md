@@ -214,7 +214,10 @@ The mobile rules are scoped to data-platform="mobile" plus the mobile state attr
 
 - tests/browser/hamper-display-phase2b.spec.ts now checks M0 composition visibility, M1 compact identity state, M2 reduced-viewport geometry and independent result scrolling, and M3 expansion while retaining query/results.
 - The reduced viewport in CI is an emulation of keyboard occlusion. It is not a substitute for iOS Safari/Android Chrome physical-device checks of software-keyboard animation, safe-area and browser-chrome behavior.
-- Exact-head GitHub Actions has not yet reported for the resulting branch head. Do not treat the source commits as CI-green or runtime-accepted until the complete workflow is green.
+- **Exact-head CI passed:** RetailOS CI run #5061 (https://github.com/banjk124-hub/retailos-home/actions/runs/52674234534) on commit e417a33387493b621a4793f96365124dbbe8222b completed with `success` on 2026-12-30.
+- Passed steps: locked dependency installation, `npm run preflight` (including Context Working Model and Review/domain tests), Cloudflare Auth Worker security tests, Cloudflare Data Worker contract tests, Playwright Chromium installation, responsive/runtime evidence tests, and `npm run test:data-platform` (IndexedDB/recovery and Hamper browser journey).
+- The Hamper Phase 2B geometry/Detail exit evidence artifact was uploaded by the same successful run. The run's responsive/runtime evidence upload was skipped because its failure-only condition was not met.
+- This proves the CI suite at this commit. It does not prove physical-device keyboard behavior or close the separate Customer/authoritative-provider gates.
 
 ### 10.5 Provider audit and remaining business boundary
 
