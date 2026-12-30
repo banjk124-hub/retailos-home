@@ -6,6 +6,17 @@
 
 ## 1. Objective and governing decisions
 
+### Current R4 execution order — 2026-12-30
+
+| Order | Workstream | Runtime + ED/PCR-01 deliverable | Acceptance boundary |
+|---|---|---|---|
+| R4B | Customer/security/data contract | Review-time no-Customer and Customer-resolved state contract; preserve composition; safe unresolved/ambiguous handling; PII-free local state; UI permission/visibility and destructive-action semantics | Owner-backed field/validation matrix, PII/employee permission matrix, audit contract and test cases. No remote schema. |
+| R4C | Transaction proof | Define Save/edit/supplement/delete state machine, idempotency and conflict/unknown-outcome UX alongside transaction proof | Atomicity, CAS, idempotency replay/mismatch, rollback, concurrency and read-back evidence. No production write. |
+| R4D | Realtime/recovery | Picked List freshness, quiet invalidation, reconnect/foreground recovery, offline/stale labels and non-disruptive status feedback | Private authorization, no-PII payload, post-commit-only event, catch-up and failure tests. |
+| R4E | Backup/free-tier proof | Recovery/admin experience and graceful quota/outage behavior | Encrypted export/restore drill, deletion propagation, measured whole-RetailOS capacity and plan verification. |
+
+R4 is not a runtime freeze. Local and UI/runtime work that does not require an unapproved remote contract proceeds alongside each stage. R5 remains the first gate for schema/RPC/RLS/Realtime resource writes and authoritative remote Save.
+
 **Execution rule:** Business specification, PCR-01, feature ED and runtime advance together within the same vertical slice and PR. A documentation-only merge is not a prerequisite for runtime work. Each slice must state its business/data contract, ED state behavior, runtime implementation, automated evidence and remaining physical-device/owner acceptance. Do not expand into unrelated platform cleanup.
 
 Move the unified Hamper workflow from local product discovery and Review-only behavior to a safe operational workflow. Preserve the existing Display workspace as the implementation foundation; do not restore retired legacy Hamper code, stores, RPCs or migrations.
