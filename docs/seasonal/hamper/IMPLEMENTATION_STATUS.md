@@ -1128,3 +1128,11 @@ Do not mark Runtime accepted from UI appearance alone. Evidence must cover domai
 - R4A architecture allocation is closed. R4B Customer/PII fields and matching, R4C transaction/CAS/idempotency proof, R4D Broadcast/recovery proof, and R4E encrypted backup/restore plus whole-RetailOS Free quota proof remain open. R5 schema and remote Save are gated on their acceptance.
 - Supabase DEV organization is confirmed Free and project ACTIVE_HEALTHY. Current schema still has only employee/account-directory/audit tables; no Hamper tables/RPCs. Cloudflare account plan/headroom remains unverified. Supabase Security Advisor warning `auth_leaked_password_protection` remains open; no Auth setting was changed.
 - No backend resource, schema, secret, billing setting or Production resource was changed.
+
+
+### R4 frontend boundary regression coverage — 2026-12-30
+
+- Added `scripts/test-hamper-r4-frontend-boundary.mjs` to `npm run preflight`.
+- The test asserts that Workspace, Context Working Model, Review calculations and Working State reconciliation do not own remote network operations; the IndexedDB adapter uses only the existing local Supabase Auth session to scope employee Working Sessions and does not call Supabase data RPC/table/Realtime APIs.
+- The test also asserts that Customer PII fields are absent from local Working Context, Review calculation/routing models and persisted Display Working State.
+- Source-level check executed against the current branch files and passed. Exact-head CI is required for final acceptance of the new preflight test.
