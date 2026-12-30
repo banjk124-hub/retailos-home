@@ -36,6 +36,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install PostgreSQL client
-        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client gnupg
       - name: Run isolated transaction and concurrency proof
         run: bash tests/postgres/run-hamper-r4-proof.sh
