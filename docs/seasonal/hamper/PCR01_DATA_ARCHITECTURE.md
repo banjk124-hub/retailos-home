@@ -934,3 +934,11 @@ The existing Auth Worker validates employee identity/profile, and the Data Worke
 ### Approval gates
 
 Provider allocation is intentionally open pending comparative proof. Supabase DEV organization/project are confirmed Free and healthy; the current public schema contains only employee/account-directory/audit tables, with no Customer/Context/Hamper tables or RPCs, and no Edge Functions. Cloudflare DEV has Auth and Data Workers but zero D1 databases; the Data Worker remains R2 + SnapshotHub snapshot delivery. Cloudflare billing tier and usage headroom remain unverified. Customer phone normalization/shared-number/duplicate policy, PII visibility/retention/deletion, employee permission matrix, both provider transaction proofs, cross-provider invalidation/recovery, backup/restore and owner approval remain open. Do not create D1, Worker bindings, schema, migration, API routes or remote records until these gates close.
+
+## R2 writer identity hardening — duplicated browser tabs (2026-12-30)
+
+- `sessionStorage` is retained for same-tab reload continuity, but it is not a unique tab identity: browser Duplicate Tab may clone its contents.
+- Runtime now claims an origin-wide exclusive Web Lock named by the stored writer ID before it may persist or resume a Working Session. A duplicated tab that inherits an already-owned ID must claim a fresh writer ID; it cannot share the active writer lease.
+- Same-tab reload releases the document lock on unload and reacquires the same stored ID in the new document. The existing IndexedDB active-checkpoint lease remains the final persistence guard; Web Locks prevent cloned identity, IndexedDB lease prevents concurrent checkpoint takeover.
+- Browsers without Web Locks use a fresh writer ID per document. This is fail-closed for ownership but does not promise instant same-tab reload continuity; a prior checkpoint may need to expire or be recovered through the existing explicit recovery flow.
+- Browser acceptance must exercise two pages in the same browser context, copy the first page's sessionStorage writer ID into the second page, and prove the second page receives a different ID while the first keeps ownership. Also retain same-tab reload and two-tab IndexedDB lease race tests.
