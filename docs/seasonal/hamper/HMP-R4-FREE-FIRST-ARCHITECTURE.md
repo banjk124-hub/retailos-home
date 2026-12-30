@@ -77,15 +77,23 @@ The server must still validate every command. Frontend validation improves respo
 
 ## 4. Customer and PII boundary
 
-- Customer is an optional association on the same Context aggregate. Anonymous Context remains valid.
+- Customer is an optional association on the same Context aggregate. A Context with `customer_id = NULL` is a normal no-Customer Hamper pick, not an anonymous Customer, anonymized profile or separate business workflow. No synthetic/default Customer row is created.
 - Customer is resolved at final Review, after composition. Changing Customer/destination must preserve the exact composition.
-- Phone remains the primary matching key from the owner-confirmed business rule. The exact normalization rules, shared-number handling, duplicate ambiguity and mandatory/optional status must be finalized before schema/UI implementation.
+- Phone remains the previously owner-selected primary matching key where a Customer is being identified. This does not make phone mandatory or unique. Canonicalization (country code/format), shared business/family numbers, duplicate records, collision handling and match confidence remain unresolved until supported by actual intake/source evidence; do not implement speculative auto-merge or auto-selection.
 - The inherited PR #369 fields (name, phone, planned set count and budget per set) are not all Customer columns. Current owner direction places common budget on the Context and allows a Gift Set override. Planned count belongs to the request/Context, not a permanent Customer attribute. Name and phone are candidate core identity fields; company name and MST were owner-supplied as optional metadata, but their necessity/visibility/retention must be revalidated before R5. Phone-primary matching does not make phone mandatory, and no unique-phone assumption is approved.
 - Do not add address, email, delivery date, deposit, payment status or other personal fields without explicit business approval.
+- **Customer retention:** retain each Customer record and its approved PII until an employee explicitly invokes the authorized Customer delete operation. No automatic TTL, scheduled expiry or automatic anonymization is permitted. Deletion requires explicit scope confirmation, active-employee authorization, atomic cascade and audit. This retention rule does not authorize adding unnecessary fields or broadening employee visibility.
 - Customer PII is not part of the local Working Session, IndexedDB draft, URL, analytics, Realtime payload, routine error or debug log.
 - Customer lookup is a server query returning only the minimum fields needed for employee confirmation. Do not persist lookup results in the Working Session or long-lived browser cache. Clear in-memory PII on logout, user switch and session expiry.
 - After commit, the local committed replica may retain opaque IDs, revision and non-PII summaries. Customer name/phone should remain memory-only unless a separate shared-device privacy decision approves encrypted/short-lived persistence.
-- Customer delete and Context/Hamper deletion are explicit destructive operations with named-scope confirmation and server audit. Customer cascade delete must be one atomic database transaction.
+- Customer delete and Context/Hamper deletion are explicit destructive operations with named-scope confirmation and server audit. Customer cascade delete must be one atomic database transaction. The active business model and Picked List must stop exposing the deleted Customer and its dependent Hamper data after authoritative commit; stale offline replicas must not resurrect it.
+
+### 4.1 Unified no-Customer and Customer-associated projection
+
+- Both cases use the same Context aggregate, Save/revision/idempotency lifecycle, authorization model and authoritative Picked List source.
+- No-Customer Contexts are projected as direct Hamper entries; do not create or display a placeholder/anonymous Customer group.
+- Customer-associated Contexts are grouped by Customer/pick context, showing only approved Customer fields, Pick date and Hamper count; expansion reveals the associated Hampers and Product Lines.
+- The difference is a read/presentation projection, not two data models, caches, workflows or commit paths.
 
 ## 5. Employee authorization
 
@@ -209,7 +217,7 @@ Supabase Free must not be treated as a paid backup/PITR service. Before real Cus
 - test a restore into an isolated DEV target and verify aggregate counts, revisions, Customer relationships, audit continuity and idempotency behavior;
 - document RPO/RTO and the manual recovery owner.
 
-Do not create a new paid backup product or new storage service. Existing R2/owner-controlled storage may be used only after its free quota and access isolation are verified. Backup retention is a Customer PII policy decision, not an arbitrary engineering TTL.
+Do not create a new paid backup product or new storage service. Existing R2/owner-controlled storage may be used only after its free quota and access isolation are verified. Backup retention is a Customer PII policy decision, not an arbitrary engineering TTL. The live Customer record is retained until explicit employee deletion; backups are encrypted, access-restricted recovery copies, not a parallel live Customer store. R4E must specify a finite backup-retention schedule and deletion propagation: after a Customer delete commits, the deletion must be represented in a protected non-PII recovery ledger or equivalent so a restore cannot silently resurrect the deleted Customer. Restores must replay/verify post-backup deletions before the restored dataset is made available. Exact backup retention duration and maximum deletion propagation window remain an owner-approved R4E decision; do not claim immediate erasure from every historical backup.
 
 ## 11. Implementation slices and exit gates
 
@@ -219,7 +227,7 @@ Do not create a new paid backup product or new storage service. Existing R2/owne
 ### R4B — Security and data contract
 Complete before schema:
 - reconfirm Customer name/phone requiredness and phone normalization/shared-number/duplicate policy;
-- define Customer PII visibility, retention, deletion and backup retention;
+- bind explicit-delete-only Customer retention (no TTL/anonymization), minimum necessary PII fields and employee visibility; specify cascade/audit behavior and backup restore/deletion semantics;
 - encode active employee/session permission checks and destructive-operation audit;
 - finalize exact persisted fields and numeric/monetary limits from actual business evidence.
 
