@@ -664,7 +664,7 @@ Do not collapse requested quantity into the sum of configured physical quantitie
 
 ### Initial Cloudflare-first hypothesis (superseded)
 
-Initial hypothesis only: Workers as trusted API boundary and D1 as a candidate aggregate store. This paragraph is superseded by the owner correction below: the project uses both Cloudflare and Supabase, and no Hamper provider is preselected. Client IndexedDB remains local Working State/committed projection, never the authority. Realtime transports invalidation/version signals only; receivers read authoritative state and reconcile.
+Historical initial hypothesis (superseded by R4 on 2026-12-30): Workers/D1 as a candidate aggregate store and provider not preselected. Current binding allocation is Supabase Postgres as the sole committed Hamper aggregate owner, with existing Cloudflare Auth and snapshot Workers retained. See HMP-R4-FREE-FIRST-ARCHITECTURE.md.
 
 Durable Objects are an optional coordination/event-delivery component, not a parallel database. Use them only if the required live cross-device behavior cannot be met acceptably with a simpler event/cursor mechanism. KV is non-authoritative configuration/cache only. R2 is for object files or retained artifacts when required; it is not needed merely to generate a quote locally. Queues, Workflows and Cron are workload-driven additions, not default dependencies.
 
