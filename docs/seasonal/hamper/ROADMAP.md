@@ -149,7 +149,7 @@ HMP-VS-00 is **closed for its defined landing/workspace scope**. See the closure
 - Owner visual acceptance: confirmed. No new Journey/Shell owner, business workflow, Hamper cache, DB schema/RPC/RLS, Realtime or Production work was part of this slice.
 - Physical iOS/Android, Tablet, screen-reader and full WCAG checks remain explicitly unclaimed and carry into RD-06/platform acceptance.
 
-### Next: unified Hamper Runtime on verified merged main
+### Historical sequence: unified Hamper Runtime on verified merged main (superseded by integrated PR #438)
 
 1. Audit the current Seasonal normalized product projection, exact row identity, provenance, freshness/LKG and existing Shared Cache consumer lifecycle. Do not add a second product-data source.
 2. Reconcile the audit against [RD-04](./HMP-RD-04-ARCHITECTURE-GATE.md) and [PCR-01 Data Architecture](./PCR01_DATA_ARCHITECTURE.md); record any changed source contract as a gate change, not an assumption.
