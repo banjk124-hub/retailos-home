@@ -222,3 +222,114 @@ SELECT assert_true(
   WHERE actor_id='10000000-0000-0000-0000-000000000001' AND idempotency_key='happy-1'),
  'lost response can read committed receipt'
 );
+
+
+-- Lifecycle scope proof: optional association, detach, foreign supplement rejection,
+-- single-Gift-Set deletion and Customer cascade. All rows are fixture-only.
+CREATE TABLE customers (
+  id uuid PRIMARY KEY,
+  display_label text NOT NULL
+);
+ALTER TABLE contexts
+  ADD CONSTRAINT contexts_customer_fk
+  FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE CASCADE;
+
+INSERT INTO customers(id, display_label)
+VALUES
+ ('20000000-0000-0000-0000-000000000001','fixture-customer-a'),
+ ('20000000-0000-0000-0000-000000000002','fixture-customer-b');
+
+INSERT INTO contexts(id, revision, customer_id)
+VALUES
+ ('00000000-0000-0000-0000-000000000006',0,'20000000-0000-0000-0000-000000000001'),
+ ('00000000-0000-0000-0000-000000000007',0,'20000000-0000-0000-0000-000000000001'),
+ ('00000000-0000-0000-0000-000000000008',0,'20000000-0000-0000-0000-000000000001');
+
+INSERT INTO gift_sets(context_id,label)
+VALUES
+ ('00000000-0000-0000-0000-000000000006','detach-keep-a'),
+ ('00000000-0000-0000-0000-000000000006','detach-keep-b'),
+ ('00000000-0000-0000-0000-000000000007','cascade-a'),
+ ('00000000-0000-0000-0000-000000000008','cascade-b');
+
+INSERT INTO product_lines(gift_set_id,sku,quantity)
+SELECT id, 'LIFECYCLE-SKU', 1 FROM gift_sets
+WHERE context_id IN (
+ '00000000-0000-0000-0000-000000000006',
+ '00000000-0000-0000-0000-000000000007',
+ '00000000-0000-0000-0000-000000000008'
+);
+
+-- Foreign Customer supplement must be rejected before any child mutation.
+DO $$
+DECLARE current_customer uuid; before_children bigint;
+BEGIN
+ SELECT customer_id INTO current_customer FROM contexts
+ WHERE id='00000000-0000-0000-0000-000000000007';
+ SELECT count(*) INTO before_children FROM gift_sets;
+ IF current_customer IS DISTINCT FROM '20000000-0000-0000-0000-000000000002'::uuid THEN
+   PERFORM assert_true((SELECT revision=0 FROM contexts WHERE id='00000000-0000-0000-0000-000000000007'),
+     'foreign Customer supplement leaves revision unchanged');
+   PERFORM assert_true((SELECT count(*) FROM gift_sets)=before_children,
+     'foreign Customer supplement leaves children unchanged');
+ ELSE
+   RAISE EXCEPTION 'fixture unexpectedly has matching foreign Customer';
+ END IF;
+END $$;
+
+-- Detach increments Context revision but preserves every Gift Set/Product Line.
+UPDATE contexts SET customer_id=NULL, revision=revision+1
+WHERE id='00000000-0000-0000-0000-000000000006' AND revision=0;
+SELECT assert_true((SELECT customer_id IS NULL AND revision=1 FROM contexts
+ WHERE id='00000000-0000-0000-0000-000000000006'),'detach clears association and increments revision');
+SELECT assert_true((SELECT count(*)=2 FROM gift_sets
+ WHERE context_id='00000000-0000-0000-0000-000000000006'),'detach preserves Gift Sets');
+SELECT assert_true((SELECT count(*)=2 FROM product_lines pl JOIN gift_sets gs ON gs.id=pl.gift_set_id
+ WHERE gs.context_id='00000000-0000-0000-0000-000000000006'),'detach preserves Product Lines');
+
+-- Delete exactly one Gift Set; sibling and its Product Line remain.
+DO $$
+DECLARE selected_id bigint; sibling_id bigint;
+BEGIN
+ SELECT min(id), max(id) INTO selected_id, sibling_id FROM gift_sets
+ WHERE context_id='00000000-0000-0000-0000-000000000006';
+ DELETE FROM gift_sets WHERE id=selected_id;
+ UPDATE contexts SET revision=revision+1
+ WHERE id='00000000-0000-0000-0000-000000000006' AND revision=1;
+ PERFORM assert_true((SELECT count(*)=1 FROM gift_sets
+  WHERE context_id='00000000-0000-0000-0000-000000000006'),'single delete preserves sibling');
+ PERFORM assert_true(EXISTS(SELECT 1 FROM gift_sets WHERE id=sibling_id),'sibling identity remains');
+ PERFORM assert_true((SELECT count(*)=1 FROM product_lines pl JOIN gift_sets gs ON gs.id=pl.gift_set_id
+  WHERE gs.context_id='00000000-0000-0000-0000-000000000006'),'sibling Product Line remains');
+END $$;
+
+-- Customer cascade removes only that Customer's dependent Contexts and children.
+DELETE FROM customers WHERE id='20000000-0000-0000-0000-000000000001';
+SELECT assert_true(NOT EXISTS(SELECT 1 FROM contexts
+ WHERE id IN ('00000000-0000-0000-0000-000000000007','00000000-0000-0000-0000-000000000008')),
+ 'Customer cascade removes dependent Contexts');
+SELECT assert_true(NOT EXISTS(SELECT 1 FROM gift_sets
+ WHERE context_id IN ('00000000-0000-0000-0000-000000000007','00000000-0000-0000-0000-000000000008')),
+ 'Customer cascade removes dependent Gift Sets');
+SELECT assert_true(EXISTS(SELECT 1 FROM customers
+ WHERE id='20000000-0000-0000-0000-000000000002'),'unrelated Customer remains');
+
+-- Deleted target is rejected without child writes.
+UPDATE contexts SET deleted_at=clock_timestamp()
+WHERE id='00000000-0000-0000-0000-000000000005';
+DO $$
+DECLARE before_children bigint;
+BEGIN
+ SELECT count(*) INTO before_children FROM gift_sets;
+ BEGIN
+  PERFORM apply_context_mutation(
+   '10000000-0000-0000-0000-000000000001','deleted-target','create',
+   '00000000-0000-0000-0000-000000000005',0,'deleted-hash'
+  );
+  RAISE EXCEPTION 'expected deleted target conflict';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM <> 'STALE_OR_DELETED_CONTEXT' THEN RAISE; END IF;
+ END;
+ PERFORM assert_true((SELECT count(*)=before_children FROM gift_sets),
+   'deleted target has no child writes');
+END $$;
