@@ -40,7 +40,7 @@ USING (
   )
 );
 
-GRANT USAGE ON SCHEMA realtime, private TO authenticated, anon;
+GRANT USAGE ON SCHEMA auth, realtime, private TO authenticated, anon;
 GRANT SELECT ON realtime.messages TO authenticated, anon;
 GRANT EXECUTE ON FUNCTION private.retailos_can_access_operational_data() TO authenticated, anon;
 
