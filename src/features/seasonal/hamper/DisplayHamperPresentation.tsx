@@ -422,10 +422,10 @@ function DisplayHamperExperienceView({
           </p>}
           <p>{reviewProjection.blockingCount} vấn đề cấu hình · {reviewProjection.warningCount} cảnh báo · {stockReview.acknowledgementMissingCount} ngoại lệ tồn chưa xác nhận.</p>
           {(() => {
-            const routing = getReviewRoutingReadiness(createAnonymousReviewRoutingState());
+            const routing = getReviewRoutingReadiness(createNoCustomerReviewRoutingState());
             return <section className="display-hamper__review-routing" data-review-customer-state="none" data-review-route={routing.ready ? routing.route : 'unresolved'} aria-labelledby="display-review-routing-title">
               <header><h3 id="display-review-routing-title">Khách hàng & yêu cầu</h3><span>Tùy chọn</span></header>
-              <p><strong>Chưa gắn khách hàng</strong> · Context này được lưu dưới dạng không gắn Customer.</p>
+              <p><strong>Chưa gắn khách hàng</strong> · Context hiện tại chưa gắn Customer.</p>
               <small>Không tạo hồ sơ khách hàng trống và không lưu thông tin cá nhân vào Working Session.</small>
             </section>;
           })()}
