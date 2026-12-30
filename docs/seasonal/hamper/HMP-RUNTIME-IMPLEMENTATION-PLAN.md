@@ -452,3 +452,14 @@ Current Supabase Free documentation describes 500 MB database/project, 50,000 MA
 - Proceed with R4 as a specification/proof slice: define the provider-neutral API contract and compare per-function Hybrid Cloudflare + Supabase allocation. Candidate execution may be Cloudflare Worker/API with Supabase Postgres aggregate authority and Supabase Realtime invalidation; D1 remains a valid alternative only if transaction, authorization, recovery and total cost evidence wins. The existing Auth Worker and Data snapshot Worker retain their current responsibilities.
 - R4 must specify the single aggregate owner, server-side permission checks, expected revision/CAS, idempotency, atomic child writes, uncertain-outcome read-back, post-commit invalidation, missed-event recovery, PII-safe payloads, backup/restore and quota headroom. Do not create schema/resources or implement remote Save during this proof step.
 - CSS minifier warning in CI #5106 (`Unexpected "}"` at concatenated CSS line 1427) is non-fatal and not yet attributed to a source file. Keep it as an audit item; no speculative brace removal.
+
+
+## 14. R4 execution decision — frontend-first / free-first (2026-12-30)
+
+See [HMP-R4-FREE-FIRST-ARCHITECTURE.md](./HMP-R4-FREE-FIRST-ARCHITECTURE.md) for the complete provider, security, transaction, realtime, recovery and capacity contract. This supersedes prior D1-first or provider-undecided candidate wording for Hamper.
+
+- R4A provider allocation: Supabase Postgres is the single committed Customer/Context aggregate owner; Supabase Auth remains identity authority; Supabase private Broadcast is the invalidation plane. Existing Cloudflare Auth Worker and Data Worker/R2 keep their current profile and snapshot responsibilities.
+- PWA is the execution plane for all local composition, price/stock calculations, Review, draft persistence and reconciliation. Server calls occur only for Customer lookup, authoritative read, explicit Save/destructive operation and synchronization catch-up.
+- No new Worker, D1, Supabase Edge Function, Durable Object, Queue or KV is needed for the current Hamper workload. Direct authenticated RPC avoids extra infrastructure and a second authorization hop.
+- R4B–R4E remain required proof slices: Customer/PII contract, RLS/RPC security, atomic transaction/CAS/idempotency, Broadcast authorization/recovery, encrypted backup/restore and whole-RetailOS Free quota measurement.
+- Do not apply a Hamper migration or deploy remote Save until those gates pass. R5 owns schema/RPC/authoritative Save/Picked List implementation after R4 exit.
