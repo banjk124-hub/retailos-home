@@ -1057,3 +1057,23 @@ Do not mark Runtime accepted from UI appearance alone. Evidence must cover domai
 - A persistence failure caused by foreign ownership stops further automatic heartbeat/debounce retries in that tab. This prevents a stale tab from silently taking over when the current owner's lease later expires.
 - Discard reads the active checkpoint and clears it only when session identity and writer ownership still match; a foreign tab's checkpoint is not removed.
 - Added a browser test for Session Switcher resume rejection while a second tab holds a live lease. Exact-head CI for this final source/test head remains pending.
+
+
+## 2026-12-30 — R2 accepted; R3A Review routing in progress
+
+### R2 — Context / Gift Set Working State
+
+- **ACCEPTED for automated DEV CI.** RetailOS CI #5076, run `52683106077`, passed on exact head `cf454b28463ff00e8bfc302c51416d35aecfb354`.
+- Completed checks include preflight, TypeScript/production build, Cloudflare Auth/Data contract suites, responsive/runtime evidence, Data Platform IndexedDB/recovery and Hamper browser tests.
+- R2 preserves one Context Working State owner and IndexedDB v3 stores. Migration, multi-Gift-Set round-trip, explicit resume, live/malformed/expired writer lease and concurrent takeover are covered.
+- Physical-device acceptance remains open; no claim is made for iOS Safari/Android Chrome.
+
+### R3A — Review routing foundation
+
+- Added `contextReviewRoutingModel.ts`: PII-free state for anonymous, unresolved and resolved Customer identity; explicit new Context and eligible supplement destinations; Customer-change destination invalidation; same-Customer/eligibility/revision guards.
+- Added routing model tests to preflight and a Playwright test for the anonymous Review route.
+- Wired Review to state the valid anonymous destination when no Customer is selected. It does not create an empty Customer and does not enable Commit.
+- Updated ED and PCR-01 alongside runtime to specify Review placement, route semantics, privacy boundary, motion/focus behavior and acceptance.
+- **Still gated:** existing Customer lookup, phone normalization/duplicate resolution, new Customer matching and eligible Context retrieval. Current DEV has no authoritative Customer/Context read source; do not invent a local cache or infer a match.
+- No Customer PII persistence, provider/schema, Worker, D1, Supabase, remote Save, Picked List, Realtime or Production mutation.
+- R3A is not full R3 acceptance. Continue the Customer/provider read-boundary audit and R4 contract proof before wiring Customer selection and supplement UI.
