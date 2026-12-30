@@ -49,6 +49,21 @@ function createId(): string {
     : 'display-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
 }
 
+function createTabWriterId(): string {
+  const key = 'retailos:hamper-display-writer-id';
+  try {
+    const existing = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(key) : null;
+    if (existing) return existing;
+    const writerId = createId();
+    if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(key, writerId);
+    return writerId;
+  } catch {
+    // Storage can be unavailable in restricted browser contexts. The lease
+    // still protects writes; only same-tab reload continuity is unavailable.
+    return createId();
+  }
+}
+
 export function DisplayHamperWorkspace({ onBack }: Props) {
   const journeyController = useJourneyController();
   const journeyPageIdentity = useJourneyPageIdentity();
@@ -85,7 +100,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const pendingAddRowIdsRef = useRef(new Set<string>());
   const persistedFingerprintRef = useRef<string | null>(null);
   const sessionIdRef = useRef<string | null>(null);
-  const writerIdRef = useRef(createId());
+  const writerIdRef = useRef(createTabWriterId());
   const createdAtRef = useRef<string | null>(null);
   const restoreBasketExpandedRef = useRef(false);
   const lines = useMemo(() => workingContext?.giftSets.find((giftSet) => giftSet.id === workingContext.activeGiftSetId)?.lines ?? [], [workingContext]);
