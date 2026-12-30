@@ -1,12 +1,12 @@
 # HMP Runtime Implementation Plan
 
-**Status:** DEV Runtime is being delivered in dependency-ordered vertical slices from the audited post-PR #428 main. R1 is implemented on an isolated branch; exact-head CI and source review are pending.  
-**Baseline:** `385c0abb7311d5b71f1c0f819bfee444796463bf` (PR #428 merge).  
-**Baseline CI:** RetailOS CI run #4960 (`51861712666`) — SUCCESS on the exact main commit.  
-**Execution branch:** `feat/hamper-r1-review-stock-ack`.  
-**Environment boundary:** DEV only. No Production deployment, data, schema or configuration changes.
+**Status:** DEV Runtime and its business/data/ED specifications are being delivered together in dependency-ordered vertical slices on PR #438. R2 Context/Gift Set continuity and R3A PII-free Review routing are implemented; R4B–R4E remain in progress and must be evidenced before R5 remote schema/commit work.  
+**Current execution branch:** `feat/hamper-self-selected-unified-completion` (PR #438; query exact head and CI live).  
+**Environment boundary:** DEV only. No Production deployment, data, schema or configuration changes. Historical baseline details below are retained as point-in-time audit evidence.
 
 ## 1. Objective and governing decisions
+
+**Execution rule:** Business specification, PCR-01, feature ED and runtime advance together within the same vertical slice and PR. A documentation-only merge is not a prerequisite for runtime work. Each slice must state its business/data contract, ED state behavior, runtime implementation, automated evidence and remaining physical-device/owner acceptance. Do not expand into unrelated platform cleanup.
 
 Move the unified Hamper workflow from local product discovery and Review-only behavior to a safe operational workflow. Preserve the existing Display workspace as the implementation foundation; do not restore retired legacy Hamper code, stores, RPCs or migrations.
 
