@@ -817,9 +817,9 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
 
     // Acquire the active checkpoint lease before exposing the restored session
     // as editable. A second tab cannot resume an actively owned checkpoint.
-    const { retainedAt: _retainedAt, ...sessionState } = session;
     const checkpoint: DisplayWorkingState = {
-      ...sessionState,
+      ...session,
+      retainedAt: undefined,
       updatedAt: new Date().toISOString(),
       writerId: writerIdRef.current,
       leaseExpiresAt: new Date(Date.now() + 45_000).toISOString(),
