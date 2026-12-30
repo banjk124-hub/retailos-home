@@ -1196,3 +1196,13 @@ No Supabase schema/RPC/RLS/Realtime publication, Cloudflare resource, secret, bi
 - The first R5 release is no-Customer and does not accept/persist Customer PII. No Customer lookup, matching, manual identity entry or Customer CRUD is in scope. The logical relationship remains nullable; no synthetic Customer or assumed data source.
 - Initial audit is restricted to non-PII operational metadata (trusted actor UUID, operation, opaque target, revisions, outcome, timestamp and correlation/idempotency reference); no payload, Customer, product, price or budget fields.
 - Proposed audit retention is 12 months with controlled purge. Future Customer PII/CRUD reopens a separate privacy/security gate.
+
+## 2026-12-30 — CI #5198 complete; R4 shared platform evidence refresh
+
+- Exact-head RetailOS CI #5198, run 52762971515, completed SUCCESS on 17c11ff4f07f07131cf7497b577fe04ea335141b. Preflight, TypeScript/production build, Auth Worker tests, Data Worker tests, responsive/runtime Playwright, IndexedDB/recovery and Hamper geometry evidence steps passed. The optional responsive evidence upload step was skipped by workflow condition; the test job itself succeeded.
+- Isolated R4 PostgreSQL workflow 52762971523 also completed SUCCESS on the same head.
+- Added canonical whole-application capacity ledger: docs/platform/RETAILOS-PLATFORM-CAPACITY-LEDGER.md. Provider quotas are shared RetailOS-wide pools; no module, including Hamper, owns a provider's published Free allowance.
+- Read-only 24-hour baseline: Cloudflare Workers estimated 2,964 combined invocations/day; Auth Worker approximate max sampled CPU 9.042 ms against 10 ms hard limit (above 8.5 ms warning threshold); R2 current Standard footprint 12 objects / 1,848,403 payload bytes; Supabase DB size 12,777,139 bytes. These are first-window measurements, not seasonal or monthly headroom proof.
+- Supabase logs contained 346 records in the same window, including eight Realtime log records. These are log events, not quota-unit counts. Supabase egress, Realtime messages, peak WebSocket clients, MAU, Storage bytes and physical disk remain unmeasured. R2 monthly GB-month and Class A/Class B operations remain unmeasured.
+- R4A CLOSED; R4B CLOSED for the initial no-Customer/no-PII release; R4C isolated fixture PASS; R4D and R4E remain OPEN. R4D still needs actual Supabase Realtime private-channel integration proof. R4E still needs representative 30-day/seasonal telemetry, per-module forecasts, Auth CPU profiling, and owner acceptance of recovery objectives.
+- PR #438 remains Draft/Open/unmerged. No Supabase schema/RPC/RLS/Realtime setting, Cloudflare resource, Billing setting or Production resource was changed.
