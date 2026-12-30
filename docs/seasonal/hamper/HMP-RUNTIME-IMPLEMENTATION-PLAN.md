@@ -363,7 +363,7 @@ R2 replaces flat-only state ownership with a Context/Gift Set working aggregate 
 
 ### R2 — Context and multi-Gift-Set Working State
 
-<badge>Exact-head CI passed</badge>
+**Status: exact-head CI passed.**
 
 - Exact head: `cf454b28463ff00e8bfc302c51416d35aecfb354`.
 - RetailOS CI #5076 / run `52683106077`: SUCCESS.
