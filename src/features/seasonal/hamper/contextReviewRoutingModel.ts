@@ -27,7 +27,7 @@ export type ReviewRoutingState = {
 
 export type ReviewRoutingReadiness =
   | { ready: true; route: 'anonymous-new-context' | 'customer-new-context' | 'customer-supplement' }
-  | { ready: false; reason: 'customer-resolution-required' | 'destination-required' | 'supplement-not-eligible' | 'customer-destination-mismatch' };
+  | { ready: false; reason: 'customer-resolution-required' | 'destination-required' | 'customer-destination-mismatch' };
 
 export type EligibleReviewContext = {
   id: string;
@@ -58,9 +58,17 @@ export function chooseReviewSupplement(
   state: ReviewRoutingState,
   target: EligibleReviewContext,
 ): ReviewRoutingState {
-  if (state.customer.kind !== 'resolved') return state;
-  if (!target.eligible || !target.id.trim() || !Number.isSafeInteger(target.revision) || target.revision < 0) return state;
-  if (target.customerId !== state.customer.customerId) return state;
+  if (state.customer.kind !== 'resolved') return { ...state, destination: null };
+  if (!state.customer.customerId.trim()
+    || !target.eligible
+    || !target.id.trim()
+    || !target.customerId.trim()
+    || !Number.isSafeInteger(target.revision)
+    || target.revision < 0
+    || target.customerId !== state.customer.customerId) {
+    // A rejected target selection must not leave an earlier destination armed.
+    return { ...state, destination: null };
+  }
   return {
     ...state,
     destination: {
@@ -81,7 +89,14 @@ export function getReviewRoutingReadiness(state: ReviewRoutingState): ReviewRout
       route: state.customer.kind === 'anonymous' ? 'anonymous-new-context' : 'customer-new-context',
     };
   }
-  if (state.customer.kind !== 'resolved') return { ready: false, reason: 'customer-destination-mismatch' };
-  if (state.destination.customerId !== state.customer.customerId) return { ready: false, reason: 'customer-destination-mismatch' };
+  if (state.customer.kind !== 'resolved'
+    || !state.customer.customerId.trim()
+    || !state.destination.contextId.trim()
+    || !state.destination.customerId.trim()
+    || !Number.isSafeInteger(state.destination.expectedRevision)
+    || state.destination.expectedRevision < 0
+    || state.destination.customerId !== state.customer.customerId) {
+    return { ready: false, reason: 'customer-destination-mismatch' };
+  }
   return { ready: true, route: 'customer-supplement' };
 }
