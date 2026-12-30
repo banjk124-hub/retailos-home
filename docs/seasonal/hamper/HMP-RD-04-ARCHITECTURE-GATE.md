@@ -657,3 +657,14 @@ This contract supersedes earlier Archive/Restore lifecycle proposals for the cur
 - Any temporary non-PII tombstone needed for offline synchronization is technical deletion metadata, not an archived business record, and requires explicit retention.
 
 See [HMP-SPEC-06](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md) §§5–7 and [PCR-01](./PCR01_DATA_ARCHITECTURE.md) for detailed invariants and acceptance tests.
+
+
+## 17. R4 provider decision — local compute, shared committed truth (2026-12-30)
+
+The current binding technical direction is documented in [HMP-R4-FREE-FIRST-ARCHITECTURE.md](./HMP-R4-FREE-FIRST-ARCHITECTURE.md). It supersedes earlier D1-preferred and equal-candidate provider hypotheses.
+
+- Supabase Postgres owns committed Customer/Context aggregates and transactionally enforced revisions. PWA calls narrow RPCs using the authenticated employee JWT; RLS and RPC checks enforce active-session/employee authorization.
+- Cloudflare remains in its existing role: Auth Worker profile/session gate and Data Worker/R2 snapshot distribution. Do not create a new Hamper Worker or duplicate aggregate store.
+- All calculations and unsaved edits stay local. Realtime is a post-commit invalidation signal; clients reread the authoritative aggregate. Missed events recover through snapshot catch-up on open/foreground/reconnect.
+- D1 is not selected for Hamper because its Free daily row limits are hard enforced; it remains available for another workload only if a separate whole-RetailOS capacity and transaction proof justifies it.
+- R4 architecture allocation is closed for implementation planning. R4B Customer/PII, R4C transaction proof, R4D realtime recovery and R4E backup/free-tier proof remain exit gates. No database schema or remote Save is deployed by this decision.
