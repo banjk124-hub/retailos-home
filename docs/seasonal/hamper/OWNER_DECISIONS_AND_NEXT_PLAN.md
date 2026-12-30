@@ -198,7 +198,7 @@ Design and implement one authoritative committed Hamper contract supporting both
 - atomic create/update by revision;
 - idempotent requests and unknown-outcome recovery;
 - one shared Realtime invalidation;
-- authoritative reconciliation and bootstrap/cursor-gap recovery;
+- authoritative reconciliation and snapshot catch-up on open/foreground/reconnect;
 - Customer detach/delete, Hamper delete and offline deletion reconciliation;
 - offline, multi-device, stale/duplicate event and concurrent revision tests.
 
@@ -485,7 +485,7 @@ The uploaded workbook “mini go! - Mẫu bảng báo giá khách hàng.xlsx” 
 Cloudflare is the preferred primary application/backend platform, with Supabase retained only where an audited requirement justifies it. Target direction for architecture evaluation:
 
 - **Workers**: application API and trusted server-side business/authorization boundary.
-- **D1**: candidate authoritative relational store for Customer, Context, Hamper configurations, Product Lines and committed revisions, subject to transaction/concurrency proof.
+- **D1**: historical candidate only; superseded by R4. Supabase Postgres is the single committed Hamper aggregate owner; no D1 Hamper database will be created under the current allocation.
 - **Durable Objects**: optional coordination/realtime channel only where per-Context serialization or live invalidation is demonstrably needed; not a second source of truth.
 - **R2**: optional object storage for later server-retained exports/assets; local quote generation does not require R2.
 - **KV**: configuration or disposable/non-authoritative cache only; never the transactional Customer/Context source.
