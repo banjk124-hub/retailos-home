@@ -984,3 +984,15 @@ This correction supersedes earlier “no-Customer Context/no-Customer Hamper” 
 - Backup copies require encryption and restricted access. R4E must define finite retention and replay/verify post-backup deletions before restore publication; a tombstone must not retain deleted PII.
 
 R4B is not fully closed until optional Customer PII visibility/handling (only if a future voluntary Customer association stores PII) and non-PII destructive audit retention are evidenced. Numeric contract is now fixed: quantities and VND amounts use exact safe integers, with overflow/fractional values rejected. No Customer field, name, phone or lookup is required for Hamper operation. No schema/RPC/RLS changes are authorized by this amendment.
+
+
+## R4 quota governance amendment — shared RetailOS platform envelope (2026-12-30)
+
+Hamper is not assigned the published provider quota. Supabase organization/project resources and Cloudflare account/Workers/R2 resources are shared by the whole RetailOS application, including future modules whose demand is not yet known.
+
+- Maintain one consolidated resource ledger with provider scope, published ceiling/source/date, existing measured baseline, module forecasts and actuals, seasonal peak, reserve, 70%/85% thresholds, owner and mitigation.
+- Normal aggregate planning target is at or below 70% of each provider resource limit. Above 70% requires an owner-visible forecast and optimization plan; above 85% throttles non-essential growth/background work. At least 15% remains unallocated as platform reserve. Provider limits remain hard ceilings, not spending targets.
+- Forecast each resource in its actual accounting window using action volume × resource cost per action, plus existing baseline and retry/recovery allowance. Unknown costs are unmeasured, never zero.
+- Existing Cloudflare Auth/Data Workers, SnapshotHub and R2 consumption count against the shared baseline. Supabase DB size and physical disk, egress, Realtime messages and peak connections are tracked as separate dimensions. Client IndexedDB/device resources are also budgeted at app level.
+- New modules request incremental allocations and trigger consolidated reforecasting. No module may assume unused quota belongs to it. No automatic paid upgrade or hidden paid fallback.
+- R4E must evaluate the whole RetailOS workload and a 60-employee peak scenario with reserve for future modules; a Hamper-only calculation cannot satisfy capacity acceptance.
