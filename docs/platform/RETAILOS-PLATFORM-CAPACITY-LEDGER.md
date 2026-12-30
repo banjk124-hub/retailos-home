@@ -47,7 +47,7 @@ The figures below are published Free-tier ceilings checked on 2026-12-30. They a
 | Cloudflare Workers requests | 100,000 | 70,000 | Per account per day, across all Workers |
 | Cloudflare Workers CPU | 10 ms | 7 ms | Per invocation; not a monthly pool |
 | Cloudflare Workers subrequests | 50 | 35 | Per invocation |
-| Cloudflare Workers memory | 128 MB | 89.6 MB | Per invocation; keep actual peak well below this ceiling |
+| Cloudflare Workers memory | 128 MB | 89.6 MB | Per isolate; not a per-invocation pool |
 | Cloudflare R2 Standard storage | 10 GB-month | 7 GB-month | Account-wide Standard storage |
 | Cloudflare R2 Class A operations | 1,000,000 | 700,000 | Monthly, account-wide |
 | Cloudflare R2 Class B operations | 10,000,000 | 7,000,000 | Monthly, account-wide |
@@ -82,16 +82,17 @@ Cloudflare Analytics SQL `events.workersInvocations` was queried for the window 
 
 The query used a 30-day time range, but available Worker events begin at **2026-12-12 04:45:43 UTC** and end at **2026-12-30 13:51:35 UTC** (about 18.4 days of event coverage). This is not a complete 30-day baseline.
 
-| Existing Worker | Estimated invocations over available coverage | Weighted average CPU | Approx. max sampled CPU | Estimated subrequests | Response bytes | Approx. max memory | Approx. max subrequests/invocation |
+| Existing Worker | Estimated invocations over available coverage | Weighted average CPU | Approx. max sampled CPU | Estimated subrequests | Response bytes | Approx. max subrequests/invocation |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| retailos-data-dev | 34,406 | 0.478 ms | 9.100 ms | 3,579 total | 37,259,955 | 2.53 MB | 2 |
-| retailos-auth-dev | 2,500 | 5.126 ms | 17.308 ms | 6,055 total | 728,036 | 2.15 MB | 8 |
+| retailos-data-dev | 34,406 | 0.478 ms | 9.100 ms | 3,579 total | 37,259,955 | 2 |
+| retailos-auth-dev | 2,500 | 5.126 ms | 17.308 ms | 6,055 total | 728,036 | 8 |
 | **Combined** | **36,906** | — | — | **9,634 total** | **37,987,991** | — | — |
 
 - Highest observed daily bin in the available period was approximately **5,165 invocations** on 2026-12-23 (Auth 381 + Data 4,784), about 5.17% of the shared 100,000/day ceiling. This is observed traffic, not a seasonal peak or forecast for 60 employees.
 - Auth Worker CPU is the material risk: the weighted sample estimates **102 successful invocations above 10 ms** and **239 above 8.5 ms**; the approximate maximum sampled value is **17.308 ms**. The usage dataset reports usageModel = standard and status = success; no Billing/plan inspection was performed, so do not infer why those invocations completed. For a Free-first design, they exceed the published 10 ms baseline and require profiling/optimization.
 - The Auth CPU query includes about 2,452 successful weighted invocations; counts are estimates from adaptive-sampled telemetry, not a p99 or complete request trace.
-- Worker memory and subrequest counts are comfortably below published per-invocation ceilings in this sample. Auth approximate max memory was 2.15 MB and max subrequests 8; Data values were 2.53 MB and 2. The approximate max CPU, not memory or subrequest count, is the current capacity risk.
+- Successful Data Worker invocations had an approximate maximum CPU of 7.554 ms, with no weighted successes above 8.5 ms or 10 ms. The 9.100 ms overall maximum came from a responseStreamDisconnected sample; one weighted event in that status exceeded 8.5 ms. Auth successful invocations had 102 weighted estimates above 10 ms and 239 above 8.5 ms.
+- Approximate maximum subrequests were 8 for Auth and 2 for Data, below the per-invocation ceiling of 50. The Workers analytics memoryUsageBytes field is not validated as the isolate-level high-water mark; do not use its values to claim compliance with the 128 MB per-isolate memory ceiling. Memory headroom remains unmeasured.
 - A route-level HTTP analytics query saw 367 external /auth/me requests to the Auth Worker in the longer-range window, while Worker invocation telemetry counted more internal invocations. Data Worker service-binding calls also use the Auth Worker, so public HTTP route counts do not represent all Auth Worker work.
 - To reduce avoidable shared Auth CPU/DB work without weakening session checks, the current PR adds an internal /auth/verify endpoint for Data Worker service-binding calls. It verifies the JWT and calls the existing retailos_is_session_live RPC, which checks an active employee, must_change_password = false, and session creation after credential_updated_at; it does not fetch or return the employee profile. Data Worker only needs this live-session decision. This change is source/test-only in PR #438 and is not deployed or performance-measured yet. Do not cache live-session decisions or bypass the RPC.
 
