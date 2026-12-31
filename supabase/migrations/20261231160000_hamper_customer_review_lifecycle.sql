@@ -10,6 +10,14 @@ create index if not exists hamper_contexts_customer_updated_idx
   on public.hamper_contexts (customer_id, updated_at desc)
   where customer_id is not null;
 
+create index if not exists hamper_customers_phone_digits_idx
+  on public.hamper_customers (pg_catalog.regexp_replace(customer_phone, '[^0-9]', '', 'g'))
+  where customer_phone is not null;
+
+create index if not exists hamper_customers_name_prefix_idx
+  on public.hamper_customers (lower(customer_name) text_pattern_ops)
+  where customer_name is not null;
+
 create or replace function private.save_hamper_context_impl(
   p_request_id uuid,
   p_operation text,
