@@ -6,6 +6,9 @@ import { useShellNavigationOverlay } from '../../../platform/shell/shellNavigati
 import './HamperKitWorkspace.css';
 import { DisplayHamperWorkspace } from './DisplayHamperWorkspace';
 import { HamperPickedList } from './HamperPickedList';
+import { getHamperContext, deleteHamperGiftSet, HamperCommitError } from './hamperCommitGateway';
+import { getDisplayWorkingScopeId, readDisplayPendingCommitIntent, saveDisplayPendingCommitIntent, clearDisplayPendingCommitIntent } from './displayHamperData';
+import type { HamperContextInvalidation } from './hamperRealtime';
 
 type Props = {
   onWorkspaceChange: (open: boolean) => void;
@@ -38,6 +41,8 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
   const [closing, setClosing] = useState(false);
   const [displayPhase, setDisplayPhase] = useState<'closed' | 'opening' | 'open' | 'closing'>('closed');
   const [pickedListRefreshToken, setPickedListRefreshToken] = useState(0);
+  const [pendingEditContextId, setPendingEditContextId] = useState<string | null>(null);
+  const [contextInvalidation, setContextInvalidation] = useState<HamperContextInvalidation | null>(null);
   const displayCardRef = useRef<HTMLElement | null>(null);
   const displayOverlayRef = useRef<HTMLDivElement | null>(null);
   const displayOriginRef = useRef<DOMRect | null>(null);
@@ -185,8 +190,79 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
     requestAnimationFrame(() => entryRef.current?.focus({ preventScroll: true }));
   }, [open, onWorkspaceChange, prefersReducedMotion]);
 
-  const openDisplay = useCallback(() => {
+  const deleteCommittedGiftSet = useCallback(async (contextId: string, giftSetId: string) => {
+    const userId = await getDisplayWorkingScopeId();
+    if (!userId) throw new Error('Phiên nhân viên chưa sẵn sàng để xóa Gift Set.');
+    const sessionId = 'delete-gift-set:' + contextId + ':' + giftSetId;
+    type DeletePayload = {
+      operation: 'delete_gift_set';
+      contextId: string;
+      giftSetId: string;
+      expectedRevision: number;
+    };
+
+    let pending = await readDisplayPendingCommitIntent<DeletePayload>(userId, sessionId);
+    if (!pending) {
+      const current = await getHamperContext(contextId);
+      if (!current) {
+        setPickedListRefreshToken((value) => value + 1);
+        return;
+      }
+      if (!current.giftSets.some((giftSet) => giftSet.id === giftSetId)) {
+        setPickedListRefreshToken((value) => value + 1);
+        throw new Error('Gift Set đã được thay đổi trên thiết bị khác. Danh sách đã được yêu cầu làm mới.');
+      }
+      if (typeof crypto === 'undefined' || typeof crypto.randomUUID !== 'function') {
+        throw new Error('Thiết bị chưa hỗ trợ khóa giao dịch an toàn để xóa.');
+      }
+      const payload: DeletePayload = {
+        operation: 'delete_gift_set',
+        contextId,
+        giftSetId,
+        expectedRevision: current.revision,
+      };
+      pending = {
+        requestId: crypto.randomUUID(),
+        createdAt: new Date().toISOString(),
+        payload,
+      };
+      await saveDisplayPendingCommitIntent(userId, sessionId, pending);
+    }
+
+    try {
+      await deleteHamperGiftSet(
+        pending.requestId,
+        pending.payload.contextId,
+        pending.payload.giftSetId,
+        pending.payload.expectedRevision,
+      );
+      // Keep the immutable intent until the authoritative read-back succeeds.
+      await clearDisplayPendingCommitIntent(userId, sessionId, pending.requestId);
+      setPickedListRefreshToken((value) => value + 1);
+    } catch (error) {
+      if (error instanceof HamperCommitError && error.outcome === 'rejected') {
+        await clearDisplayPendingCommitIntent(userId, sessionId, pending.requestId);
+        setPickedListRefreshToken((value) => value + 1);
+      }
+      // Unknown result deliberately retains the request ID/payload. A repeated
+      // confirmation replays the same operation instead of deleting twice.
+      throw error;
+    }
+  }, []);
+
+  const handleHamperInvalidation = useCallback((event: HamperContextInvalidation | null) => {
+    if (!event) {
+      setContextInvalidation(null);
+      return;
+    }
+    setContextInvalidation((current) => current?.contextId === event.contextId
+      && current.revision >= event.revision ? current : event);
+  }, []);
+
+  const openDisplay = useCallback((editContextId?: string) => {
     if (displayPhase !== 'closed' || !displayCardRef.current) return;
+    setPendingEditContextId(editContextId ?? null);
+    setContextInvalidation(null);
     displayOriginRef.current = displayOriginRef.current ?? displayCardRef.current.getBoundingClientRect();
     setDisplayPhase('opening');
   }, [displayPhase]);
@@ -252,6 +328,8 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
       displayAnimationRef.current = null;
       setDisplayPhase('closed');
       displayOriginRef.current = null;
+      setPendingEditContextId(null);
+      setContextInvalidation(null);
       setPickedListRefreshToken((current) => current + 1);
       requestAnimationFrame(() => displayCardRef.current?.focus({ preventScroll: true }));
       return;
@@ -279,6 +357,8 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
     displayAnimationRef.current = null;
     setDisplayPhase('closed');
     displayOriginRef.current = null;
+    setPendingEditContextId(null);
+    setContextInvalidation(null);
     setPickedListRefreshToken((current) => current + 1);
     requestAnimationFrame(() => displayCardRef.current?.focus({ preventScroll: true }));
   }, [displayPhase, prefersReducedMotion]);
@@ -403,7 +483,12 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
                 <div><span>YOUR CONFIRMED COLLECTION</span><h2 id="hamper-picked-title">Danh sách Hamper đã pick</h2></div>
                 <span className="hamper-picked__mark"><PackageCheck size={19} /></span>
               </div>
-              <HamperPickedList refreshToken={pickedListRefreshToken} />
+              <HamperPickedList
+                refreshToken={pickedListRefreshToken}
+                onEdit={(contextId) => openDisplay(contextId)}
+                onDeleteGiftSet={deleteCommittedGiftSet}
+                onInvalidation={handleHamperInvalidation}
+              />
             </section>
             <footer className="hamper-workspace__footer" data-hamper-reveal="footer" data-reveal-delay="210">
               <span>RETAILOS <i /> SEASONAL</span><span>MADE FOR MEANINGFUL GIFTING</span>
@@ -420,7 +505,11 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
           aria-label="Không gian Hamper tự chọn"
           tabIndex={-1}
         >
-          <DisplayHamperWorkspace onBack={() => void closeDisplay()} />
+          <DisplayHamperWorkspace
+            onBack={() => void closeDisplay()}
+            initialEditContextId={pendingEditContextId}
+            contextInvalidation={contextInvalidation}
+          />
         </div>,
         document.body,
       )}
