@@ -428,10 +428,11 @@ async function runHamperJourney(
       && failure.includes('ERR_NAME_NOT_RESOLVED');
     const isExpectedCiPlaceholderFailure = isExpectedRealtimePlaceholderFailure
       || isExpectedPickedListPlaceholderFailure;
-    if (
-      isExpectedCiPlaceholderFailure
-      || (url.startsWith('wss://retailos-data-dev.go-retailos.workers.dev/ws') && failure.includes('403'))
-    ) {
+    const isExpectedDataWorkerHandshakeRejection = parsedUrl?.protocol === 'wss:'
+      && parsedUrl.hostname === 'retailos-data-dev.go-retailos.workers.dev'
+      && parsedUrl.pathname === '/ws'
+      && failure.includes('403');
+    if (isExpectedCiPlaceholderFailure || isExpectedDataWorkerHandshakeRejection) {
       externalTransportErrors.push(`${url}: ${failure}`);
       return;
     }
@@ -449,7 +450,10 @@ async function runHamperJourney(
       externalTransportErrors.push(value);
       return;
     }
-    if (value.includes('Unexpected response code: 403')) {
+    if (
+      value.includes("WebSocket connection to 'wss://retailos-data-dev.go-retailos.workers.dev/ws")
+      && value.includes('Unexpected response code: 403')
+    ) {
       externalTransportErrors.push(value);
       return;
     }
