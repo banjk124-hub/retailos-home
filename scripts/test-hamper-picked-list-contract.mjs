@@ -45,6 +45,9 @@ assert.match(customerGateway, /rpc\('search_hamper_customers'/);
 assert.match(customerGateway, /rpc\('get_hamper_customer'/);
 assert.match(customerGateway, /kind: 'supplement-select'/);
 assert.match(customerPresentation, /destination: \{ kind: 'supplement-select' \}/);
+assert.match(displayWorkspace, /destination\?\.kind !== 'new-context'/);
+assert.match(reviewPresentation, /reviewCustomerSelection\.destination\?\.kind !== 'supplement'/);
+assert.match(reviewPresentation, /'Bổ sung vào đơn'/);
 assert.match(customerGateway, /never in IndexedDB/);
 assert.match(gateway, /context\.giftSets\.length !== entry\.giftSetCount/);
 
