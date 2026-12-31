@@ -837,7 +837,9 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, in
 
   const closeSessionSwitcher = () => closeDisplayOverlay('sessions', sessionSwitcherRef, () => setSessionSwitcherOpen(false));
   const closeReview = () => {
-    if (['saving', 'unknown', 'success'].includes(commitState.status)) return;
+    // Unknown outcome keeps the frozen idempotent intent, but the employee
+    // may leave Review and return to the basket to inspect the pending state.
+    if (commitState.status === 'saving' || commitState.status === 'success') return;
     return closeDisplayOverlay('review', reviewDialogRef, () => {
       setReviewOpen(false);
       setStockAcknowledgementKeys([]);
@@ -1652,6 +1654,24 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, in
           pendingCommitRef.current = { requestId: persisted.requestId, payload: frozen };
         }
       }
+      if (commitState.status === 'unknown') {
+        if (!pendingCommitRef.current) {
+          throw new HamperCommitError(
+            'Không tìm thấy khóa giao dịch đang chờ trên thiết bị. Không tạo đơn mới để tránh lưu trùng.',
+            'unknown',
+            'PENDING_COMMIT_INTENT_MISSING',
+          );
+        }
+        const resolved = await resolveHamperCommit(pendingCommitRef.current.requestId);
+        if (resolved) {
+          setCommitState({
+            status: 'success',
+            message: 'Đã xác nhận lần lưu trước bằng biên nhận máy chủ. Không gửi thêm giao dịch.',
+            receipt: resolved,
+          });
+          return;
+        }
+      }
       if (!pendingCommitRef.current) {
         if (typeof crypto === 'undefined' || typeof crypto.randomUUID !== 'function') {
           throw new HamperCommitError('Thiết bị chưa hỗ trợ tạo khóa giao dịch an toàn.', 'rejected', 'IDEMPOTENCY_KEY_UNAVAILABLE');
@@ -1970,6 +1990,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, in
       onSelectGiftSet={chooseGiftSet}
       onRemoveGiftSet={removeGiftSet}
       onGiftSetQuantityChange={changeGiftSetQuantity}
+      commitLocked={['saving', 'unknown', 'success'].includes(commitState.status) || Boolean(pendingCommitRef.current)}
       itemCount={itemCount}
       total={total}
       requestBack={requestBack}
