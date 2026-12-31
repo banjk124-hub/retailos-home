@@ -92,8 +92,26 @@ export function HamperReviewCustomerSection({ selection, onChange, locked = fals
     onChange({ kind: 'new', customerName: selection.kind === 'new' ? selection.customerName : '', customerPhone: selection.kind === 'new' ? selection.customerPhone : '' });
   };
 
+  const reviewRoute = selection.kind === 'none'
+    ? 'no-customer-new-context'
+    : selection.kind === 'new'
+      ? 'new-customer-new-context'
+      : selection.destination?.kind === 'supplement'
+        ? 'existing-customer-supplement'
+        : selection.destination?.kind === 'new-context'
+          ? 'existing-customer-new-context'
+          : selection.destination?.kind === 'supplement-select'
+            ? 'existing-customer-destination-required'
+            : 'existing-customer-destination-unselected';
+
   return (
-    <section className="display-hamper__review-routing" aria-labelledby="display-review-routing-title" data-customer-mode={selection.kind}>
+    <section
+      className="display-hamper__review-routing"
+      aria-labelledby="display-review-routing-title"
+      data-customer-mode={selection.kind}
+      data-review-customer-state={selection.kind}
+      data-review-route={reviewRoute}
+    >
       <header>
         <div>
           <h3 id="display-review-routing-title">Thông tin khách hàng</h3>
@@ -105,7 +123,7 @@ export function HamperReviewCustomerSection({ selection, onChange, locked = fals
       {selection.kind === 'none' && (
         <>
           <p className="display-hamper__review-customer-empty">
-            Chưa gắn khách hàng. Đơn Hamper vẫn được lưu bình thường mà không tạo hồ sơ khách hàng.
+            Chưa gắn khách hàng. Context hiện tại chưa gắn Customer; không tạo hồ sơ khách hàng trống. Đơn Hamper vẫn được lưu bình thường.
           </p>
           {!locked && (
             <div className="display-hamper__review-customer-lookup">
