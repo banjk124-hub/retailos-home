@@ -39,7 +39,7 @@ import { assessContextStock, type ContextStockSnapshot } from './contextStockRev
 import { buildHamperCommitPayload } from './hamperCommitContract';
 import { HamperCommitError, getHamperContext, resolveHamperCommit, saveHamperContext, type HamperCommitCommand, type HamperCommitReceipt } from './hamperCommitGateway';
 import { getHamperCustomer } from './hamperCustomerGateway';
-import type { HamperReviewCustomerSelection } from './hamperCustomerGateway';
+import type { HamperCustomerContextSummary, HamperReviewCustomerSelection } from './hamperCustomerGateway';
 import { toDisplayContextEditState } from './hamperEditAdapter';
 import { applyContextMergeConflictChoice, mergeCommittedContextThreeWay, type ContextMergeConflict } from './contextThreeWayMerge';
 import type { HamperContextInvalidation } from './hamperRealtime';
@@ -54,6 +54,7 @@ import './display-hamper-sessions.css';
 type Props = {
   onBack: () => void;
   initialEditContextId?: string | null;
+  initialSupplementContextId?: string | null;
   contextInvalidations?: Record<string, HamperContextInvalidation>;
 };
 type FrozenHamperCommit = {
@@ -118,7 +119,7 @@ function createId(): string {
     : 'display-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
 }
 
-export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, contextInvalidations = {} }: Props) {
+export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, initialSupplementContextId = null, contextInvalidations = {} }: Props) {
   const journeyController = useJourneyController();
   const journeyPageIdentity = useJourneyPageIdentity();
   const { prefersReducedMotion } = useMotionState();
@@ -158,6 +159,8 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
   const pendingCommitRef = useRef<{ requestId: string; payload: FrozenHamperCommit } | null>(null);
   const editLoadRef = useRef<string | null>(null);
   const editLoadInFlightRef = useRef<string | null>(null);
+  const supplementLoadRef = useRef<string | null>(null);
+  const supplementLoadInFlightRef = useRef<string | null>(null);
   const editReconcileRef = useRef(false);
   const lastRemoteRevisionRef = useRef(0);
   const [scannerOpen, setScannerOpen] = useState(false);
@@ -368,6 +371,135 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
       }
     };
   }, [initialEditContextId, workingStateReady, writerIdentityReady, scopeId, catalogState, catalogSourceMeta, interruptedWorking, productById]);
+
+  useEffect(() => {
+    if (!initialSupplementContextId || initialEditContextId || !workingStateReady
+      || !writerIdentityReady || !scopeId || catalogState !== 'ready' || !catalogSourceMeta) return;
+    if (supplementLoadRef.current === initialSupplementContextId
+      || supplementLoadInFlightRef.current === initialSupplementContextId) return;
+    if (interruptedWorking?.lines.length || guardStateRef.current.lines.length) {
+      setWorkingStateError('Bạn còn một giỏ đang làm dở. Hãy tiếp tục hoặc cất giỏ đó trước khi bổ sung đơn khác.');
+      return;
+    }
+    supplementLoadInFlightRef.current = initialSupplementContextId;
+    let cancelled = false;
+    let completed = false;
+    setEditLoading(true);
+    setWorkingStateError('Đang xác minh đơn cần bổ sung…');
+    void getHamperContext(initialSupplementContextId).then(async (target) => {
+      if (cancelled) return;
+      if (!target) throw new Error('Đơn Hamper này đã bị xóa. Danh sách sẽ được đồng bộ lại.');
+      if (!target.customerId) throw new Error('Đơn này không còn gắn khách hàng nên không thể bổ sung theo Customer.');
+      const customer = await getHamperCustomer(target.customerId);
+      if (cancelled) return;
+      if (!customer) throw new Error('Khách hàng của đơn này không còn tồn tại. Hãy làm mới danh sách.');
+
+      const summary: HamperCustomerContextSummary = {
+        contextId: target.id,
+        contextLabel: target.giftSets[0]?.name ?? 'Đơn Hamper',
+        requestedHamperQuantity: target.requestedHamperQuantity,
+        budgetPerHamper: target.budgetPerHamper,
+        giftSetCount: target.giftSets.length,
+        physicalHamperCount: target.giftSets.reduce((sum, giftSet) => sum + giftSet.physicalQuantity, 0),
+        productLineCount: target.giftSets.reduce((sum, giftSet) => sum + giftSet.lines.length, 0),
+        revision: target.revision,
+        createdAt: target.createdAt,
+        updatedAt: target.updatedAt,
+      };
+      const localSessionId = createId();
+      const localContext = createDisplayContextFromLines(
+        localSessionId,
+        createId(),
+        [],
+        'Bộ Hamper bổ sung 1',
+      );
+      sessionIdRef.current = localSessionId;
+      createdAtRef.current = new Date().toISOString();
+      persistedFingerprintRef.current = null;
+      persistWorkingRef.current = true;
+      pendingCommitRef.current = null;
+      lastRemoteRevisionRef.current = target.revision;
+      setReviewCustomerSelection({
+        kind: 'existing',
+        customer,
+        destination: { kind: 'supplement', context: summary },
+      });
+      setReviewCustomerLocked(true);
+      setWorkingContext({
+        ...localContext,
+        budgetPerHamper: target.budgetPerHamper,
+        supplement: {
+          contextId: target.id,
+          customerId: target.customerId,
+          baseRevision: target.revision,
+          contextLabel: summary.contextLabel ?? 'Đơn Hamper',
+        },
+      });
+      setMergeReview(null);
+      setCommitState({
+        status: 'idle',
+        message: 'Đang tạo bộ Hamper mới để bổ sung vào đơn ' + (summary.contextLabel ?? 'đã chọn')
+          + '. Các bộ cũ sẽ được giữ nguyên.',
+        receipt: null,
+      });
+      setStockAcknowledgementKeys([]);
+      setBasketExpanded(false);
+      setWorkingStateError('');
+      supplementLoadRef.current = initialSupplementContextId;
+      completed = true;
+    }).catch((error) => {
+      if (cancelled) return;
+      console.warn('[Display Hamper] Supplement target could not be opened.', error);
+      setWorkingStateError('Không thể xác minh đơn cần bổ sung. Đơn hiện tại chưa bị thay đổi.');
+    }).finally(() => {
+      if (supplementLoadInFlightRef.current === initialSupplementContextId) supplementLoadInFlightRef.current = null;
+      if (!cancelled) setEditLoading(false);
+    });
+    return () => {
+      cancelled = true;
+      if (!completed && supplementLoadInFlightRef.current === initialSupplementContextId) {
+        supplementLoadInFlightRef.current = null;
+      }
+    };
+  }, [initialSupplementContextId, initialEditContextId, workingStateReady, writerIdentityReady, scopeId, catalogState, catalogSourceMeta, interruptedWorking, productById]);
+
+  // A resumed Supplement session persists only the opaque target ID. Rehydrate Customer
+  // display fields from the shared source instead of storing names/phones in IndexedDB.
+  useEffect(() => {
+    const supplement = workingContext?.supplement;
+    if (!supplement || reviewCustomerSelection.kind !== 'none' || reviewCustomerLocked) return;
+    let cancelled = false;
+    void getHamperCustomer(supplement.customerId).then(async (customer) => {
+      if (cancelled) return;
+      if (!customer) {
+        setCommitState({ status: 'conflict', message: 'Khách hàng của đơn bổ sung không còn tồn tại. Giữ nguyên giỏ đang làm và nhờ quản lý kiểm tra.', receipt: null });
+        return;
+      }
+      const target = await getHamperContext(supplement.contextId);
+      if (cancelled) return;
+      if (!target || target.customerId !== supplement.customerId) {
+        setCommitState({ status: 'conflict', message: 'Đơn đích không còn thuộc khách hàng đã chọn. Giữ nguyên giỏ bổ sung; không tự chuyển sang đơn khác.', receipt: null });
+        return;
+      }
+      const summary: HamperCustomerContextSummary = {
+        contextId: target.id,
+        contextLabel: target.giftSets[0]?.name ?? supplement.contextLabel,
+        requestedHamperQuantity: target.requestedHamperQuantity,
+        budgetPerHamper: target.budgetPerHamper,
+        giftSetCount: target.giftSets.length,
+        physicalHamperCount: target.giftSets.reduce((sum, giftSet) => sum + giftSet.physicalQuantity, 0),
+        productLineCount: target.giftSets.reduce((sum, giftSet) => sum + giftSet.lines.length, 0),
+        revision: target.revision,
+        createdAt: target.createdAt,
+        updatedAt: target.updatedAt,
+      };
+      setReviewCustomerSelection({ kind: 'existing', customer, destination: { kind: 'supplement', context: summary } });
+      setReviewCustomerLocked(true);
+    }).catch(() => {
+      if (!cancelled) setCommitState({ status: 'conflict', message: 'Chưa thể xác minh đơn đích sau khi mở lại phần bổ sung. Giữ nguyên nội dung và thử kết nối lại.', receipt: null });
+    });
+    return () => { cancelled = true; };
+  }, [workingContext?.supplement?.contextId, workingContext?.supplement?.customerId, reviewCustomerSelection.kind, reviewCustomerLocked]);
 
   useEffect(() => {
     for (const rowId of pendingAddRowIdsRef.current) {
@@ -1462,9 +1594,18 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
       setCommitState({ status: 'rejected', message: 'Nhập tên khách hàng hoặc chọn Hamper đơn trước khi lưu.', receipt: null });
       return;
     }
-    if (!workingContext.edit && reviewCustomerSelection.kind === 'existing'
+    if (!workingContext.edit && !workingContext.supplement && reviewCustomerSelection.kind === 'existing'
       && reviewCustomerSelection.destination?.kind !== 'new-context') {
       setCommitState({ status: 'rejected', message: 'Hãy chọn lại khách hàng hoặc bỏ qua bước này trước khi lưu.', receipt: null });
+      return;
+    }
+    if (workingContext.supplement && (
+      reviewCustomerSelection.kind !== 'existing'
+      || reviewCustomerSelection.customer.id !== workingContext.supplement.customerId
+      || reviewCustomerSelection.destination?.kind !== 'supplement'
+      || reviewCustomerSelection.destination.context.contextId !== workingContext.supplement.contextId
+    )) {
+      setCommitState({ status: 'rejected', message: 'Đơn đích hoặc khách hàng không còn khớp. Hãy kiểm tra lại đơn đích trước khi bổ sung.', receipt: null });
       return;
     }
 
@@ -1501,7 +1642,13 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
             contextId: workingContext.edit.contextId,
             expectedRevision: workingContext.edit.baseRevision,
           }
-          : { operation: 'create', contextId: null, expectedRevision: null };
+          : workingContext.supplement
+            ? {
+              operation: 'supplement',
+              contextId: workingContext.supplement.contextId,
+              expectedRevision: workingContext.supplement.baseRevision,
+            }
+            : { operation: 'create', contextId: null, expectedRevision: null };
         const frozen: FrozenHamperCommit = { payload, command, customerAction: reviewCustomerSelection.kind };
         const requestId = crypto.randomUUID();
         try {
@@ -1559,13 +1706,15 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
             : 'Lần lưu đã hoàn tất nhưng đơn không còn trong danh sách. Hãy nhờ quản lý kiểm tra trước khi tạo đơn thay thế.')
           : frozen.command.operation === 'edit'
             ? 'Đã lưu thay đổi cho đơn Hamper này.'
-            : 'Đã lưu đơn Hamper mới.',
+            : frozen.command.operation === 'supplement'
+              ? 'Đã bổ sung bộ Hamper mới vào đơn đã chọn. Các bộ cũ được giữ nguyên.'
+              : 'Đã lưu đơn Hamper mới.',
         receipt: result.receipt,
       });
     } catch (error) {
       const isRevisionConflict = error instanceof HamperCommitError
         && error.code === '40001'
-        && workingContext.edit !== undefined;
+        && (workingContext.edit !== undefined || workingContext.supplement !== undefined);
       let knownRejection = error instanceof HamperCommitError && error.outcome === 'rejected';
       let message = isRevisionConflict
         ? 'Đơn này vừa được cập nhật ở thiết bị khác. Hãy xem lại nội dung mới nhất trước khi lưu.'
@@ -1593,8 +1742,18 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
       }
 
       if (isRevisionConflict && knownRejection) {
-        await reconcileEditWithLatest(workingContext);
-        return;
+        if (workingContext.edit) {
+          await reconcileEditWithLatest(workingContext);
+          return;
+        }
+        if (workingContext.supplement) {
+          setCommitState({
+            status: 'conflict',
+            message: 'Đơn đích vừa được thay đổi trên thiết bị khác. Bộ mới bạn đang làm vẫn được giữ; hãy kiểm tra phiên bản mới nhất trước khi bổ sung tiếp.',
+            receipt: null,
+          });
+          return;
+        }
       }
 
       setCommitState({
@@ -1604,6 +1763,61 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
           : message,
         receipt: null,
       });
+    }
+  };
+
+  const retrySupplementTarget = async () => {
+    const supplement = workingContext?.supplement;
+    if (!supplement || editLoading) return;
+    setEditLoading(true);
+    try {
+      const latest = await getHamperContext(supplement.contextId);
+      if (!latest || latest.customerId !== supplement.customerId) {
+        setCommitState({
+          status: 'conflict',
+          message: 'Đơn đích đã bị xóa hoặc không còn thuộc khách hàng này. Bộ Hamper mới vẫn được giữ trên thiết bị; không thể tự chuyển sang đơn khác.',
+          receipt: null,
+        });
+        return;
+      }
+      const summary: HamperCustomerContextSummary = {
+        contextId: latest.id,
+        contextLabel: latest.giftSets[0]?.name ?? supplement.contextLabel,
+        requestedHamperQuantity: latest.requestedHamperQuantity,
+        budgetPerHamper: latest.budgetPerHamper,
+        giftSetCount: latest.giftSets.length,
+        physicalHamperCount: latest.giftSets.reduce((sum, giftSet) => sum + giftSet.physicalQuantity, 0),
+        productLineCount: latest.giftSets.reduce((sum, giftSet) => sum + giftSet.lines.length, 0),
+        revision: latest.revision,
+        createdAt: latest.createdAt,
+        updatedAt: latest.updatedAt,
+      };
+      setWorkingContext((current) => current?.supplement ? {
+        ...current,
+        budgetPerHamper: latest.budgetPerHamper,
+        supplement: {
+          ...current.supplement,
+          baseRevision: latest.revision,
+          contextLabel: summary.contextLabel ?? current.supplement.contextLabel,
+        },
+      } : current);
+      setReviewCustomerSelection((current) => current.kind === 'existing'
+        ? { ...current, destination: { kind: 'supplement', context: summary } }
+        : current);
+      setStockAcknowledgementKeys([]);
+      setCommitState({
+        status: 'idle',
+        message: 'Đã tải phiên bản mới nhất của đơn đích. Bộ Hamper bổ sung vẫn được giữ nguyên. Hãy kiểm tra lại nội dung rồi nhấn “Bổ sung vào đơn”.',
+        receipt: null,
+      });
+    } catch {
+      setCommitState({
+        status: 'conflict',
+        message: 'Chưa thể tải phiên bản mới nhất của đơn đích. Bộ Hamper bổ sung vẫn được giữ; hãy thử lại khi có kết nối.',
+        receipt: null,
+      });
+    } finally {
+      setEditLoading(false);
     }
   };
 
@@ -1785,6 +1999,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
       mergeReview={mergeReview}
       onResolveMergeConflict={resolveMergeConflict}
       onRetryEditConflict={() => { void reconcileEditWithLatest(workingContext); }}
+      onRetrySupplementConflict={retrySupplementTarget}
       editLoading={editLoading}
       closeReview={closeReview}
       exitPrompt={exitPrompt}
