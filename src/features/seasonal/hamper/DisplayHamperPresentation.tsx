@@ -14,6 +14,7 @@ import { DisplayHamperDecisionPresentation } from './DisplayHamperDecisionPresen
 import type { ContextReviewProjection } from './contextReviewModel';
 import type { DisplayContextWorkingState, DisplayGiftSetWorkingState } from './contextWorkingModel';
 import type { ContextStockReview } from './contextStockReviewModel';
+import type { HamperCommitReceipt } from './hamperCommitGateway';
 import { createNoCustomerReviewRoutingState, getReviewRoutingReadiness } from './contextReviewRoutingModel';
 import type {
   DisplayProduct,
@@ -84,6 +85,13 @@ export interface DisplayHamperPresentationProps {
   reviewProjection: ContextReviewProjection;
   stockReview: ContextStockReview;
   onAcknowledgeStockException: (assessmentKey: string, acknowledged: boolean) => void;
+  commitState: {
+    status: 'idle' | 'saving' | 'rejected' | 'unknown' | 'success';
+    message: string;
+    receipt: HamperCommitReceipt | null;
+  };
+  onCommit: () => void | Promise<void>;
+  onFinishCommit: () => void | Promise<void>;
   closeReview: () => void | Promise<void>;
   exitPrompt: boolean;
   exitPromptMode: 'exit' | 'switch';
@@ -124,7 +132,7 @@ function DisplayHamperExperienceView({
   resumeSavedSession, discardInterruptedWorking, deleteSavedSession, deleteAllSavedSessions,
   detail, detailBackdropRef, detailDialogRef, closeProductDetail, detailQuantity,
   setDetailQuantity, addButtonRef, addAccepted, detailUnavailable, addToHamper,
-  reviewOpen, reviewProjection, stockReview, onAcknowledgeStockException, closeReview, exitPrompt, exitPromptMode, scopeId, resolveExitPrompt,
+  reviewOpen, reviewProjection, stockReview, onAcknowledgeStockException, commitState, onCommit, onFinishCommit, closeReview, exitPrompt, exitPromptMode, scopeId, resolveExitPrompt,
   scannerOpen, cameraLeaseRequest, handleScannerDetected, closeScanner,
 }: DisplayHamperPresentationProps) {
   // Every Detail exit trigger delegates to the Workspace lifecycle coordinator.
@@ -486,6 +494,7 @@ function DisplayHamperExperienceView({
                           <input
                             type="checkbox"
                             checked={entry.acknowledged}
+                            disabled={commitState.status === 'saving' || commitState.status === 'unknown' || commitState.status === 'success'}
                             onChange={(event) => onAcknowledgeStockException(entry.assessmentKey!, event.currentTarget.checked)}
                           />
                           <span>Tôi đã xem và chấp nhận ngoại lệ tồn cho sản phẩm này.</span>
@@ -509,9 +518,53 @@ function DisplayHamperExperienceView({
               <span>{entry.message}</span><small>{entry.actionHint}</small>
             </p>)}
           </div>}
-          <button type="button" className="display-hamper__secondary" onClick={() => void closeReview()}>Quay lại Giỏ Hamper</button>
-          <button type="button" className="display-hamper__commit" disabled>Commit chưa khả dụng</button>
-          <small>Xác nhận ngoại lệ tồn chỉ thuộc phiên Review hiện tại và chưa được lưu thành bằng chứng của Context. Đây vẫn là rà soát cục bộ; Commit nghiệp vụ chưa khả dụng.</small>
+          {commitState.status === 'success' ? (
+            <section className="display-hamper__commit-result is-success" role="status" aria-live="polite">
+              <strong>Đã lưu vào dữ liệu chung</strong>
+              <p>Context đã được ghi và đọc xác minh từ máy chủ.</p>
+              {commitState.receipt && <small>Context {commitState.receipt.contextId} · phiên bản {commitState.receipt.revision}</small>}
+              {commitState.message && <small>{commitState.message}</small>}
+              <button type="button" className="display-hamper__commit" onClick={() => void onFinishCommit()}>
+                Hoàn tất và dọn phiên cục bộ
+              </button>
+            </section>
+          ) : (
+            <>
+              {commitState.message && (
+                <p className={'display-hamper__commit-feedback' + (commitState.status === 'unknown' ? ' is-warning' : ' is-error')} role="alert">
+                  {commitState.message}
+                </p>
+              )}
+              <button
+                type="button"
+                className="display-hamper__commit"
+                disabled={
+                  !reviewProjection.isLocallyReviewable
+                  || !stockReview.canProceed
+                  || stockReview.blockingCount > 0
+                  || commitState.status === 'saving'
+                }
+                onClick={() => void onCommit()}
+                aria-busy={commitState.status === 'saving'}
+              >
+                {commitState.status === 'saving' ? 'Đang lưu Context…'
+                  : commitState.status === 'unknown' ? 'Xác minh kết quả lưu'
+                    : commitState.status === 'rejected' ? 'Thử lưu lại'
+                      : 'Lưu Hamper'}
+              </button>
+              <button
+                type="button"
+                className="display-hamper__secondary"
+                onClick={() => void closeReview()}
+                disabled={commitState.status === 'saving' || commitState.status === 'unknown'}
+              >
+                Quay lại Giỏ Hamper
+              </button>
+              <small>
+                Lưu là thao tác chủ động. Hệ thống xác minh kết quả đọc lại trước khi báo thành công; tồn kho không bị giữ chỗ hoặc trừ khỏi hệ thống.
+              </small>
+            </>
+          )}
         </DisplayHamperDecisionPresentation>}
 
       {exitPrompt && <DisplayHamperDecisionPresentation platform={platform} kind="exit" dialogRef={exitDialogRef} labelledBy="display-exit-title">
