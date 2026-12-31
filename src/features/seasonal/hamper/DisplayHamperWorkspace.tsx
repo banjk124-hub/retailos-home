@@ -316,7 +316,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
       const linkedCustomer = committed.customerId ? await getHamperCustomer(committed.customerId) : null;
       if (cancelled) return;
       setReviewCustomerSelection(committed.customerId
-        ? { kind: 'existing', customer: linkedCustomer ?? { id: committed.customerId, customerName: null, customerPhone: null } }
+        ? { kind: 'existing', customer: linkedCustomer ?? { id: committed.customerId, customerName: null, customerPhone: null }, destination: null }
         : { kind: 'none' });
       setReviewCustomerLocked(true);
       const reconciled: DisplayContextWorkingState = {
