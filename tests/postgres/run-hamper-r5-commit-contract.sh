@@ -374,7 +374,7 @@ end
 $$;
 
 -- A valid RPC aggregate write rolled back by its caller must not leak a Broadcast.
-do $
+do $$
 declare
   v_context jsonb;
   v_context_id uuid;
@@ -411,7 +411,7 @@ begin
     raise exception 'Rolled-back RPC edit leaked state or Broadcast';
   end if;
 end
-$;
+$$;
 
 -- Two Gift Sets exercise immediate targeted deletion and idempotent replay.
 select public.save_hamper_context(
