@@ -17,6 +17,8 @@ export type HamperCommittedContext = {
   budgetPerHamper: number | null;
   revision: number;
   stockEvidence: unknown;
+  createdAt: string;
+  updatedAt: string;
   giftSets: Array<{
     id: string;
     name: string;
