@@ -413,11 +413,17 @@ begin
 
   v_evidence := p_payload->'stockEvidence';
   if pg_catalog.jsonb_typeof(v_evidence) is distinct from 'object'
+    or pg_catalog.jsonb_typeof(v_evidence->'snapshotReleaseId') is distinct from 'string'
     or nullif(v_evidence->>'snapshotReleaseId','') is null
+    or pg_catalog.jsonb_typeof(v_evidence->'snapshotDate') is distinct from 'string'
     or nullif(v_evidence->>'snapshotDate','') is null
+    or pg_catalog.jsonb_typeof(v_evidence->'snapshotCommitId') is distinct from 'string'
     or nullif(v_evidence->>'snapshotCommitId','') is null
+    or pg_catalog.jsonb_typeof(v_evidence->'sourceRowSetFingerprint') is distinct from 'string'
     or nullif(v_evidence->>'sourceRowSetFingerprint','') is null
+    or pg_catalog.jsonb_typeof(v_evidence->'processedAt') is distinct from 'string'
     or nullif(v_evidence->>'processedAt','') is null
+    or pg_catalog.jsonb_typeof(v_evidence->'projectionFingerprint') is distinct from 'string'
     or nullif(v_evidence->>'projectionFingerprint','') is null
     or pg_catalog.jsonb_typeof(v_evidence->'sourceProcessorVersion') is distinct from 'number'
     or pg_catalog.jsonb_typeof(v_evidence->'parserVersion') is distinct from 'number'
@@ -533,6 +539,8 @@ begin
     select 1
     from pg_catalog.jsonb_array_elements(p_payload->'giftSets') as gift_set(value)
     where pg_catalog.jsonb_typeof(gift_set.value) is distinct from 'object'
+      or pg_catalog.jsonb_typeof(gift_set.value->'name') is distinct from 'string'
+      or nullif(btrim(gift_set.value->>'name'), '') is null
       or pg_catalog.jsonb_typeof(gift_set.value->'lines') is distinct from 'array'
       or pg_catalog.jsonb_typeof(gift_set.value->'physicalQuantity') is distinct from 'number'
       or (gift_set.value ? 'budgetOverridePerHamper'
@@ -573,8 +581,16 @@ begin
     from pg_catalog.jsonb_array_elements(p_payload->'giftSets') as gift_set(value)
     cross join lateral pg_catalog.jsonb_array_elements(gift_set.value->'lines') as product_line(value)
     where pg_catalog.jsonb_typeof(product_line.value) is distinct from 'object'
+      or pg_catalog.jsonb_typeof(product_line.value->'catalogRowId') is distinct from 'string'
       or nullif(btrim(product_line.value->>'catalogRowId'), '') is null
+      or pg_catalog.jsonb_typeof(product_line.value->'sourceFingerprint') is distinct from 'string'
       or nullif(btrim(product_line.value->>'sourceFingerprint'), '') is null
+      or pg_catalog.jsonb_typeof(product_line.value->'productName') is distinct from 'string'
+      or nullif(btrim(product_line.value->>'productName'), '') is null
+      or pg_catalog.jsonb_typeof(product_line.value->'rawDisplayPrice') is distinct from 'string'
+      or (product_line.value ? 'goldcode' and pg_catalog.jsonb_typeof(product_line.value->'goldcode') is distinct from 'string')
+      or (product_line.value ? 'barcode' and pg_catalog.jsonb_typeof(product_line.value->'barcode') is distinct from 'string')
+      or (product_line.value ? 'promotionNote' and pg_catalog.jsonb_typeof(product_line.value->'promotionNote') not in ('string','null'))
       or pg_catalog.jsonb_typeof(product_line.value->'quantityPerHamper') is distinct from 'number'
       or pg_catalog.jsonb_typeof(product_line.value->'appliedUnitPrice') is distinct from 'number'
       or (product_line.value ? 'regularUnitPrice'
