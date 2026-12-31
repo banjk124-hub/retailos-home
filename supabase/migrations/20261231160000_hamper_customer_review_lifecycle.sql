@@ -19,6 +19,22 @@ create index if not exists hamper_customers_created_by_idx
 create index if not exists hamper_customers_updated_by_idx
   on public.hamper_customers (updated_by);
 
+-- PII-free deletion replay ledger. 37 days covers the 30-day backup window
+-- plus a 7-day safety margin; no Customer name, phone or company data is retained.
+create table if not exists private.hamper_customer_deletions (
+  request_id uuid primary key,
+  customer_id uuid not null,
+  deleted_at timestamptz not null default now(),
+  deleted_by uuid not null
+);
+create unique index if not exists hamper_customer_deletions_customer_idx
+  on private.hamper_customer_deletions (customer_id);
+create index if not exists hamper_customer_deletions_deleted_at_idx
+  on private.hamper_customer_deletions (deleted_at);
+revoke all on table private.hamper_customer_deletions from public, anon, authenticated;
+comment on table private.hamper_customer_deletions is
+  'PII-free Customer deletion replay ledger, retained for 37 days to prevent backup restore from resurrecting deleted Customers.';
+
 create or replace function private.save_hamper_context_impl(
   p_request_id uuid,
   p_operation text,
@@ -1170,6 +1186,15 @@ begin
     v_actor_id,'delete_customer','customer',p_customer_id,
     v_context_count,null,p_request_id
   );
+
+  -- Opaque identifiers only; written in the same transaction as the cascade.
+  -- The separate backup restore path replays this ledger before committing.
+  insert into private.hamper_customer_deletions(
+    request_id,customer_id,deleted_at,deleted_by
+  ) values(
+    p_request_id,p_customer_id,now(),v_actor_id
+  )
+  on conflict(request_id) do nothing;
 
   delete from public.hamper_customers where id=p_customer_id;
 
