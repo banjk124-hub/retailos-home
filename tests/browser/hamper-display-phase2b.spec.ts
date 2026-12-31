@@ -1438,6 +1438,16 @@ test('Hamper Review requires an explicit Customer Context destination and preser
   await expect(selected).toHaveAttribute('data-review-route', 'existing-customer-new-context');
   await expect(review.getByRole('button', { name: 'Lưu Hamper' })).toBeEnabled();
   await expect(review).toContainText(fixture.productName);
+
+  await selected.getByRole('button', { name: 'Bỏ chọn khách hàng' }).click();
+  const noCustomer = review.locator('[data-review-customer-state="none"]');
+  await noCustomer.getByRole('button', { name: /Nhập khách hàng mới/ }).click();
+  const newCustomer = review.locator('[data-review-customer-state="new"]');
+  await expect(newCustomer).toHaveAttribute('data-review-route', 'new-customer-new-context');
+  await expect(review.getByRole('button', { name: 'Lưu Hamper' })).toBeDisabled();
+  await newCustomer.getByLabel('Tên khách hàng').fill('Khách hàng tạo mới');
+  await expect(review.getByRole('button', { name: 'Lưu Hamper' })).toBeEnabled();
+  await expect(review).toContainText(fixture.productName);
 });
 
 test('Hamper Review binds shortage acknowledgement to the exact Seasonal snapshot on Desktop', async ({ page }) => {
