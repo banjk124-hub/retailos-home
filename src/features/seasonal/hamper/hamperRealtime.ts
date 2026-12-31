@@ -19,9 +19,13 @@ function parseInvalidation(message: unknown): HamperContextInvalidation | null {
   if (!message || typeof message !== 'object') return null;
   const outer = message as { payload?: unknown };
   const candidate = outer.payload && typeof outer.payload === 'object'
-    ? outer.payload as RealtimeEnvelope
-    : message as RealtimeEnvelope;
-  if (typeof candidate.event_id !== 'string' || !candidate.event_id
+    ? outer.payload as RealtimeEnvelope & { event_type?: unknown }
+    : message as RealtimeEnvelope & { event_type?: unknown };
+  const keys = Object.keys(candidate).sort();
+  if (candidate.event_type !== 'context.changed'
+    || keys.length !== 4
+    || keys.join('|') !== 'context_id|event_id|event_type|revision'
+    || typeof candidate.event_id !== 'string' || !candidate.event_id
     || typeof candidate.context_id !== 'string' || !candidate.context_id
     || typeof candidate.revision !== 'number' || !Number.isSafeInteger(candidate.revision)
     || candidate.revision < 1) return null;
