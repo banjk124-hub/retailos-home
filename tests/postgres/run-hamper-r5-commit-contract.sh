@@ -1,7 +1,7 @@
 set -euo pipefail
-: "\${PGHOST:?PGHOST is required}"
-: "\${PGPASSWORD:?PGPASSWORD is required}"
-export PGPORT="\${PGPORT:-5432}" PGUSER="\${PGUSER:-postgres}" PGDATABASE="\${PGDATABASE:-postgres}"
+: "${PGHOST:?PGHOST is required}"
+: "${PGPASSWORD:?PGPASSWORD is required}"
+export PGPORT="${PGPORT:-5432}" PGUSER="${PGUSER:-postgres}" PGDATABASE="${PGDATABASE:-postgres}"
 
 psql -v ON_ERROR_STOP=1 <<'SQL'
 create role anon nologin;
