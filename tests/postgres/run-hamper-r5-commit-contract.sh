@@ -90,7 +90,7 @@ select public.save_hamper_context(
       "processedAt": "2026-12-31T05:00:00.000Z",
       "projectionFingerprint": "projection-fingerprint",
       "assessments": [
-        {"rowId":"row-1","sourceFingerprint":"source-fingerprint-1","snapshotReleaseId":"release-2026-12-31","snapshotDate":"2026-12-31","state":"sufficient","requiredQuantity":4,"availableStock":10,"acknowledged":false}
+        {"rowId":"row-1","name":"Fixture Product","sourceFingerprint":"source-fingerprint-1","snapshotReleaseId":"release-2026-12-31","snapshotDate":"2026-12-31","snapshotSourceFingerprint":"source-fingerprint-1","state":"sufficient","requiredQuantity":4,"availableStock":10,"shortageQuantity":null,"acknowledged":false,"giftSetIds":["40000000-0000-4000-8000-000000000001"]}
       ]
     },
     "giftSets": [{
@@ -137,7 +137,7 @@ begin
         "sourceProcessorVersion":1,"sourceRowSetFingerprint":"source-rows-fingerprint",
         "parserVersion":7,"processedAt":"2026-12-31T05:00:00.000Z",
         "projectionFingerprint":"projection-fingerprint",
-        "assessments":[{"rowId":"row-1","sourceFingerprint":"source-fingerprint-1","snapshotReleaseId":"release-2026-12-31","snapshotDate":"2026-12-31","state":"sufficient","requiredQuantity":4,"availableStock":10,"acknowledged":false}]
+        "assessments":[{"rowId":"row-1","name":"Fixture Product","sourceFingerprint":"source-fingerprint-1","snapshotReleaseId":"release-2026-12-31","snapshotDate":"2026-12-31","snapshotSourceFingerprint":"source-fingerprint-1","state":"sufficient","requiredQuantity":4,"availableStock":10,"shortageQuantity":null,"acknowledged":false,"giftSetIds":["40000000-0000-4000-8000-000000000001"]}]
       },
       "giftSets":[{
         "id":"40000000-0000-4000-8000-000000000001","name":"Hamper 1",
@@ -252,9 +252,11 @@ begin
       'processedAt','2026-12-31T05:00:00.000Z',
       'projectionFingerprint','projection-fingerprint',
       'assessments',jsonb_build_array(jsonb_build_object(
-        'rowId','row-1','sourceFingerprint','source-fingerprint-1',
+        'rowId','row-1','name','Fixture Product','sourceFingerprint','source-fingerprint-1',
         'snapshotReleaseId','release-2026-12-31','snapshotDate','2026-12-31',
-        'state','sufficient','requiredQuantity',5,'availableStock',10,'acknowledged',false
+        'snapshotSourceFingerprint','source-fingerprint-1','state','sufficient','requiredQuantity',5,
+        'availableStock',10,'shortageQuantity',null,'acknowledged',false,
+        'giftSetIds',jsonb_build_array(v_gift_set_id::text)
       ))
     ),
     'giftSets',jsonb_build_array(jsonb_build_object(
@@ -316,9 +318,9 @@ begin
       {
         "customerId":null,"requestedHamperQuantity":1,"budgetPerHamper":null,
         "stockEvidence":{"snapshotReleaseId":"r","snapshotDate":"2026-12-31","assessments":[
-          {"rowId":"row-x","sourceFingerprint":"fp","snapshotReleaseId":"r","snapshotDate":"2026-12-31","state":"shortage","requiredQuantity":1,"acknowledged":false}
+          {"rowId":"row-x","name":"X","sourceFingerprint":"fp","snapshotReleaseId":"r","snapshotDate":"2026-12-31","snapshotSourceFingerprint":"fp","state":"shortage","requiredQuantity":1,"availableStock":0,"shortageQuantity":1,"acknowledged":false,"giftSetIds":["40000000-0000-4000-8000-000000000002"]}
         ]},
-        "giftSets":[{"name":"Invalid","physicalQuantity":1,"lines":[{
+        "giftSets":[{"id":"40000000-0000-4000-8000-000000000002","name":"Invalid","physicalQuantity":1,"lines":[{
           "catalogRowId":"row-x","sourceFingerprint":"fp","productName":"X","quantityPerHamper":1,
           "appliedUnitPrice":10,"rawDisplayPrice":"10","pricePresentation":"single"
         }]}]
@@ -395,9 +397,11 @@ select public.save_hamper_context(
       "parserVersion":7,"processedAt":"2026-12-31T05:00:00.000Z",
       "projectionFingerprint":"projection-fingerprint",
       "assessments":[{
-        "rowId":"row-2","sourceFingerprint":"source-fingerprint-2",
+        "rowId":"row-2","name":"Product 2","sourceFingerprint":"source-fingerprint-2",
         "snapshotReleaseId":"release-2026-12-31","snapshotDate":"2026-12-31",
-        "state":"sufficient","requiredQuantity":2,"availableStock":20,"acknowledged":false
+        "snapshotSourceFingerprint":"source-fingerprint-2","state":"sufficient","requiredQuantity":2,
+        "availableStock":20,"shortageQuantity":null,"acknowledged":false,
+        "giftSetIds":["40000000-0000-4000-8000-000000000010","40000000-0000-4000-8000-000000000011"]
       }]
     },
     "giftSets":[
@@ -503,7 +507,7 @@ begin
       {
         "customerId":null,"requestedHamperQuantity":4,"budgetPerHamper":250000,
         "stockEvidence":{"snapshotReleaseId":"release-2026-12-31","snapshotDate":"2026-12-31","assessments":[
-          {"rowId":"row-1","sourceFingerprint":"source-fingerprint-1","snapshotReleaseId":"release-2026-12-31","snapshotDate":"2026-12-31","state":"sufficient","requiredQuantity":4,"acknowledged":false}
+          {"rowId":"row-1","name":"Fixture Product","sourceFingerprint":"source-fingerprint-1","snapshotReleaseId":"release-2026-12-31","snapshotDate":"2026-12-31","snapshotSourceFingerprint":"source-fingerprint-1","state":"sufficient","requiredQuantity":4,"availableStock":10,"shortageQuantity":null,"acknowledged":false,"giftSetIds":["40000000-0000-4000-8000-000000000001"]}
         ]},
         "giftSets":[{"id":"40000000-0000-4000-8000-000000000001","name":"Changed",
           "physicalQuantity":4,"lines":[{"catalogRowId":"row-1","sourceFingerprint":"source-fingerprint-1",
