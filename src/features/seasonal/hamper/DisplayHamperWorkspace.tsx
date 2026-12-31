@@ -863,7 +863,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
     persistWorkingRef.current = false;
     try {
       if (state.scopeId && state.sessionId) {
-        const pendingIntent = await readDisplayPendingCommitIntent<ReturnType<typeof buildHamperCommitPayload>>(state.scopeId, state.sessionId);
+        const pendingIntent = await readDisplayPendingCommitIntent<FrozenHamperCommit>(state.scopeId, state.sessionId);
         if (pendingIntent && pendingIntent.requestId !== committedRequestId) {
           persistWorkingRef.current = true;
           setWorkingStateError('Phiên này có yêu cầu Save chưa xác định kết quả. Hãy mở Review và xác minh chính yêu cầu đó trước khi bỏ phiên.');
@@ -1213,8 +1213,92 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
     }
   };
 
+  const reconcileEditWithLatest = async (localContext: DisplayContextWorkingState | null = workingContext) => {
+    if (!localContext?.edit || editReconcileRef.current) return;
+    editReconcileRef.current = true;
+    try {
+      const latest = await getHamperContext(localContext.edit.contextId);
+      if (!latest) {
+        setMergeReview(null);
+        setCommitState({
+          status: 'conflict',
+          message: 'Context này đã bị xóa trên máy chủ. Working State cục bộ vẫn được giữ; hệ thống không tự tạo Context khác hoặc ghi đè bản đã xóa.',
+          receipt: null,
+        });
+        return;
+      }
+      if (latest.revision <= localContext.edit.baseRevision) {
+        setCommitState((current) => current.status === 'conflict'
+          ? { ...current, message: 'Đã đọc lại dữ liệu chung nhưng chưa có revision mới hơn. Thử đối chiếu lại sau khi đồng bộ.' }
+          : current);
+        return;
+      }
+      const remoteContext = toDisplayContextEditState(latest);
+      const merged = mergeCommittedContextThreeWay(
+        localContext.edit.base,
+        localContext,
+        remoteContext,
+        latest.revision,
+      );
+      lastRemoteRevisionRef.current = Math.max(lastRemoteRevisionRef.current, latest.revision);
+      setStockAcknowledgementKeys([]);
+      persistedFingerprintRef.current = null;
+      if (merged.conflicts.length > 0) {
+        setMergeReview({
+          context: merged.context,
+          conflicts: merged.conflicts,
+          remoteRevision: latest.revision,
+          resolutions: {},
+        });
+        setCommitState({
+          status: 'conflict',
+          message: 'Context đã có revision mới. Các thay đổi không chồng lấn đã được hợp nhất; hãy chọn cách xử lý từng trường xung đột trước khi lưu tiếp.',
+          receipt: null,
+        });
+        return;
+      }
+      setWorkingContext(merged.context);
+      setMergeReview(null);
+      setCommitState({
+        status: 'idle',
+        message: 'Đã tự hợp nhất các thay đổi không xung đột với revision ' + latest.revision + '. Hãy rà soát lại nội dung và bấm Lưu cập nhật.',
+        receipt: null,
+      });
+    } catch (error) {
+      setCommitState({
+        status: 'conflict',
+        message: 'Không thể đối chiếu revision mới nhất. Working State vẫn được giữ; hãy thử đọc lại trước khi tiếp tục. '
+          + (error instanceof Error ? error.message : ''),
+        receipt: null,
+      });
+    } finally {
+      editReconcileRef.current = false;
+    }
+  };
+
+  const resolveMergeConflict = (conflictId: string, choice: 'local' | 'remote') => {
+    if (!mergeReview) return;
+    const selected = mergeReview.conflicts.find((entry) => entry.id === conflictId);
+    if (!selected) return;
+    const nextContext = applyContextMergeConflictChoice(mergeReview.context, selected, choice);
+    const remaining = mergeReview.conflicts.filter((entry) => entry.id !== conflictId);
+    if (remaining.length === 0) {
+      setWorkingContext(nextContext);
+      setMergeReview(null);
+      setStockAcknowledgementKeys([]);
+      persistedFingerprintRef.current = null;
+      setCommitState({
+        status: 'idle',
+        message: 'Đã giải quyết các trường xung đột trên nền revision ' + mergeReview.remoteRevision + '. Hãy rà soát lại và lưu cập nhật.',
+        receipt: null,
+      });
+      return;
+    }
+    setMergeReview({ ...mergeReview, context: nextContext, conflicts: remaining });
+  };
+
   const commitWorkingContext = async () => {
-    if (commitState.status === 'saving' || commitState.status === 'success') return;
+    if (commitState.status === 'saving' || commitState.status === 'success' || commitState.status === 'conflict') return;
     if (!workingContext || !catalogSourceMeta) {
       setCommitState({ status: 'rejected', message: 'Chưa có Working Context hoặc snapshot Seasonal hợp lệ để lưu.', receipt: null });
       return;
@@ -1226,7 +1310,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
         throw new HamperCommitError('Working Session chưa có định danh cục bộ để bảo vệ yêu cầu Save.', 'rejected', 'WORKING_SESSION_REQUIRED');
       }
       if (!pendingCommitRef.current) {
-        const persisted = await readDisplayPendingCommitIntent<ReturnType<typeof buildHamperCommitPayload>>(scopeId, sessionId);
+        const persisted = await readDisplayPendingCommitIntent<FrozenHamperCommit>(scopeId, sessionId);
         if (persisted) {
           pendingCommitRef.current = { requestId: persisted.requestId, payload: persisted.payload };
         }
@@ -1236,12 +1320,20 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
           throw new HamperCommitError('Thiết bị chưa hỗ trợ tạo khóa giao dịch an toàn.', 'rejected', 'IDEMPOTENCY_KEY_UNAVAILABLE');
         }
         const payload = buildHamperCommitPayload(workingContext, stockReview, catalogSourceMeta);
+        const command: HamperCommitCommand = workingContext.edit
+          ? {
+            operation: 'edit',
+            contextId: workingContext.edit.contextId,
+            expectedRevision: workingContext.edit.baseRevision,
+          }
+          : { operation: 'create', contextId: null, expectedRevision: null };
+        const frozen: FrozenHamperCommit = { payload, command };
         const requestId = crypto.randomUUID();
         try {
           await saveDisplayPendingCommitIntent(scopeId, sessionId, {
             requestId,
             createdAt: new Date().toISOString(),
-            payload,
+            payload: frozen,
           });
         } catch (error) {
           throw new HamperCommitError(
@@ -1250,21 +1342,29 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
             'LOCAL_INTENT_STORAGE_FAILED',
           );
         }
-        pendingCommitRef.current = { requestId, payload };
+        pendingCommitRef.current = { requestId, payload: frozen };
       }
       setCommitState({ status: 'saving', message: '', receipt: null });
+      const frozen = pendingCommitRef.current.payload;
       const result = await saveHamperContext(
         pendingCommitRef.current.requestId,
-        pendingCommitRef.current.payload,
+        frozen.payload,
+        frozen.command,
       );
       setCommitState({
         status: 'success',
-        message: 'Context đã được ghi và đọc xác minh từ dữ liệu chung.',
+        message: frozen.command.operation === 'edit'
+          ? 'Context đã được cập nhật và đọc xác minh từ dữ liệu chung.'
+          : 'Context đã được ghi và đọc xác minh từ dữ liệu chung.',
         receipt: result.receipt,
       });
     } catch (error) {
+      const isRevisionConflict = error instanceof HamperCommitError
+        && error.code === '40001'
+        && workingContext.edit !== undefined;
       let knownRejection = error instanceof HamperCommitError && error.outcome === 'rejected';
       let message = error instanceof Error ? error.message : 'Không thể xác nhận kết quả lưu Hamper.';
+
       if (knownRejection && pendingCommitRef.current && scopeId && sessionIdRef.current) {
         try {
           await clearDisplayPendingCommitIntent(scopeId, sessionIdRef.current, pendingCommitRef.current.requestId);
@@ -1275,6 +1375,12 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
             + (cleanupError instanceof Error ? cleanupError.message : '');
         }
       }
+
+      if (isRevisionConflict && knownRejection) {
+        await reconcileEditWithLatest(workingContext);
+        return;
+      }
+
       setCommitState({
         status: knownRejection ? 'rejected' : 'unknown',
         message: knownRejection
@@ -1345,7 +1451,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
     const sessionId = sessionIdRef.current;
     if (scopeId && sessionId) {
       try {
-        const pending = await readDisplayPendingCommitIntent<ReturnType<typeof buildHamperCommitPayload>>(scopeId, sessionId);
+        const pending = await readDisplayPendingCommitIntent<FrozenHamperCommit>(scopeId, sessionId);
         if (pending) {
           pendingCommitRef.current = { requestId: pending.requestId, payload: pending.payload };
           setCommitState({
