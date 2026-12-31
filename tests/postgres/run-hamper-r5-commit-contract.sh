@@ -663,14 +663,7 @@ begin
     or v_customer->>'customerPhone' <> '0912345678' then
     raise exception 'New Customer was not persisted with the Context transaction';
   end if;
-  if not exists (
-    select 1 from private.hamper_audit_log
-    where aggregate_type = 'customer'
-      and aggregate_id = v_customer_id
-      and request_id = v_request_id
-  ) then
-    raise exception 'Customer creation audit was not recorded in the same transaction';
-  end if;
+  -- Private audit rows are verified after RESET ROLE below.
 
   v_search := public.search_hamper_customers('0912345678');
   if jsonb_array_length(v_search->'customers') <> 1
@@ -728,7 +721,9 @@ begin
     or (v_replay->>'customerId')::uuid <> v_customer_id then
     raise exception 'Customer commit idempotency did not replay the original receipt';
   end if;
-  if (select count(*) from public.hamper_customers where customer_name in ('Review Customer 40','Different Retry Name')) <> 1 then
+  v_search := public.search_hamper_customers('0912345678');
+  if jsonb_array_length(v_search->'customers') <> 1
+    or (v_search->'customers'->0->>'id')::uuid <> v_customer_id then
     raise exception 'Idempotent Customer retry created a duplicate Customer';
   end if;
 
@@ -845,7 +840,8 @@ begin
   exception when sqlstate '22023' then
     null;
   end;
-  if exists (select 1 from public.hamper_customers where customer_name = 'Atomic Rollback Customer') then
+  v_search := public.search_hamper_customers('Atomic Rollback Customer');
+  if jsonb_array_length(v_search->'customers') <> 0 then
     raise exception 'Rejected aggregate leaked a partially created Customer';
   end if;
 
@@ -862,5 +858,20 @@ end
 $$;
 
 reset role;
+
+-- Inspect the private audit ledger as the migration owner, never as authenticated.
+do $
+begin
+  if not exists (
+    select 1
+    from private.hamper_audit_log
+    where aggregate_type = 'customer'
+      and request_id = '30000000-0000-4000-8000-000000000040'
+  ) then
+    raise exception 'Customer creation audit was not recorded in the same transaction';
+  end if;
+end
+$;
+
 select 'HMP-R5/R6/R7 plus optional Customer Review lifecycle contract tests passed.' as result;
 SQL
