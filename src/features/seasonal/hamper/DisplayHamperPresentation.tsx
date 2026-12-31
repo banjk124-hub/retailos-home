@@ -606,6 +606,10 @@ function DisplayHamperExperienceView({
                   commitState.status === 'saving'
                   || commitState.status === 'conflict'
                   || Boolean(mergeReview)
+                  || (reviewCustomerSelection.kind === 'new' && !reviewCustomerSelection.customerName.trim())
+                  || (reviewCustomerSelection.kind === 'existing' && !reviewCustomerLocked
+                    && reviewCustomerSelection.destination?.kind !== 'new-context'
+                    && reviewCustomerSelection.destination?.kind !== 'supplement')
                   || (commitState.status !== 'unknown'
                     && (!reviewProjection.isLocallyReviewable
                       || !stockReview.canProceed
@@ -617,7 +621,9 @@ function DisplayHamperExperienceView({
                 {commitState.status === 'saving' ? 'Đang lưu Context…'
                   : commitState.status === 'unknown' ? 'Xác minh kết quả lưu'
                     : commitState.status === 'rejected' ? 'Thử lưu lại'
-                      : context?.edit ? 'Lưu cập nhật' : 'Lưu Hamper'}
+                      : context?.edit ? 'Lưu cập nhật'
+                        : reviewCustomerSelection.kind === 'existing' && reviewCustomerSelection.destination?.kind === 'supplement'
+                          ? 'Bổ sung vào đơn' : 'Lưu Hamper'}
               </button>
               {commitState.status === 'conflict' && !mergeReview && context?.edit && (
                 <button type="button" className="display-hamper__secondary" onClick={() => void onRetryEditConflict()}>
