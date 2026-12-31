@@ -152,7 +152,22 @@ export function DisplayHamperProductDetailContent(props: Props) {
   const add = <AddAction {...props} />;
 
   if (props.platform === 'desktop') {
-    if (props.platform === 'tablet') {
+    return (
+      <div className="display-hamper__sheet display-hamper__sheet--detail-desktop">
+        <div className="display-hamper__sheet-handle" />
+        <header className="display-hamper__detail-desktop-header">{heading}<span>PRODUCT RECORD</span></header>
+        <button type="button" className="display-hamper__sheet-close" data-dialog-initial-focus onClick={props.close} aria-label="Đóng chi tiết"><X size={18} /></button>
+        <div className="display-hamper__detail-scroll-content display-hamper__detail-scroll-content--desktop">
+          <section className="display-hamper__detail-desktop-identity">{identifiers}</section>
+          <section className="display-hamper__detail-desktop-commercial">{commercial}{note}</section>
+          {disclosure}
+        </div>
+        {add}
+      </div>
+    );
+  }
+
+  if (props.platform === 'tablet') {
     return (
       <div className="display-hamper__sheet display-hamper__sheet--detail-tablet">
         <header className="display-hamper__detail-tablet-header">
@@ -163,21 +178,6 @@ export function DisplayHamperProductDetailContent(props: Props) {
           <section className="display-hamper__detail-tablet-identity">{identifiers}</section>
           <section className="display-hamper__detail-tablet-commercial">{commercial}{note}</section>
           <section className="display-hamper__detail-tablet-supporting">{disclosure}</section>
-        </div>
-        {add}
-      </div>
-    );
-  }
-
-  return (
-      <div className="display-hamper__sheet display-hamper__sheet--detail-desktop">
-        <div className="display-hamper__sheet-handle" />
-        <header className="display-hamper__detail-desktop-header">{heading}<span>PRODUCT RECORD</span></header>
-        <button type="button" className="display-hamper__sheet-close" data-dialog-initial-focus onClick={props.close} aria-label="Đóng chi tiết"><X size={18} /></button>
-        <div className="display-hamper__detail-scroll-content display-hamper__detail-scroll-content--desktop">
-          <section className="display-hamper__detail-desktop-identity">{identifiers}</section>
-          <section className="display-hamper__detail-desktop-commercial">{commercial}{note}</section>
-          {disclosure}
         </div>
         {add}
       </div>
