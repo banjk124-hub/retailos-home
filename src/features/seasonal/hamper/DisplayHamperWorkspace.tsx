@@ -1220,11 +1220,9 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
       const latest = await getHamperContext(localContext.edit.contextId);
       if (!latest) {
         setMergeReview(null);
-        setCommitState({
-          status: 'conflict',
-          message: 'Context này đã bị xóa trên máy chủ. Working State cục bộ vẫn được giữ; hệ thống không tự tạo Context khác hoặc ghi đè bản đã xóa.',
-          receipt: null,
-        });
+        const message = 'Context này đã bị xóa trên máy chủ. Working State cục bộ vẫn được giữ; hệ thống không tự tạo Context khác hoặc ghi đè bản đã xóa.';
+        setWorkingStateError(message);
+        setCommitState({ status: 'conflict', message, receipt: null });
         return;
       }
       if (latest.revision <= localContext.edit.baseRevision) {
@@ -1246,26 +1244,22 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
       setStockAcknowledgementKeys([]);
       persistedFingerprintRef.current = null;
       if (merged.conflicts.length > 0) {
+        const message = 'Context đã có revision mới. Các thay đổi không chồng lấn đã được hợp nhất; hãy chọn cách xử lý từng trường xung đột trước khi lưu tiếp.';
         setMergeReview({
           context: merged.context,
           conflicts: merged.conflicts,
           remoteRevision: latest.revision,
           resolutions: {},
         });
-        setCommitState({
-          status: 'conflict',
-          message: 'Context đã có revision mới. Các thay đổi không chồng lấn đã được hợp nhất; hãy chọn cách xử lý từng trường xung đột trước khi lưu tiếp.',
-          receipt: null,
-        });
+        setWorkingStateError(message);
+        setCommitState({ status: 'conflict', message, receipt: null });
         return;
       }
+      const message = 'Đã tự hợp nhất các thay đổi không xung đột với revision ' + latest.revision + '. Hãy rà soát lại nội dung và bấm Lưu cập nhật.';
       setWorkingContext(merged.context);
       setMergeReview(null);
-      setCommitState({
-        status: 'idle',
-        message: 'Đã tự hợp nhất các thay đổi không xung đột với revision ' + latest.revision + '. Hãy rà soát lại nội dung và bấm Lưu cập nhật.',
-        receipt: null,
-      });
+      setWorkingStateError(message);
+      setCommitState({ status: 'idle', message, receipt: null });
     } catch (error) {
       setCommitState({
         status: 'conflict',
@@ -1283,11 +1277,13 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
     if (!edit || ['saving', 'unknown', 'success'].includes(commitState.status)) return;
     const incomingRevision = contextInvalidations[edit.contextId]?.revision ?? 0;
     if (incomingRevision <= edit.baseRevision || incomingRevision <= lastRemoteRevisionRef.current) return;
-    void reconcileEditWithLatest(workingContext);
+    // Preserve any field choices already made while a previous conflict set is open.
+    void reconcileEditWithLatest(mergeReview?.context ?? workingContext);
   }, [
     contextInvalidations,
 
     workingContext,
+    mergeReview,
     commitState.status,
     reconcileEditWithLatest,
   ]);
@@ -1299,15 +1295,13 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
     const nextContext = applyContextMergeConflictChoice(mergeReview.context, selected, choice);
     const remaining = mergeReview.conflicts.filter((entry) => entry.id !== conflictId);
     if (remaining.length === 0) {
+      const message = 'Đã giải quyết các trường xung đột trên nền revision ' + mergeReview.remoteRevision + '. Hãy rà soát lại và lưu cập nhật.';
       setWorkingContext(nextContext);
       setMergeReview(null);
       setStockAcknowledgementKeys([]);
       persistedFingerprintRef.current = null;
-      setCommitState({
-        status: 'idle',
-        message: 'Đã giải quyết các trường xung đột trên nền revision ' + mergeReview.remoteRevision + '. Hãy rà soát lại và lưu cập nhật.',
-        receipt: null,
-      });
+      setWorkingStateError(message);
+      setCommitState({ status: 'idle', message, receipt: null });
       return;
     }
     setMergeReview({ ...mergeReview, context: nextContext, conflicts: remaining });
