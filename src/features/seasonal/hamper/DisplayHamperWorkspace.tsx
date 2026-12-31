@@ -36,7 +36,10 @@ import type { DisplayContextWorkingState } from './contextWorkingModel';
 import { claimDisplayTabWriterIdentity } from './displayTabWriterIdentity';
 import { assessContextStock, type ContextStockSnapshot } from './contextStockReviewModel';
 import { buildHamperCommitPayload } from './hamperCommitContract';
-import { HamperCommitError, saveHamperContext, type HamperCommitReceipt } from './hamperCommitGateway';
+import { HamperCommitError, getHamperContext, saveHamperContext, type HamperCommitCommand, type HamperCommitReceipt } from './hamperCommitGateway';
+import { toDisplayContextEditState } from './hamperEditAdapter';
+import { applyContextMergeConflictChoice, mergeCommittedContextThreeWay, type ContextMergeConflict } from './contextThreeWayMerge';
+import type { HamperContextInvalidation } from './hamperRealtime';
 import { useBodyScrollLock } from '../../../shared/hooks/useBodyScrollLock';
 import { useMotionState } from '../../../shared/motion';
 import { notifyPwaUpdateSafetyChanged, registerPwaUpdateBlocker } from '../../../shared/pwa/updateSafety';
@@ -45,7 +48,21 @@ import type { JourneyExitGuard } from '../../../platform/journey/journeyControll
 import './display-hamper-workspace.css';
 import './display-hamper-sessions.css';
 
-type Props = { onBack: () => void };
+type Props = {
+  onBack: () => void;
+  initialEditContextId?: string | null;
+  contextInvalidation?: HamperContextInvalidation | null;
+};
+type FrozenHamperCommit = {
+  payload: ReturnType<typeof buildHamperCommitPayload>;
+  command: HamperCommitCommand;
+};
+type MergeReviewState = {
+  context: DisplayContextWorkingState;
+  conflicts: ContextMergeConflict[];
+  remoteRevision: number;
+  resolutions: Record<string, 'local' | 'remote'>;
+};
 type ExitPromptMode = 'exit' | 'switch';
 type SessionCandidate = DisplayWorkingState | DisplayWorkingSession;
 
@@ -55,7 +72,7 @@ function createId(): string {
     : 'display-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
 }
 
-export function DisplayHamperWorkspace({ onBack }: Props) {
+export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, contextInvalidation = null }: Props) {
   const journeyController = useJourneyController();
   const journeyPageIdentity = useJourneyPageIdentity();
   const { prefersReducedMotion } = useMotionState();
@@ -82,13 +99,18 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const [exitPrompt, setExitPrompt] = useState(false);
   const [exitPromptMode, setExitPromptMode] = useState<ExitPromptMode>('exit');
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [mergeReview, setMergeReview] = useState<MergeReviewState | null>(null);
+  const [editLoading, setEditLoading] = useState(false);
   const [stockAcknowledgementKeys, setStockAcknowledgementKeys] = useState<string[]>([]);
   const [commitState, setCommitState] = useState<{
-    status: 'idle' | 'saving' | 'rejected' | 'unknown' | 'success';
+    status: 'idle' | 'saving' | 'rejected' | 'unknown' | 'success' | 'conflict';
     message: string;
     receipt: HamperCommitReceipt | null;
   }>({ status: 'idle', message: '', receipt: null });
-  const pendingCommitRef = useRef<{ requestId: string; payload: ReturnType<typeof buildHamperCommitPayload> } | null>(null);
+  const pendingCommitRef = useRef<{ requestId: string; payload: FrozenHamperCommit } | null>(null);
+  const editLoadRef = useRef<string | null>(null);
+  const editReconcileRef = useRef(false);
+  const lastRemoteRevisionRef = useRef(0);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [scannerNotice, setScannerNotice] = useState('');
   const [cameraLeaseRequest, setCameraLeaseRequest] = useState<CameraLeaseRequest | null>(null);
@@ -234,6 +256,51 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     })();
     return () => { cancelled = true; };
   }, []);
+
+  useEffect(() => {
+    if (!initialEditContextId || !workingStateReady || !writerIdentityReady || !scopeId
+      || catalogState !== 'ready' || !catalogSourceMeta) return;
+    if (editLoadRef.current === initialEditContextId) return;
+    if (interruptedWorking?.lines.length || guardStateRef.current.lines.length) {
+      setWorkingStateError('Tài khoản đang có Working Session chưa hoàn tất. Hãy tiếp tục hoặc xử lý phiên đó trước khi mở Context đã lưu để chỉnh sửa.');
+      return;
+    }
+    editLoadRef.current = initialEditContextId;
+    let cancelled = false;
+    setEditLoading(true);
+    setWorkingStateError('Đang tải Context đã lưu và xác lập phiên chỉnh sửa cục bộ…');
+    void getHamperContext(initialEditContextId).then((committed) => {
+      if (cancelled) return;
+      if (!committed) throw new Error('Context này đã bị xóa trên máy chủ. Danh sách sẽ được đồng bộ lại.');
+      const baseContext = toDisplayContextEditState(committed);
+      const reconciled: DisplayContextWorkingState = {
+        ...baseContext,
+        giftSets: baseContext.giftSets.map((giftSet) => ({
+          ...giftSet,
+          lines: giftSet.lines.map((line) => reconcileWorkingLine(line, productById.get(line.rowId))),
+        })),
+      };
+      sessionIdRef.current = createId();
+      createdAtRef.current = new Date().toISOString();
+      persistedFingerprintRef.current = null;
+      persistWorkingRef.current = true;
+      pendingCommitRef.current = null;
+      lastRemoteRevisionRef.current = committed.revision;
+      setMergeReview(null);
+      setCommitState({ status: 'idle', message: 'Đang chỉnh sửa bản Context đã lưu. Mọi thay đổi tiếp tục nằm trong Working State cục bộ cho đến khi bấm Lưu.', receipt: null });
+      setWorkingContext(reconciled);
+      setStockAcknowledgementKeys([]);
+      setBasketExpanded(false);
+      setWorkingStateError('');
+    }).catch((error) => {
+      if (cancelled) return;
+      editLoadRef.current = null;
+      setWorkingStateError(error instanceof Error ? error.message : 'Không thể mở Context để chỉnh sửa.');
+    }).finally(() => {
+      if (!cancelled) setEditLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [initialEditContextId, workingStateReady, writerIdentityReady, scopeId, catalogState, catalogSourceMeta, interruptedWorking, productById]);
 
   useEffect(() => {
     for (const rowId of pendingAddRowIdsRef.current) {
