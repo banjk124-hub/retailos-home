@@ -3,7 +3,7 @@
 > **Binding owner scope — 2026-12-25 (superseded by the unified Customer-first correction at the end of this document):** One internal store, one custom Hamper workflow, one Context model and one Hamper feature cache. Customer is an optional Context association resolved at Review; it is not a separate workflow/cache. No-Customer Contexts remain valid. Customer fields, matching and PII persistence remain subject to data/privacy audit. Branch/site partitioning and cross-branch inventory are out of scope. The existing Display workspace is the current runtime foundation, not a separate business workflow or a separate committed-record type. Picked Hamper List remains the committed projection; local composition/editing remains employee-scoped Working State. Ready-made is a separate deferred capability and must not be allowed to split or fork the custom Hamper workflow. This binding scope supersedes conflicting capability counts, cache tables, flow diagrams and Customer/branch gates in this document until a future owner-approved scope change.
 
 
-**Status:** Seasonal-derived Hamper projection and local Working State/Working Sessions are implemented. The pure Context stock assessment model is connected to local Review through R1; authoritative Context persistence, Picked List replica and cross-device business synchronization remain unimplemented.  
+**Status:** PR #443 source now connects authoritative Context persistence, the committed Picked List projection/cache, Customer lifecycle, private Realtime invalidation, reconnect/foreground catch-up and revision-based Edit reconciliation. This is source/CI evidence only until exact-head CI, live DEV migration/runtime and physical-device acceptance are verified.  
 **PCR standard:** `docs/ai-context/PCR_01_PROGRESSIVE_CONTENT_REVEAL.md` v1.2.  
 **Data Platform authority:** `docs/retailos-data/README.md`, `SYSTEM.md`, `DATA_MAP.md`, `LIFECYCLE.md`.  
 **Verified DEV main after PR #428:** `385c0abb7311d5b71f1c0f819bfee444796463bf`; exact post-merge CI #4960 (`51861712666`) passed.
@@ -728,7 +728,7 @@ This decision resolves the supplement semantics gate in HMP-SPEC-06. It does not
 
 ## Owner-confirmed Picked List cache and final-state synchronization contract — 2026-12-25
 
-This section defines the target data/cache behavior for the unified Hamper workflow. It does not assert that remote persistence or Realtime currently exists in DEV.
+This section defines the target and current source contract for the unified Hamper workflow. The PR #443 implementation exists in source; source does not by itself assert that the live DEV schema, Realtime settings or physical devices have been accepted.
 
 ### Cache ownership and display hierarchy
 - Keep one Hamper feature cache boundary and one committed Picked Hamper List projection. Do not split no-Customer and Customer-associated records into separate caches or commit paths.
@@ -740,7 +740,7 @@ This section defines the target data/cache behavior for the unified Hamper workf
 - Micro-edits to Product Lines or a Hamper are staged in local Edit Working State. One explicit Save submits one final aggregate mutation. No remote write or Realtime event is generated for intermediate UI changes.
 - Customer detach, cascading Customer delete and one-Hamper delete are separate top-level transactions executed immediately after confirmation.
 - Every mutation is atomic at its defined aggregate boundary, revision-checked and idempotent. Customer deletion must atomically remove the Customer and all dependent committed Hamper data. Hamper deletion must not affect sibling Hampers. Detach removes only the selected Customer relationship and preserves dependent Hamper content.
-- A successful operation emits one final-state invalidation after commit. Failed/rolled-back writes emit no success event.
+- A successful operation emits invalidation only after its transaction commits; failed/rolled-back writes emit no success event. A Context-level mutation invalidates that Context. A Customer cascade invalidates each affected Context through the same trigger; receivers coalesce these hints and reconcile to the latest snapshot.
 
 ### Event envelope and receiver behavior
 The event is a small invalidation envelope, not a business payload. It carries only event kind, opaque Context ID and committed revision; never Customer phone, MST or Product Line business payload.
@@ -771,7 +771,7 @@ If the affected Context is also open in a local Edit Working State, do not mutat
 If the Context, Customer or Hamper target was deleted, invalidate the stale target and block Commit. An old Working State must never resurrect a deleted business record.
 
 ### Deletion and synchronization markers
-Business deletion removes the Customer/Context/Hamper/Product Line payload from the active authoritative business model and Picked List. A non-PII tombstone/change-feed marker may be needed temporarily for offline cache invalidation and stale-write prevention. It is not an archived business record, cannot be restored through the UI, must not retain deleted business payload/PII and requires explicit retention/expiry rules.
+Business deletion removes the Customer/Context/Hamper/Product Line payload from the active authoritative model and Picked List. A durable tombstone or event-history ledger is not required: Realtime is only a best-effort invalidation hint, and the next authoritative Picked List snapshot atomically replaces the local committed projection, removing records that no longer exist. A stale editor receives a missing Context or stale-revision rejection and must not recreate the deleted record through its old Edit command. Deletion receipts/audit remain transaction metadata, not a recoverable business copy.
 
 ### Recovery and verification requirements
 Tests must prove:
