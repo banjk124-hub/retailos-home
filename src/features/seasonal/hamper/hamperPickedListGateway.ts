@@ -19,6 +19,8 @@ export type HamperPickedListEntry = {
   createdAt: string;
   updatedAt: string;
   customerAssociation: 'none' | 'associated';
+  /** Employee-visible Customer summary; remains inside the existing Picked List snapshot/cache. */
+  customer?: { id: string; customerName: string | null; customerPhone: string | null } | null;
   context: Omit<HamperCommittedContext, 'customerId'> & { customerId?: string | null };
 };
 
@@ -72,7 +74,23 @@ function parseEntry(value: unknown): HamperPickedListEntry | null {
   const physicalCount = context.giftSets.reduce((sum, giftSet) => sum + giftSet.physicalQuantity, 0);
   const lineCount = context.giftSets.reduce((sum, giftSet) => sum + giftSet.lines.length, 0);
   if (physicalCount !== entry.physicalHamperCount || lineCount !== entry.productLineCount) return null;
-  return { ...entry, customerAssociation } as HamperPickedListEntry;
+  const rawCustomer = (value as Record<string, unknown>).customer;
+  let customer: HamperPickedListEntry['customer'] = null;
+  if (rawCustomer !== undefined && rawCustomer !== null) {
+    if (typeof rawCustomer !== 'object') return null;
+    const profile = rawCustomer as Record<string, unknown>;
+    if (typeof profile.id !== 'string' || !profile.id.trim()
+      || (profile.customerName !== null && typeof profile.customerName !== 'string')
+      || (profile.customerPhone !== null && typeof profile.customerPhone !== 'string')) return null;
+    customer = {
+      id: profile.id,
+      customerName: profile.customerName,
+      customerPhone: profile.customerPhone,
+    };
+  }
+  if (customerAssociation === 'none' && customer !== null) return null;
+  if (customer && context.customerId && customer.id !== context.customerId) return null;
+  return { ...entry, customerAssociation, customer } as HamperPickedListEntry;
 }
 
 function parseList(value: unknown): HamperPickedListEntry[] {
@@ -93,7 +111,7 @@ function parseList(value: unknown): HamperPickedListEntry[] {
 
 function cacheRecords(entries: readonly HamperPickedListEntry[]): DisplayPickedContextCacheRecord<HamperPickedListEntry>[] {
   return entries.map((entry) => {
-    // Persist only the Customer-association state, never an opaque Customer ID or PII.
+    // Persist the employee-visible Customer summary with its Context in the existing Picked List cache.
     const { customerId: _customerId, ...safeContext } = entry.context;
     return {
       contextId: entry.contextId,

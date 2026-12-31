@@ -132,3 +132,98 @@ export async function getHamperCustomerContexts(customerId: string): Promise<Ham
   }
   return contexts as HamperCustomerContextSummary[];
 }
+
+
+export type HamperCustomerDeletePreview = {
+  customerId: string;
+  customerName: string | null;
+  customerPhone: string | null;
+  contextCount: number;
+  giftSetCount: number;
+  productLineCount: number;
+};
+
+function parseCustomerDeletePreview(value: unknown): HamperCustomerDeletePreview | null {
+  if (!value || typeof value !== 'object') return null;
+  const entry = value as Partial<HamperCustomerDeletePreview>;
+  if (typeof entry.customerId !== 'string' || !entry.customerId.trim()
+    || (entry.customerName !== null && typeof entry.customerName !== 'string')
+    || (entry.customerPhone !== null && typeof entry.customerPhone !== 'string')
+    || !Number.isSafeInteger(entry.contextCount) || (entry.contextCount ?? -1) < 0
+    || !Number.isSafeInteger(entry.giftSetCount) || (entry.giftSetCount ?? -1) < 0
+    || !Number.isSafeInteger(entry.productLineCount) || (entry.productLineCount ?? -1) < 0) return null;
+  return entry as HamperCustomerDeletePreview;
+}
+
+/** Preview the exact cascade scope immediately before the employee confirms deletion. */
+export async function getHamperCustomerDeletePreview(customerId: string): Promise<HamperCustomerDeletePreview> {
+  if (!customerId.trim()) throw new Error('Chưa chọn khách hàng để xem phạm vi xóa.');
+  if (!supabaseClient) throw new Error('Kết nối dữ liệu khách hàng chưa sẵn sàng.');
+  const { data, error } = await supabaseClient.rpc('get_hamper_customer_delete_preview', { p_customer_id: customerId });
+  if (error) throw new Error(error.message || 'Không thể kiểm tra phạm vi xóa khách hàng.');
+  const preview = parseCustomerDeletePreview(data);
+  if (!preview) throw new Error('Phạm vi xóa khách hàng trả về không hợp lệ.');
+  return preview;
+}
+
+function parseCustomerLifecycleReceipt(value: unknown, requestId: string, operation: string): Record<string, unknown> {
+  if (!value || typeof value !== 'object') throw new Error('Máy chủ chưa trả về biên nhận thao tác khách hàng.');
+  const receipt = value as Record<string, unknown>;
+  if (receipt.requestId !== requestId || receipt.operation !== operation
+    || typeof receipt.committedAt !== 'string' || !receipt.committedAt
+    || typeof receipt.replayed !== 'boolean') {
+    throw new Error('Biên nhận thao tác khách hàng không hợp lệ.');
+  }
+  return receipt;
+}
+
+/** Detach only one Context. The server checks the exact revision and emits a final invalidation. */
+export async function detachHamperCustomer(
+  requestId: string,
+  contextId: string,
+  expectedRevision: number,
+): Promise<{ contextId: string; revision: number; replayed: boolean }> {
+  if (!supabaseClient) throw new Error('Kết nối dữ liệu Hamper chưa sẵn sàng.');
+  const { data, error } = await supabaseClient.rpc('detach_hamper_customer', {
+    p_request_id: requestId,
+    p_context_id: contextId,
+    p_expected_revision: expectedRevision,
+  });
+  if (error) throw error;
+  const receipt = parseCustomerLifecycleReceipt(data, requestId, 'detach_customer');
+  if (receipt.contextId !== contextId || !Number.isSafeInteger(receipt.revision) || (receipt.revision as number) < 1) {
+    throw new Error('Biên nhận gỡ khách hàng không đúng Context hoặc revision.');
+  }
+  return { contextId, revision: receipt.revision as number, replayed: receipt.replayed as boolean };
+}
+
+/** Delete one Customer and all of its Contexts only after the confirmed scope still matches. */
+export async function deleteHamperCustomer(
+  requestId: string,
+  preview: HamperCustomerDeletePreview,
+): Promise<{ customerId: string; contextCount: number; giftSetCount: number; productLineCount: number; replayed: boolean }> {
+  if (!supabaseClient) throw new Error('Kết nối dữ liệu Hamper chưa sẵn sàng.');
+  const { data, error } = await supabaseClient.rpc('delete_hamper_customer', {
+    p_request_id: requestId,
+    p_customer_id: preview.customerId,
+    p_expected_context_count: preview.contextCount,
+    p_expected_gift_set_count: preview.giftSetCount,
+    p_expected_product_line_count: preview.productLineCount,
+  });
+  if (error) throw error;
+  const receipt = parseCustomerLifecycleReceipt(data, requestId, 'delete_customer');
+  if (receipt.customerId !== preview.customerId
+    || receipt.contextCount !== preview.contextCount
+    || receipt.giftSetCount !== preview.giftSetCount
+    || receipt.productLineCount !== preview.productLineCount
+    || typeof receipt.replayed !== 'boolean') {
+    throw new Error('Biên nhận xóa khách hàng không khớp phạm vi đã xác nhận.');
+  }
+  return {
+    customerId: preview.customerId,
+    contextCount: preview.contextCount,
+    giftSetCount: preview.giftSetCount,
+    productLineCount: preview.productLineCount,
+    replayed: receipt.replayed,
+  };
+}

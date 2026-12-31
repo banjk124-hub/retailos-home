@@ -771,6 +771,15 @@ begin
           limit 1
         ),
         'customerAssociation', case when c.customer_id is null then 'none' else 'associated' end,
+        'customer', case when c.customer_id is null then null else (
+          select pg_catalog.jsonb_build_object(
+            'id', customer.id,
+            'customerName', customer.customer_name,
+            'customerPhone', customer.customer_phone
+          )
+          from public.hamper_customers customer
+          where customer.id = c.customer_id
+        ) end,
         'requestedHamperQuantity', c.requested_hamper_quantity,
         'budgetPerHamper', c.budget_per_hamper,
         'giftSetCount', (
@@ -869,3 +878,325 @@ end;
 $function$;
 revoke all on function public.get_hamper_customer_contexts(uuid) from public, anon, authenticated;
 grant execute on function public.get_hamper_customer_contexts(uuid) to authenticated;
+
+
+-- Employee-facing Customer lifecycle. Direct table grants stay revoked; these
+-- RPCs are the feature boundary for all active operational employees.
+alter table private.hamper_mutations
+  drop constraint if exists hamper_mutations_operation_check;
+alter table private.hamper_mutations
+  add constraint hamper_mutations_operation_check
+  check (operation = any (array[
+    'create','supplement','edit','delete_gift_set','detach_customer','delete_customer'
+  ]::text[]));
+
+create or replace function private.detach_hamper_customer_impl(
+  p_request_id uuid,
+  p_context_id uuid,
+  p_expected_revision bigint
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_actor_id uuid := (select auth.uid());
+  v_context public.hamper_contexts%rowtype;
+  v_hash text;
+  v_existing_hash text;
+  v_existing_result jsonb;
+  v_claimed integer;
+  v_result jsonb;
+begin
+  if v_actor_id is null or not (select private.retailos_can_access_operational_data()) then
+    raise exception 'Operational employee session required.' using errcode = '42501';
+  end if;
+  if p_request_id is null or p_context_id is null
+    or p_expected_revision is null or p_expected_revision < 1 then
+    raise exception 'CUSTOMER_DETACH_TARGET_REQUIRED' using errcode = '22023';
+  end if;
+
+  v_hash := pg_catalog.encode(extensions.digest(
+    pg_catalog.convert_to(pg_catalog.jsonb_build_object(
+      'operation','detach_customer',
+      'contextId',p_context_id,
+      'expectedRevision',p_expected_revision
+    )::text,'UTF8'),'sha256'),'hex');
+
+  insert into private.hamper_mutations(actor_user_id,request_id,operation,payload_hash)
+  values(v_actor_id,p_request_id,'detach_customer',v_hash)
+  on conflict(actor_user_id,request_id) do nothing;
+  get diagnostics v_claimed = row_count;
+
+  if v_claimed = 0 then
+    select payload_hash,result into v_existing_hash,v_existing_result
+    from private.hamper_mutations
+    where actor_user_id=v_actor_id and request_id=p_request_id
+    for update;
+    if v_existing_hash is distinct from v_hash then
+      raise exception 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD' using errcode = '22000';
+    end if;
+    if v_existing_result is null then
+      raise exception 'IDEMPOTENCY_RESULT_PENDING' using errcode = '40001';
+    end if;
+    return v_existing_result || pg_catalog.jsonb_build_object('replayed',true);
+  end if;
+
+  select * into v_context
+  from public.hamper_contexts
+  where id=p_context_id
+  for update;
+  if not found then
+    raise exception 'CONTEXT_NOT_FOUND' using errcode = 'P0002';
+  end if;
+  if v_context.customer_id is null then
+    raise exception 'CUSTOMER_ALREADY_DETACHED' using errcode = '22023';
+  end if;
+  if v_context.revision <> p_expected_revision then
+    raise exception 'STALE_CONTEXT_REVISION' using errcode = '40001';
+  end if;
+
+  update public.hamper_contexts
+  set customer_id=null, revision=revision+1,
+      updated_by=v_actor_id, updated_at=now()
+  where id=p_context_id
+  returning * into v_context;
+
+  insert into private.hamper_audit_log(
+    actor_user_id,operation,aggregate_type,aggregate_id,
+    before_revision,after_revision,request_id
+  ) values (
+    v_actor_id,'detach_customer','context',p_context_id,
+    p_expected_revision,v_context.revision,p_request_id
+  );
+
+  v_result := pg_catalog.jsonb_build_object(
+    'operation','detach_customer',
+    'contextId',p_context_id,
+    'revision',v_context.revision,
+    'requestId',p_request_id,
+    'committedAt',now(),
+    'replayed',false
+  );
+  update private.hamper_mutations set result=v_result
+  where actor_user_id=v_actor_id and request_id=p_request_id;
+  return v_result;
+end;
+$function$;
+
+create or replace function public.detach_hamper_customer(
+  p_request_id uuid,
+  p_context_id uuid,
+  p_expected_revision bigint
+)
+returns jsonb
+language sql
+security definer
+set search_path = ''
+as $function$
+  select private.detach_hamper_customer_impl(p_request_id,p_context_id,p_expected_revision);
+$function$;
+revoke all on function private.detach_hamper_customer_impl(uuid,uuid,bigint) from public,anon,authenticated;
+revoke all on function public.detach_hamper_customer(uuid,uuid,bigint) from public,anon,authenticated;
+grant execute on function public.detach_hamper_customer(uuid,uuid,bigint) to authenticated;
+
+
+create or replace function public.get_hamper_customer_delete_preview(p_customer_id uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+declare
+  v_result jsonb;
+begin
+  if auth.uid() is null or not (select private.retailos_can_access_operational_data()) then
+    raise exception 'Operational employee session required.' using errcode = '42501';
+  end if;
+  if p_customer_id is null then
+    raise exception 'CUSTOMER_ID_REQUIRED' using errcode = '22023';
+  end if;
+
+  select pg_catalog.jsonb_build_object(
+    'customerId',c.id,
+    'customerName',c.customer_name,
+    'customerPhone',c.customer_phone,
+    'contextCount',(
+      select count(*) from public.hamper_contexts h where h.customer_id=c.id
+    ),
+    'giftSetCount',(
+      select count(*) from public.hamper_gift_sets gs
+      join public.hamper_contexts h on h.id=gs.context_id
+      where h.customer_id=c.id
+    ),
+    'productLineCount',(
+      select count(*) from public.hamper_product_lines pl
+      join public.hamper_gift_sets gs on gs.id=pl.gift_set_id
+      join public.hamper_contexts h on h.id=gs.context_id
+      where h.customer_id=c.id
+    )
+  )
+  into v_result
+  from public.hamper_customers c
+  where c.id=p_customer_id;
+  if v_result is null then
+    raise exception 'CUSTOMER_NOT_FOUND' using errcode = 'P0002';
+  end if;
+  return v_result;
+end;
+$function$;
+revoke all on function public.get_hamper_customer_delete_preview(uuid) from public,anon,authenticated;
+grant execute on function public.get_hamper_customer_delete_preview(uuid) to authenticated;
+
+
+create or replace function private.delete_hamper_customer_impl(
+  p_request_id uuid,
+  p_customer_id uuid,
+  p_expected_context_count integer,
+  p_expected_gift_set_count integer,
+  p_expected_product_line_count integer
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_actor_id uuid := (select auth.uid());
+  v_customer public.hamper_customers%rowtype;
+  v_hash text;
+  v_existing_hash text;
+  v_existing_result jsonb;
+  v_claimed integer;
+  v_context_count integer;
+  v_gift_set_count integer;
+  v_product_line_count integer;
+  v_result jsonb;
+begin
+  if v_actor_id is null or not (select private.retailos_can_access_operational_data()) then
+    raise exception 'Operational employee session required.' using errcode = '42501';
+  end if;
+  if p_request_id is null or p_customer_id is null
+    or p_expected_context_count is null or p_expected_context_count < 0
+    or p_expected_gift_set_count is null or p_expected_gift_set_count < 0
+    or p_expected_product_line_count is null or p_expected_product_line_count < 0 then
+    raise exception 'CUSTOMER_DELETE_SCOPE_REQUIRED' using errcode = '22023';
+  end if;
+
+  v_hash := pg_catalog.encode(extensions.digest(
+    pg_catalog.convert_to(pg_catalog.jsonb_build_object(
+      'operation','delete_customer',
+      'customerId',p_customer_id,
+      'contextCount',p_expected_context_count,
+      'giftSetCount',p_expected_gift_set_count,
+      'productLineCount',p_expected_product_line_count
+    )::text,'UTF8'),'sha256'),'hex');
+
+  insert into private.hamper_mutations(actor_user_id,request_id,operation,payload_hash)
+  values(v_actor_id,p_request_id,'delete_customer',v_hash)
+  on conflict(actor_user_id,request_id) do nothing;
+  get diagnostics v_claimed = row_count;
+
+  if v_claimed = 0 then
+    select payload_hash,result into v_existing_hash,v_existing_result
+    from private.hamper_mutations
+    where actor_user_id=v_actor_id and request_id=p_request_id
+    for update;
+    if v_existing_hash is distinct from v_hash then
+      raise exception 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD' using errcode = '22000';
+    end if;
+    if v_existing_result is null then
+      raise exception 'IDEMPOTENCY_RESULT_PENDING' using errcode = '40001';
+    end if;
+    return v_existing_result || pg_catalog.jsonb_build_object('replayed',true);
+  end if;
+
+  select * into v_customer
+  from public.hamper_customers
+  where id=p_customer_id
+  for update;
+  if not found then
+    raise exception 'CUSTOMER_NOT_FOUND' using errcode = 'P0002';
+  end if;
+
+  -- Parent-row lock serializes any new Context attachment through the FK.
+  -- Lock existing Contexts too, so Edit/Supplement cannot cross the deletion.
+  perform 1 from public.hamper_contexts
+  where customer_id=p_customer_id
+  for update;
+
+  select count(*) into v_context_count
+  from public.hamper_contexts where customer_id=p_customer_id;
+  select count(*) into v_gift_set_count
+  from public.hamper_gift_sets gs
+  join public.hamper_contexts h on h.id=gs.context_id
+  where h.customer_id=p_customer_id;
+  select count(*) into v_product_line_count
+  from public.hamper_product_lines pl
+  join public.hamper_gift_sets gs on gs.id=pl.gift_set_id
+  join public.hamper_contexts h on h.id=gs.context_id
+  where h.customer_id=p_customer_id;
+
+  if v_context_count <> p_expected_context_count
+    or v_gift_set_count <> p_expected_gift_set_count
+    or v_product_line_count <> p_expected_product_line_count then
+    raise exception 'CUSTOMER_DELETE_SCOPE_CHANGED' using errcode = '40001';
+  end if;
+
+  insert into private.hamper_audit_log(
+    actor_user_id,operation,aggregate_type,aggregate_id,
+    before_revision,after_revision,request_id
+  )
+  select v_actor_id,'delete_customer_context','context',h.id,
+         h.revision,null,p_request_id
+  from public.hamper_contexts h
+  where h.customer_id=p_customer_id;
+
+  insert into private.hamper_audit_log(
+    actor_user_id,operation,aggregate_type,aggregate_id,
+    before_revision,after_revision,request_id
+  ) values(
+    v_actor_id,'delete_customer','customer',p_customer_id,
+    v_context_count,null,p_request_id
+  );
+
+  delete from public.hamper_customers where id=p_customer_id;
+
+  v_result := pg_catalog.jsonb_build_object(
+    'operation','delete_customer',
+    'customerId',p_customer_id,
+    'contextCount',v_context_count,
+    'giftSetCount',v_gift_set_count,
+    'productLineCount',v_product_line_count,
+    'requestId',p_request_id,
+    'committedAt',now(),
+    'replayed',false
+  );
+  update private.hamper_mutations set result=v_result
+  where actor_user_id=v_actor_id and request_id=p_request_id;
+  return v_result;
+end;
+$function$;
+
+create or replace function public.delete_hamper_customer(
+  p_request_id uuid,
+  p_customer_id uuid,
+  p_expected_context_count integer,
+  p_expected_gift_set_count integer,
+  p_expected_product_line_count integer
+)
+returns jsonb
+language sql
+security definer
+set search_path = ''
+as $function$
+  select private.delete_hamper_customer_impl(
+    p_request_id,p_customer_id,p_expected_context_count,
+    p_expected_gift_set_count,p_expected_product_line_count
+  );
+$function$;
+revoke all on function private.delete_hamper_customer_impl(uuid,uuid,integer,integer,integer) from public,anon,authenticated;
+revoke all on function public.delete_hamper_customer(uuid,uuid,integer,integer,integer) from public,anon,authenticated;
+grant execute on function public.delete_hamper_customer(uuid,uuid,integer,integer,integer) to authenticated;

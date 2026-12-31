@@ -694,8 +694,18 @@ begin
   ) then
     raise exception 'Picked List must expose only Customer association state, not Customer ID';
   end if;
-  if v_list::text like '%Review Customer 40%' or v_list::text like '%0912345678%' then
-    raise exception 'Picked List must not contain Customer PII';
+  if not exists (
+    select 1
+    from pg_catalog.jsonb_array_elements(v_list->'contexts') entry(value)
+    where (entry.value->>'contextId')::uuid = v_context_id
+      and entry.value->'customer'->>'id' = v_customer_id::text
+      and entry.value->'customer'->>'customerName' = 'Review Customer 40'
+      and entry.value->'customer'->>'customerPhone' = '0912345678'
+  ) then
+    raise exception 'Picked List must expose the Customer name/phone to employees inside Hamper';
+  end if;
+  if v_list::text like '%taxId%' or v_list::text like '%companyName%' then
+    raise exception 'Picked List must not expose unused company/MST fields';
   end if;
   if exists (
     select 1 from realtime.messages
@@ -858,6 +868,63 @@ begin
   v_search := public.search_hamper_customers('Atomic Rollback Customer');
   if jsonb_array_length(v_search->'customers') <> 0 then
     raise exception 'Rejected aggregate leaked a partially created Customer';
+  end if;
+
+
+  -- Detach affects only the selected Context and preserves all Gift Sets/Product Lines.
+  v_events_before := (select count(*) from realtime.messages where topic='retailos:hamper:store:v1');
+  v_replay := public.detach_hamper_customer(
+    '30000000-0000-4000-8000-000000000043',v_context_id,
+    (select revision from public.hamper_contexts where id=v_context_id)
+  );
+  if v_replay->>'operation' <> 'detach_customer'
+    or (v_replay->>'revision')::bigint <> 3
+    or (public.get_hamper_context(v_context_id)->>'customerId') is not null then
+    raise exception 'Detach must clear only the Customer relationship and advance Context revision';
+  end if;
+  if jsonb_array_length(public.get_hamper_context(v_context_id)->'giftSets') <> 2 then
+    raise exception 'Detach must preserve all Hamper configurations';
+  end if;
+  v_list := public.get_hamper_picked_list();
+  if not exists (
+    select 1 from pg_catalog.jsonb_array_elements(v_list->'contexts') entry(value)
+    where (entry.value->>'contextId')::uuid=v_context_id
+      and entry.value->>'customerAssociation'='none'
+  ) then raise exception 'Detached Context must appear as an unassociated Picked entry'; end if;
+  if (select count(*) from realtime.messages where topic='retailos:hamper:store:v1') <> v_events_before+1 then
+    raise exception 'Detach must emit one Context invalidation';
+  end if;
+
+  -- Reattach through a fresh Context and verify Customer deletion cascades only that Customer's data.
+  v_payload := jsonb_set(v_payload,'{customerId}',to_jsonb(v_customer_id::text));
+  v_payload := v_payload - 'customer';
+  v_replay := public.save_hamper_context(
+    '30000000-0000-4000-8000-000000000044','create',null,null,v_payload
+  );
+  v_context_id := (v_replay->>'contextId')::uuid;
+  v_targets := public.get_hamper_customer_delete_preview(v_customer_id);
+  if (v_targets->>'contextCount')::integer <> 1
+    or (v_targets->>'giftSetCount')::integer <> 1
+    or (v_targets->>'productLineCount')::integer <> 1 then
+    raise exception 'Customer delete preview must report the exact cascade scope';
+  end if;
+  v_events_before := (select count(*) from realtime.messages where topic='retailos:hamper:store:v1');
+  v_replay := public.delete_hamper_customer(
+    '30000000-0000-4000-8000-000000000045',v_customer_id,1,1,1
+  );
+  if v_replay->>'operation' <> 'delete_customer'
+    or (v_replay->>'contextCount')::integer <> 1
+    or exists (select 1 from public.hamper_customers where id=v_customer_id)
+    or exists (select 1 from public.hamper_contexts where customer_id=v_customer_id)
+    or exists (select 1 from public.hamper_contexts where id=v_context_id) then
+    raise exception 'Customer deletion must cascade all linked Contexts and preserve no child records';
+  end if;
+  v_replay := public.delete_hamper_customer(
+    '30000000-0000-4000-8000-000000000045',v_customer_id,1,1,1
+  );
+  if v_replay->>'replayed' <> 'true' then raise exception 'Customer deletion retry must replay the same receipt'; end if;
+  if (select count(*) from realtime.messages where topic='retailos:hamper:store:v1') <> v_events_before+1 then
+    raise exception 'Customer cascade must invalidate the deleted Context once';
   end if;
 
   if has_table_privilege('authenticated','public.hamper_customers','select') then
