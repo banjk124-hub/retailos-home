@@ -5,6 +5,7 @@ import { useMotionState } from '../../../shared/motion';
 import { useShellNavigationOverlay } from '../../../platform/shell/shellNavigationContext';
 import './HamperKitWorkspace.css';
 import { DisplayHamperWorkspace } from './DisplayHamperWorkspace';
+import { HamperPickedList } from './HamperPickedList';
 
 type Props = {
   onWorkspaceChange: (open: boolean) => void;
@@ -36,6 +37,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
   const [activeIndex, setActiveIndex] = useState(1);
   const [closing, setClosing] = useState(false);
   const [displayPhase, setDisplayPhase] = useState<'closed' | 'opening' | 'open' | 'closing'>('closed');
+  const [pickedListRefreshToken, setPickedListRefreshToken] = useState(0);
   const displayCardRef = useRef<HTMLElement | null>(null);
   const displayOverlayRef = useRef<HTMLDivElement | null>(null);
   const displayOriginRef = useRef<DOMRect | null>(null);
@@ -250,6 +252,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
       displayAnimationRef.current = null;
       setDisplayPhase('closed');
       displayOriginRef.current = null;
+      setPickedListRefreshToken((current) => current + 1);
       requestAnimationFrame(() => displayCardRef.current?.focus({ preventScroll: true }));
       return;
     }
@@ -276,6 +279,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
     displayAnimationRef.current = null;
     setDisplayPhase('closed');
     displayOriginRef.current = null;
+    setPickedListRefreshToken((current) => current + 1);
     requestAnimationFrame(() => displayCardRef.current?.focus({ preventScroll: true }));
   }, [displayPhase, prefersReducedMotion]);
 
@@ -399,10 +403,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
                 <div><span>YOUR CONFIRMED COLLECTION</span><h2 id="hamper-picked-title">Danh sách Hamper đã pick</h2></div>
                 <span className="hamper-picked__mark"><PackageCheck size={19} /></span>
               </div>
-              <div className="hamper-picked__empty">
-                <span className="hamper-picked__icon"><Gift size={21} /></span>
-                <div><strong>Chưa kết nối dữ liệu Hamper đã xác nhận</strong><p>Danh sách sẽ hiển thị khi nguồn bản ghi đã commit được tích hợp.</p></div>
-              </div>
+              <HamperPickedList refreshToken={pickedListRefreshToken} />
             </section>
             <footer className="hamper-workspace__footer" data-hamper-reveal="footer" data-reveal-delay="210">
               <span>RETAILOS <i /> SEASONAL</span><span>MADE FOR MEANINGFUL GIFTING</span>
