@@ -131,6 +131,8 @@ create index hamper_audit_log_aggregate_idx
 create index hamper_audit_log_actor_idx
   on private.hamper_audit_log (actor_user_id, created_at desc);
 
+grant usage on schema private to authenticated;
+
 alter table public.hamper_customers enable row level security;
 alter table public.hamper_contexts enable row level security;
 alter table public.hamper_gift_sets enable row level security;
@@ -286,7 +288,7 @@ begin
   if p_request_id is null then
     raise exception 'IDEMPOTENCY_KEY_REQUIRED' using errcode = '22023';
   end if;
-  if p_operation not in ('create','supplement','edit') then
+  if p_operation is null or p_operation not in ('create','supplement','edit') then
     raise exception 'INVALID_CONTEXT_OPERATION' using errcode = '22023';
   end if;
   if p_payload is null or pg_catalog.jsonb_typeof(p_payload) <> 'object' then
@@ -339,7 +341,7 @@ begin
     raise exception 'CUSTOMER_NOT_FOUND' using errcode = 'P0002';
   end if;
   v_evidence := p_payload->'stockEvidence';
-  if pg_catalog.jsonb_typeof(v_evidence) <> 'object'
+  if pg_catalog.jsonb_typeof(v_evidence) is distinct from 'object'
     or nullif(v_evidence->>'snapshotReleaseId','') is null
     or nullif(v_evidence->>'snapshotDate','') is null
     or pg_catalog.jsonb_typeof(v_evidence->'assessments') <> 'array'
@@ -357,7 +359,7 @@ begin
   ) then
     raise exception 'STOCK_EXCEPTION_ACKNOWLEDGEMENT_REQUIRED' using errcode = '22023';
   end if;
-  if pg_catalog.jsonb_typeof(p_payload->'giftSets') <> 'array'
+  if pg_catalog.jsonb_typeof(p_payload->'giftSets') is distinct from 'array'
     or pg_catalog.jsonb_array_length(p_payload->'giftSets') < 1
   then
     raise exception 'GIFT_SET_REQUIRED' using errcode = '22023';
@@ -438,7 +440,7 @@ begin
       nullif(v_gift_set->>'budgetOverridePerHamper','')::bigint,
       coalesce(nullif(v_gift_set->>'sortOrder','')::integer, v_gift_set_count)
     );
-    if pg_catalog.jsonb_typeof(v_gift_set->'lines') <> 'array'
+    if pg_catalog.jsonb_typeof(v_gift_set->'lines') is distinct from 'array'
       or pg_catalog.jsonb_array_length(v_gift_set->'lines') < 1 then
       raise exception 'GIFT_SET_PRODUCT_LINE_REQUIRED' using errcode = '22023';
     end if;
