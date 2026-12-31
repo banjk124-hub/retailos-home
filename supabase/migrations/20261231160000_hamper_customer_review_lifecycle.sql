@@ -508,15 +508,13 @@ begin
     if p_operation = 'supplement' then
       -- Keep prior stock assessments as historical evidence for the existing
       -- configurations, then append the assessments for the incoming Gift Sets.
-      v_merged_evidence := pg_catalog.jsonb_set(
-        v_evidence,
-        '{assessments}',
+      v_merged_evidence := v_evidence || pg_catalog.jsonb_build_object(
+        'assessments',
         (case
           when pg_catalog.jsonb_typeof(v_context.stock_evidence->'assessments') = 'array'
             then v_context.stock_evidence->'assessments'
           else '[]'::jsonb
-        end) || v_evidence->'assessments',
-        true
+        end) || coalesce(v_evidence->'assessments', '[]'::jsonb)
       );
     else
       v_merged_evidence := v_evidence;
