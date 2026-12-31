@@ -344,7 +344,7 @@ async function captureGeometry(page: import('@playwright/test').Page, viewport: 
 
 async function emulatePlatform(
   page: import('@playwright/test').Page,
-  platform: 'desktop' | 'mobile',
+  platform: 'desktop' | 'mobile' | 'tablet',
   screenWidth: number,
   screenHeight: number,
 ) {
@@ -356,15 +356,19 @@ async function emulatePlatform(
     const forcedMatches: Record<string, boolean> = {
       '(pointer: fine)': currentPlatform === 'desktop',
       '(hover: hover)': currentPlatform === 'desktop',
-      '(pointer: coarse)': currentPlatform === 'mobile',
+      '(pointer: coarse)': currentPlatform !== 'desktop',
     };
-    const setPlatform = (nextPlatform: 'desktop' | 'mobile') => {
+    const setPlatform = (
+      nextPlatform: 'desktop' | 'mobile' | 'tablet',
+      nextWidth?: number,
+      nextHeight?: number,
+    ) => {
       currentPlatform = nextPlatform;
-      currentScreenWidth = nextPlatform === 'desktop' ? 1440 : 390;
-      currentScreenHeight = nextPlatform === 'desktop' ? 900 : 844;
+      currentScreenWidth = nextWidth ?? (nextPlatform === 'desktop' ? 1440 : nextPlatform === 'tablet' ? 1024 : 390);
+      currentScreenHeight = nextHeight ?? (nextPlatform === 'desktop' ? 900 : nextPlatform === 'tablet' ? 768 : 844);
       forcedMatches['(pointer: fine)'] = nextPlatform === 'desktop';
       forcedMatches['(hover: hover)'] = nextPlatform === 'desktop';
-      forcedMatches['(pointer: coarse)'] = nextPlatform === 'mobile';
+      forcedMatches['(pointer: coarse)'] = nextPlatform !== 'desktop';
       window.dispatchEvent(new Event('resize'));
     };
     Object.defineProperty(window, '__retailosSetPlatformForTest', {
@@ -390,7 +394,9 @@ async function emulatePlatform(
       configurable: true,
       get: () => currentPlatform === 'mobile'
         ? 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36'
-        : 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36',
+        : currentPlatform === 'tablet'
+          ? 'Mozilla/5.0 (Linux; Android 14; SM-X900) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36'
+          : 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36',
     });
     Object.defineProperty(window.screen, 'width', { configurable: true, get: () => currentScreenWidth });
     Object.defineProperty(window.screen, 'height', { configurable: true, get: () => currentScreenHeight });
@@ -883,6 +889,69 @@ test('Hamper Display Mobile journey preserves the seeded Working State and recor
   await runHamperJourney(page, testInfo, 'mobile', mobileViewports);
 });
 
+
+test('Hamper Display Tablet uses separate Discovery and Planning compositions in Landscape and Portrait', async ({ page }) => {
+  test.setTimeout(120_000);
+  await emulatePlatform(page, 'tablet', 1024, 768);
+  await seedAuthenticatedSession(page);
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.home-main')).toBeVisible();
+
+  const fixture = await seedHamperFixture(page, 2);
+  await page.locator('.seasonal-launcher--tet').click();
+  await expect(page.locator('.seasonal-page--tet')).toBeVisible();
+  await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
+  await page.locator('.hamper-capability--display').click();
+
+  const root = page.locator('.display-hamper[data-platform="tablet"]');
+  await expect(root).toBeVisible();
+  await root.getByRole('textbox', { name: 'Tìm sản phẩm' }).fill(fixture.productName);
+  const result = root.locator('.display-search-result--tablet').filter({ hasText: fixture.productName }).first();
+  await expect(result).toBeVisible();
+  await result.getByRole('button', { name: /Thêm .* vào giỏ/ }).click();
+  await expect(root.locator('.display-hamper__tablet-basket-outlet .display-hamper-basket')).toBeVisible();
+  await result.click();
+  const detail = page.locator('.display-hamper__detail-dialog[data-detail-platform="tablet"]');
+  await expect(detail).toBeVisible();
+  await expect(detail.locator('.display-hamper__sheet--detail-tablet')).toBeVisible();
+  await detail.getByRole('button', { name: 'Đóng chi tiết' }).click();
+  await expect(detail).toBeHidden();
+
+  const landscape = await page.evaluate(() => {
+    const composition = document.querySelector<HTMLElement>('.display-hamper__composition')?.getBoundingClientRect();
+    const catalog = document.querySelector<HTMLElement>('.display-hamper__body')?.getBoundingClientRect();
+    const basket = document.querySelector<HTMLElement>('.display-hamper__tablet-basket-outlet')?.getBoundingClientRect();
+    return {
+      catalogRight: catalog?.right ?? 0,
+      compositionLeft: composition?.left ?? 0,
+      basketInsidePlanning: Boolean(composition && basket && basket.top >= composition.top && basket.left >= composition.left),
+    };
+  });
+  expect(landscape.compositionLeft).toBeGreaterThan(landscape.catalogRight - 24);
+  expect(landscape.basketInsidePlanning).toBe(true);
+
+  await page.evaluate(() => {
+    const setPlatform = (window as Window & {
+      __retailosSetPlatformForTest?: (platform: 'desktop' | 'mobile' | 'tablet', width?: number, height?: number) => void;
+    }).__retailosSetPlatformForTest;
+    setPlatform?.('tablet', 768, 1024);
+  });
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await expect(root.locator('.display-search-results--tablet')).toBeVisible();
+
+  const portrait = await page.evaluate(() => {
+    const catalog = document.querySelector<HTMLElement>('.display-hamper__body')?.getBoundingClientRect();
+    const planning = document.querySelector<HTMLElement>('.display-hamper__composition')?.getBoundingClientRect();
+    return {
+      catalogBottom: catalog?.bottom ?? 0,
+      planningTop: planning?.top ?? 0,
+      width: planning?.width ?? 0,
+    };
+  });
+  expect(portrait.planningTop).toBeGreaterThan(portrait.catalogBottom - 12);
+  expect(portrait.width).toBeGreaterThan(600);
+});
 
 test('Hamper retained-session deletion is scoped and never removes the interrupted active checkpoint', async ({ page }) => {
   test.setTimeout(90_000);
