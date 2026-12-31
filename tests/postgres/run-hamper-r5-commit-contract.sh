@@ -188,9 +188,13 @@ begin
   if has_function_privilege('authenticated','private.save_hamper_context_impl(uuid,text,uuid,bigint,jsonb)','execute') then
     raise exception 'Private Save implementation must not be callable by authenticated clients';
   end if;
-  if not has_table_privilege('authenticated','realtime.messages','select')
+  if has_function_privilege('authenticated','private.delete_hamper_gift_set_impl(uuid,uuid,uuid,bigint)','execute') then
+    raise exception 'Private Gift Set deletion implementation must not be callable by authenticated clients';
+  end if;
+  if not has_schema_privilege('authenticated','realtime','usage')
+    or not has_table_privilege('authenticated','realtime.messages','select')
     or has_table_privilege('authenticated','realtime.messages','insert') then
-    raise exception 'Realtime clients must receive but never publish invalidations';
+    raise exception 'Realtime clients must only receive private invalidations';
   end if;
   if has_table_privilege('anon','realtime.messages','select') then
     raise exception 'Anonymous users must not read Hamper Broadcast';
