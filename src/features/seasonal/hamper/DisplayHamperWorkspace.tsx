@@ -1213,7 +1213,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
     }
   };
 
-  const reconcileEditWithLatest = async (localContext: DisplayContextWorkingState | null = workingContext) => {
+  const reconcileEditWithLatest = useCallback(async (localContext: DisplayContextWorkingState | null = workingContext) => {
     if (!localContext?.edit || editReconcileRef.current) return;
     editReconcileRef.current = true;
     try {
@@ -1228,9 +1228,11 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
         return;
       }
       if (latest.revision <= localContext.edit.baseRevision) {
-        setCommitState((current) => current.status === 'conflict'
-          ? { ...current, message: 'Đã đọc lại dữ liệu chung nhưng chưa có revision mới hơn. Thử đối chiếu lại sau khi đồng bộ.' }
-          : current);
+        setCommitState({
+          status: 'conflict',
+          message: 'Máy chủ từ chối do revision không còn hợp lệ nhưng snapshot đọc lại chưa mới hơn bản gốc. Working State được giữ nguyên; hãy đối chiếu lại sau khi kết nối ổn định.',
+          receipt: null,
+        });
         return;
       }
       const remoteContext = toDisplayContextEditState(latest);
@@ -1274,7 +1276,24 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
     } finally {
       editReconcileRef.current = false;
     }
-  };
+  }, [workingContext]);
+
+  useEffect(() => {
+    const event = contextInvalidation;
+    const edit = workingContext?.edit;
+    if (!event || !edit || event.contextId !== edit.contextId
+      || event.revision <= edit.baseRevision
+      || event.revision <= lastRemoteRevisionRef.current
+      || ['saving', 'unknown', 'success'].includes(commitState.status)) return;
+    void reconcileEditWithLatest(workingContext);
+  }, [
+    contextInvalidation?.eventId,
+    contextInvalidation?.contextId,
+    contextInvalidation?.revision,
+    workingContext,
+    commitState.status,
+    reconcileEditWithLatest,
+  ]);
 
   const resolveMergeConflict = (conflictId: string, choice: 'local' | 'remote') => {
     if (!mergeReview) return;
@@ -1552,6 +1571,10 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
       commitState={commitState}
       onCommit={commitWorkingContext}
       onFinishCommit={finishCommittedWorkingContext}
+      mergeReview={mergeReview}
+      onResolveMergeConflict={resolveMergeConflict}
+      onRetryEditConflict={() => { void reconcileEditWithLatest(workingContext); }}
+      editLoading={editLoading}
       closeReview={closeReview}
       exitPrompt={exitPrompt}
       exitPromptMode={exitPromptMode}
