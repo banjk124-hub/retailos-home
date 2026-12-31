@@ -9,6 +9,9 @@ const workspace = read('src/features/seasonal/hamper/HamperKitWorkspace.tsx');
 const displayWorkspace = read('src/features/seasonal/hamper/DisplayHamperWorkspace.tsx');
 const reviewPresentation = read('src/features/seasonal/hamper/DisplayHamperPresentation.tsx');
 const migration = read('supabase/migrations/20261231095357_hamper_r5_context_commit.sql');
+const customerMigration = read('supabase/migrations/20261231160000_hamper_customer_review_lifecycle.sql');
+const customerGateway = read('src/features/seasonal/hamper/hamperCustomerGateway.ts');
+const customerPresentation = read('src/features/seasonal/hamper/HamperReviewCustomerSection.tsx');
 const visual = read('src/features/seasonal/hamper/HamperPickedList.css');
 const realtime = read('src/features/seasonal/hamper/hamperRealtime.ts');
 const commitGateway = read('src/features/seasonal/hamper/hamperCommitGateway.ts');
@@ -28,7 +31,17 @@ assert.match(data, /Phiên này đã có yêu cầu Save chưa được giải q
 assert.match(gateway, /rpc\('get_hamper_picked_list'\)/);
 assert.match(gateway, /readDisplayPickedContextCache/);
 assert.match(gateway, /replaceDisplayPickedContextCache/);
-assert.match(gateway, /customerId !== null/);
+assert.match(gateway, /customerAssociation/);
+assert.match(gateway, /customerId: _customerId/);
+assert.match(gateway, /value: \{ \.\.\.entry, context: safeContext \}/);
+assert.doesNotMatch(gateway, /context\.customerId !== null/);
+assert.match(customerPresentation, /Không bắt buộc/);
+assert.match(customerPresentation, /Hamper đơn/);
+assert.match(customerPresentation, /Tên khách hàng/);
+assert.match(customerPresentation, /Số điện thoại/);
+assert.match(customerGateway, /rpc\('search_hamper_customers'/);
+assert.match(customerGateway, /rpc\('get_hamper_customer'/);
+assert.match(customerGateway, /never in IndexedDB/);
 assert.match(gateway, /context\.giftSets\.length !== entry\.giftSetCount/);
 
 assert.match(presentation, /bản đã xác minh lần cuối/);
@@ -46,6 +59,15 @@ assert.match(displayWorkspace, /saveDisplayPendingCommitIntent/);
 assert.match(displayWorkspace, /clearDisplayPendingCommitIntent/);
 assert.match(displayWorkspace, /normalizeFrozenHamperCommit/);
 assert.match(displayWorkspace, /PENDING_COMMIT_FORMAT_UNSUPPORTED/);
+assert.match(displayWorkspace, /customerAction: 'none' \| 'existing' \| 'new'/);
+assert.match(displayWorkspace, /frozen\.customerAction !== reviewCustomerSelection\.kind/);
+assert.match(displayWorkspace, /resolveHamperCommit\(/);
+assert.match(displayWorkspace, /Không tạo bản ghi mới/);
+assert.match(reviewPresentation, /HamperReviewCustomerSection/);
+assert.match(reviewPresentation, /onReviewCustomerSelectionChange/);
+assert.match(commitGateway, /get_hamper_mutation_result/);
+assert.match(commitGateway, /customerSelection\.kind === 'existing'/);
+assert.match(commitGateway, /customerSelection\.kind === 'new'/);
 assert.match(displayWorkspace, /kiểm tra lại bằng đúng yêu cầu cũ, không tạo bản ghi mới/);
 assert.match(reviewPresentation, /commitState\.status !== 'unknown'/);
 
@@ -65,6 +87,16 @@ assert.match(migration, /create or replace function public\.get_hamper_context\(
 assert.match(migration, /create or replace function public\.get_hamper_picked_list\(\)[\s\S]*?security definer/i);
 assert.match(migration, /'context', private\.hamper_context_json\(c\.id\)/);
 assert.doesNotMatch(migration, /'customerName'/);
+assert.match(customerMigration, /'payload', p_payload - 'customer'/);
+assert.match(customerMigration, /'customerDraftPresent', \(p_payload \? 'customer'\)/);
+assert.match(customerMigration, /insert into public\.hamper_customers/);
+assert.match(customerMigration, /'customerId', v_context\.customer_id/);
+assert.match(customerMigration, /create or replace function public\.search_hamper_customers/);
+assert.match(customerMigration, /create or replace function public\.get_hamper_customer/);
+assert.match(customerMigration, /create or replace function public\.get_hamper_mutation_result/);
+assert.match(customerMigration, /'customerAssociation', case when c\.customer_id is null then 'none' else 'associated' end/);
+assert.match(customerMigration, /private\.hamper_context_json\(c\.id\) - 'customerId'/);
+assert.doesNotMatch(customerMigration.slice(customerMigration.indexOf('create or replace function public.get_hamper_picked_list()')), /'customerName'/);
 
 assert.match(visual, /@media\(max-width:900px\)/);
 assert.match(visual, /prefers-reduced-motion:reduce/);
@@ -107,6 +139,10 @@ assert.match(migration, /create policy hamper_receive_private_broadcast[\s\S]*?e
 assert.match(migration, /create or replace function public\.delete_hamper_gift_set/);
 assert.match(reviewCss, /display-hamper__merge-review/);
 assert.match(reviewCss, /display-hamper__merge-values/);
+assert.match(reviewCss, /display-hamper__review-customer-form/);
+assert.match(reviewCss, /grid-template-columns:minmax\(0,1\.08fr\)/);
+assert.match(reviewCss, /display-hamper__decision--mobile\.display-hamper__review/);
+assert.match(reviewCss, /safe-area-inset-bottom/);
 
 
 console.log('HMP-R5/R6/R7 committed lifecycle, realtime, merge and Picked List contract tests passed.');
