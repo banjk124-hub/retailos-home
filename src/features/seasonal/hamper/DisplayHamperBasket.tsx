@@ -14,6 +14,7 @@ type Props = {
   expanded: boolean;
   detailOpen: boolean;
   scannerOpen: boolean;
+  locked?: boolean;
   prefersReducedMotion: boolean;
   onExpandedChange: (expanded: boolean) => void;
   onQuantityChange: (rowId: string, delta: number) => void;
@@ -27,7 +28,7 @@ function money(value: number): string {
 
 export function DisplayHamperBasket({
   platform, lines, itemCount, total, unresolvedCount, issueCount, expanded, detailOpen, scannerOpen,
-  prefersReducedMotion, onExpandedChange, onQuantityChange, onRemove, onReview,
+  locked = false, prefersReducedMotion, onExpandedChange, onQuantityChange, onRemove, onReview,
 }: Props) {
   const dockRef = useRef<HTMLElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -232,10 +233,10 @@ export function DisplayHamperBasket({
                   <strong>{line.name}</strong>
                   <small>{line.goldcode} · {line.barcode || 'Chưa có barcode'}</small>
                   <div className="display-hamper-basket__line-actions">
-                    <button type="button" onClick={() => onQuantityChange(line.rowId, -1)} aria-label={'Giảm số lượng ' + line.name}><Minus size={14} /></button>
+                    <button type="button" onClick={() => onQuantityChange(line.rowId, -1)} disabled={locked} aria-label={'Giảm số lượng ' + line.name}><Minus size={14} /></button>
                     <b data-display-line-quantity>{line.quantity}</b>
-                    <button type="button" onClick={() => onQuantityChange(line.rowId, 1)} aria-label={'Tăng số lượng ' + line.name}><Plus size={14} /></button>
-                    <button type="button" className="display-hamper-basket__remove" onClick={(event) => removeWithFeedback(event, line.rowId)} aria-label={'Bỏ ' + line.name + ' khỏi Giỏ Hamper'}><Trash2 size={14} /></button>
+                    <button type="button" onClick={() => onQuantityChange(line.rowId, 1)} disabled={locked} aria-label={'Tăng số lượng ' + line.name}><Plus size={14} /></button>
+                    <button type="button" className="display-hamper-basket__remove" disabled={locked} onClick={(event) => removeWithFeedback(event, line.rowId)} aria-label={'Bỏ ' + line.name + ' khỏi Giỏ Hamper'}><Trash2 size={14} /></button>
                   </div>
                 </div>
                 <div className="display-hamper-basket__line-price">
