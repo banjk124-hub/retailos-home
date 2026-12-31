@@ -3,7 +3,7 @@
 **Status:** Owner-confirmed business and interaction rules for Context presentation, deletion, commit batching, conflict reconciliation and final-state synchronization. R4 provider/security/recovery proof remains in progress alongside DEV runtime and ED/PCR-01 refinement.  
 **Baseline:** DEV `main` for PR #438 is `1d659e0d8090d88b55eb66b3ad47940cdc22a0bf`; PR #438 is the active integrated workstream. Query exact PR head and CI live.  
 **Scope:** One internal store, one employee-led Hamper workflow, optional Customer association, Context lifecycle and routing, and current runtime alignment.  
-**Delivery boundary:** DEV runtime, specification, ED and PCR-01 progress together in dependency-ordered vertical slices on PR #438. Remote schema/RPC/RLS/Realtime and authoritative Save remain gated until R4 exit and explicit R5 authorization; Production remains out of scope.
+**Current delivery boundary:** DEV runtime, specification, ED and PCR-01 were delivered together in dependency-ordered vertical slices. PR #440 (R5/R6/R7) is merged into DEV main; its migration is applied to the linked DEV Supabase project and its PWA is deployed to DEV Cloudflare Pages. The current release is no-Customer/no-PII; Customer association/PII workflows remain gated and Production remains excluded. Physical-device acceptance and live private-Realtime proof remain open.
 
 ## 1. Purpose and authority
 
@@ -445,4 +445,12 @@ This does not supersede R4B's gated Customer lifecycle. Customer identity, desti
 
 Realtime is invalidation-only. Private Broadcast carries exactly four non-PII fields; clients fetch the full committed projection and reconcile the IndexedDB replica atomically. A previously verified cache may be shown while offline, but must never be labeled current. The project-level Supabase setting Allow public access to channels must be Disabled before real private-channel acceptance.
 
-The source branch and isolated PostgreSQL fixture do not constitute a live Supabase deployment or physical-device acceptance. Those checks follow merge and DEV-only migration application.
+PR #440 is now merged and its migration has been applied to Supabase DEV. Exact-head CI and isolated PostgreSQL R4/R5 contracts pass; the DEV Pages deployment is live. These facts do not constitute live Supabase Realtime service proof or physical-device acceptance. R4D/R4E and real iOS Safari/Android Chrome acceptance remain separate gates.
+
+## 2026-12-31 — Post-merge runtime and device acceptance boundary
+
+- R5/R6/R7 source implementation is merged in DEV PR #440; the version-aligned migration `20261231095357_hamper_r5_context_commit.sql` is applied on DEV project `vaqljqzriyhcdudpfupk`.
+- Exact-head RetailOS CI, isolated PostgreSQL 17 R4 and R5 proofs passed. The DEV PWA has deployed from main; physical-device acceptance remains open.
+- The Realtime client uses a private channel and the SQL receive policy is scoped to the store topic. The Supabase project-level `Allow public access to channels` switch must be Disabled before the live private-channel acceptance run. Changing Realtime settings disconnects connected clients; perform this during a quiet window.
+- R4D live provider authorization/reconnect/multi-device proof and R4E backup/restore/capacity proof remain open. The isolated PostgreSQL fixture does not prove Supabase Realtime service behavior.
+- Customer association and Customer PII remain out of this release. The nullable Customer relationship is not permission to collect or persist PII in this slice. Production is excluded.
