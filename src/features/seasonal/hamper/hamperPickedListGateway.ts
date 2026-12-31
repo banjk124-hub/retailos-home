@@ -18,7 +18,8 @@ export type HamperPickedListEntry = {
   revision: number;
   createdAt: string;
   updatedAt: string;
-  context: HamperCommittedContext;
+  customerAssociation: 'none' | 'associated';
+  context: Omit<HamperCommittedContext, 'customerId'> & { customerId?: string | null };
 };
 
 export type HamperPickedListResult = {
@@ -35,7 +36,9 @@ function isSafeNullableInteger(value: unknown): value is number | null {
 function parseEntry(value: unknown): HamperPickedListEntry | null {
   if (!value || typeof value !== 'object') return null;
   const entry = value as Partial<HamperPickedListEntry>;
-  const context = entry.context as HamperCommittedContext | undefined;
+  const context = entry.context as (Omit<HamperCommittedContext, 'customerId'> & { customerId?: unknown }) | undefined;
+  const customerAssociation = entry.customerAssociation
+    ?? (context?.customerId === null ? 'none' : typeof context?.customerId === 'string' ? 'associated' : null);
   if (typeof entry.contextId !== 'string' || !entry.contextId
     || (entry.contextLabel !== null && typeof entry.contextLabel !== 'string')
     || !isSafeNullableInteger(entry.requestedHamperQuantity)
@@ -47,7 +50,11 @@ function parseEntry(value: unknown): HamperPickedListEntry | null {
     || typeof entry.createdAt !== 'string' || !Number.isFinite(Date.parse(entry.createdAt))
     || typeof entry.updatedAt !== 'string' || !Number.isFinite(Date.parse(entry.updatedAt))
     || !context || context.id !== entry.contextId || context.revision !== entry.revision
-    || context.customerId !== null || !Array.isArray(context.giftSets)
+    || (context.customerId !== undefined && context.customerId !== null
+      && (typeof context.customerId !== 'string' || !context.customerId.trim()))
+    || (customerAssociation !== 'none' && customerAssociation !== 'associated')
+    || (context.customerId !== undefined && customerAssociation !== (context.customerId === null ? 'none' : 'associated'))
+    || !Array.isArray(context.giftSets)
     || context.giftSets.length !== entry.giftSetCount) {
     return null;
   }
@@ -65,7 +72,7 @@ function parseEntry(value: unknown): HamperPickedListEntry | null {
   const physicalCount = context.giftSets.reduce((sum, giftSet) => sum + giftSet.physicalQuantity, 0);
   const lineCount = context.giftSets.reduce((sum, giftSet) => sum + giftSet.lines.length, 0);
   if (physicalCount !== entry.physicalHamperCount || lineCount !== entry.productLineCount) return null;
-  return entry as HamperPickedListEntry;
+  return { ...entry, customerAssociation } as HamperPickedListEntry;
 }
 
 function parseList(value: unknown): HamperPickedListEntry[] {
@@ -85,12 +92,16 @@ function parseList(value: unknown): HamperPickedListEntry[] {
 }
 
 function cacheRecords(entries: readonly HamperPickedListEntry[]): DisplayPickedContextCacheRecord<HamperPickedListEntry>[] {
-  return entries.map((entry) => ({
-    contextId: entry.contextId,
-    revision: entry.revision,
-    updatedAt: entry.updatedAt,
-    value: entry,
-  }));
+  return entries.map((entry) => {
+    // Persist only the Customer-association state, never an opaque Customer ID or PII.
+    const { customerId: _customerId, ...safeContext } = entry.context;
+    return {
+      contextId: entry.contextId,
+      revision: entry.revision,
+      updatedAt: entry.updatedAt,
+      value: { ...entry, context: safeContext },
+    };
+  });
 }
 
 export async function fetchHamperPickedList(): Promise<HamperPickedListResult> {
