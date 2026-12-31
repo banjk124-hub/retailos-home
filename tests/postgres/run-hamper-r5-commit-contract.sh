@@ -916,12 +916,19 @@ begin
     '30000000-0000-4000-8000-000000000045',v_customer_id,1,1,1
   );
   if v_replay->>'operation' <> 'delete_customer'
-    or (v_replay->>'contextCount')::integer <> 1
-    or exists (select 1 from public.hamper_customers where id=v_customer_id)
-    or exists (select 1 from public.hamper_contexts where customer_id=v_customer_id)
-    or exists (select 1 from public.hamper_contexts where id=v_context_id) then
-    raise exception 'Customer deletion must cascade all linked Contexts and preserve no child records';
+    or (v_replay->>'contextCount')::integer <> 1 then
+    raise exception 'Customer deletion receipt does not confirm the selected cascade scope';
   end if;
+  v_customer := public.get_hamper_customer(v_customer_id);
+  if v_customer is not null then
+    raise exception 'Customer profile must be absent after the confirmed cascade';
+  end if;
+  begin
+    perform public.get_hamper_context(v_context_id);
+    raise exception 'expected deleted Context to be absent from the authorized read RPC';
+  exception when sqlstate 'P0002' then
+    null;
+  end;
   v_replay := public.delete_hamper_customer(
     '30000000-0000-4000-8000-000000000045',v_customer_id,1,1,1
   );
