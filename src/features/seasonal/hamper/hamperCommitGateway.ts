@@ -1,6 +1,14 @@
 import { supabaseClient } from '../../auth/services/supabaseClient';
 import type { HamperCommitPayload } from './hamperCommitContract';
 
+export type HamperCommitOperation = 'create' | 'edit';
+
+export type HamperCommitCommand = {
+  operation: HamperCommitOperation;
+  contextId: string | null;
+  expectedRevision: number | null;
+};
+
 export type HamperCommitReceipt = {
   contextId: string;
   revision: number;
@@ -59,15 +67,22 @@ export class HamperCommitError extends Error {
   }
 }
 
+export type HamperGiftSetDeleteReceipt = {
+  contextId: string;
+  giftSetId: string;
+  revision: number;
+  contextDeleted: boolean;
+  operation: 'delete_gift_set';
+  requestId: string;
+  committedAt: string;
+  replayed: boolean;
+};
+
 function classifyRpcError(error: { code?: string; message?: string } | null | undefined): HamperCommitError {
   const code = typeof error?.code === 'string' ? error.code : null;
   const message = typeof error?.message === 'string' ? error.message : 'Không thể xác nhận kết quả lưu Hamper.';
   const rejectedCodes = new Set(['22000', '22003', '22023', '22P02', '40001', '42501', 'P0002', '23514', '23505']);
-  return new HamperCommitError(
-    message,
-    code && rejectedCodes.has(code) ? 'rejected' : 'unknown',
-    code,
-  );
+  return new HamperCommitError(message, code && rejectedCodes.has(code) ? 'rejected' : 'unknown', code);
 }
 
 function canonicalJson(value: unknown): string {
@@ -85,7 +100,25 @@ function sameNullableInteger(actual: unknown, expected: number | null): boolean 
     : typeof actual === 'number' && Number.isSafeInteger(actual) && actual === expected;
 }
 
-/** Verify the complete persisted aggregate, not only its Context ID and revision. */
+function isCommittedContext(value: unknown): value is HamperCommittedContext {
+  if (!value || typeof value !== 'object') return false;
+  const context = value as Partial<HamperCommittedContext>;
+  return typeof context.id === 'string' && context.id.length > 0
+    && (context.customerId === null || typeof context.customerId === 'string')
+    && (context.requestedHamperQuantity === null
+      || (typeof context.requestedHamperQuantity === 'number' && Number.isSafeInteger(context.requestedHamperQuantity)))
+    && (context.budgetPerHamper === null
+      || (typeof context.budgetPerHamper === 'number' && Number.isSafeInteger(context.budgetPerHamper)))
+    && typeof context.revision === 'number' && Number.isSafeInteger(context.revision) && context.revision > 0
+    && Array.isArray(context.giftSets)
+    && context.giftSets.every((giftSet) => giftSet && typeof giftSet.id === 'string'
+      && typeof giftSet.name === 'string' && Number.isSafeInteger(giftSet.physicalQuantity)
+      && Array.isArray(giftSet.lines)
+      && giftSet.lines.every((line) => line && typeof line.id === 'string'
+        && typeof line.catalogRowId === 'string' && typeof line.productName === 'string'
+        && Number.isSafeInteger(line.quantityPerHamper) && Number.isSafeInteger(line.appliedUnitPrice)));
+}
+
 function matchesCommittedPayload(
   context: HamperCommittedContext,
   payload: HamperCommitPayload,
@@ -103,7 +136,8 @@ function matchesCommittedPayload(
   for (let index = 0; index < payload.giftSets.length; index += 1) {
     const expectedSet = payload.giftSets[index];
     const actualSet = context.giftSets[index];
-    if (!actualSet || actualSet.name !== expectedSet.name
+    if (!actualSet || (expectedSet.id && actualSet.id !== expectedSet.id)
+      || actualSet.name !== expectedSet.name
       || actualSet.physicalQuantity !== expectedSet.physicalQuantity
       || !sameNullableInteger(actualSet.budgetOverridePerHamper, expectedSet.budgetOverridePerHamper)
       || actualSet.sortOrder !== expectedSet.sortOrder
@@ -115,7 +149,7 @@ function matchesCommittedPayload(
     if (actualLines.size !== expectedSet.lines.length) return false;
     for (const expectedLine of expectedSet.lines) {
       const actualLine = actualLines.get(expectedLine.catalogRowId);
-      if (!actualLine
+      if (!actualLine || (expectedLine.id && actualLine.id !== expectedLine.id)
         || actualLine.sourceFingerprint !== expectedLine.sourceFingerprint
         || actualLine.goldcode !== expectedLine.goldcode
         || actualLine.barcode !== expectedLine.barcode
@@ -136,26 +170,57 @@ function matchesCommittedPayload(
   return true;
 }
 
+/** Return the current authoritative Context; null means a confirmed absence. */
+export async function getHamperContext(contextId: string): Promise<HamperCommittedContext | null> {
+  if (!supabaseClient) throw new HamperCommitError('Chưa cấu hình kết nối dữ liệu Hamper.', 'rejected', 'SUPABASE_NOT_CONFIGURED');
+  if (!contextId.trim()) throw new HamperCommitError('Thiếu Context ID.', 'rejected', 'CONTEXT_ID_REQUIRED');
+  try {
+    const { data, error } = await supabaseClient.rpc('get_hamper_context', { p_context_id: contextId });
+    if (error) {
+      if (error.code === 'P0002') return null;
+      throw error;
+    }
+    if (data === null) return null;
+    if (!isCommittedContext(data)) {
+      throw new HamperCommitError('Context đọc từ máy chủ không đúng cấu trúc.', 'unknown', 'INVALID_CONTEXT_READ');
+    }
+    return data;
+  } catch (error) {
+    if (error instanceof HamperCommitError) throw error;
+    throw new HamperCommitError(
+      error instanceof Error ? error.message : 'Không thể đọc Context từ dữ liệu chung.',
+      'unknown',
+    );
+  }
+}
+
 /**
- * The same requestId and frozen payload must be reused after an uncertain
- * network outcome. Save is not shown as complete until all persisted content
- * is read back from the authoritative Context.
+ * Save a complete Context aggregate. Create and edit share the same transaction,
+ * idempotency and read-back contract; an edit always carries its expected revision.
  */
 export async function saveHamperContext(
   requestId: string,
   payload: HamperCommitPayload,
+  command: HamperCommitCommand = { operation: 'create', contextId: null, expectedRevision: null },
 ): Promise<{ receipt: HamperCommitReceipt; context: HamperCommittedContext }> {
   if (!supabaseClient) {
     throw new HamperCommitError('Chưa cấu hình kết nối dữ liệu Hamper.', 'rejected', 'SUPABASE_NOT_CONFIGURED');
+  }
+  if (command.operation === 'create') {
+    if (command.contextId !== null || command.expectedRevision !== null) {
+      throw new HamperCommitError('Lệnh tạo Context không được chứa target/revision.', 'rejected', 'INVALID_CREATE_COMMAND');
+    }
+  } else if (!command.contextId || !Number.isSafeInteger(command.expectedRevision) || (command.expectedRevision ?? 0) < 1) {
+    throw new HamperCommitError('Lệnh chỉnh sửa cần Context ID và revision hiện tại.', 'rejected', 'EDIT_TARGET_REQUIRED');
   }
 
   let saveResult: unknown;
   try {
     const { data, error } = await supabaseClient.rpc('save_hamper_context', {
       p_request_id: requestId,
-      p_operation: 'create',
-      p_context_id: null,
-      p_expected_revision: null,
+      p_operation: command.operation,
+      p_context_id: command.contextId,
+      p_expected_revision: command.expectedRevision,
       p_payload: payload,
     });
     if (error) throw classifyRpcError(error);
@@ -171,36 +236,77 @@ export async function saveHamperContext(
   const receipt = saveResult as Partial<HamperCommitReceipt> | null;
   if (!receipt || typeof receipt.contextId !== 'string' || !receipt.contextId
     || typeof receipt.revision !== 'number' || !Number.isSafeInteger(receipt.revision) || receipt.revision < 1
-    || receipt.operation !== 'create' || receipt.requestId !== requestId
+    || receipt.operation !== command.operation || receipt.requestId !== requestId
     || typeof receipt.committedAt !== 'string' || !receipt.committedAt
-    || typeof receipt.replayed !== 'boolean') {
+    || typeof receipt.replayed !== 'boolean'
+    || (command.contextId !== null && receipt.contextId !== command.contextId)) {
     throw new HamperCommitError(
       'Máy chủ đã phản hồi nhưng biên nhận chưa đầy đủ. Hãy xác minh lại bằng chính yêu cầu lưu này.',
       'unknown',
     );
   }
 
-  let readBack: unknown;
-  try {
-    const { data, error } = await supabaseClient.rpc('get_hamper_context', {
-      p_context_id: receipt.contextId,
-    });
-    if (error) throw error;
-    readBack = data;
-  } catch (error) {
-    throw new HamperCommitError(
-      error instanceof Error ? error.message : 'Đã gửi Save nhưng chưa đọc xác minh được Context.',
-      'unknown',
-    );
-  }
-
-  const context = readBack as HamperCommittedContext | null;
+  const context = await getHamperContext(receipt.contextId);
   if (!context || !matchesCommittedPayload(context, payload, receipt.contextId, receipt.revision)) {
     throw new HamperCommitError(
       'Read-back không khớp đầy đủ với nội dung đã gửi. Giữ nguyên Working Session và xác minh lại.',
       'unknown',
     );
   }
-
   return { receipt: receipt as HamperCommitReceipt, context };
+}
+
+/** Immediate, confirmed deletion of one Gift Set; retry always reuses the same request key. */
+export async function deleteHamperGiftSet(
+  requestId: string,
+  contextId: string,
+  giftSetId: string,
+  expectedRevision: number,
+): Promise<{ receipt: HamperGiftSetDeleteReceipt; context: HamperCommittedContext | null }> {
+  if (!supabaseClient) {
+    throw new HamperCommitError('Chưa cấu hình kết nối dữ liệu Hamper.', 'rejected', 'SUPABASE_NOT_CONFIGURED');
+  }
+  if (!requestId.trim() || !contextId.trim() || !giftSetId.trim()
+    || !Number.isSafeInteger(expectedRevision) || expectedRevision < 1) {
+    throw new HamperCommitError('Thông tin xóa Gift Set chưa hợp lệ.', 'rejected', 'DELETE_ARGUMENTS_INVALID');
+  }
+
+  let result: unknown;
+  try {
+    const { data, error } = await supabaseClient.rpc('delete_hamper_gift_set', {
+      p_request_id: requestId,
+      p_context_id: contextId,
+      p_gift_set_id: giftSetId,
+      p_expected_revision: expectedRevision,
+    });
+    if (error) throw classifyRpcError(error);
+    result = data;
+  } catch (error) {
+    if (error instanceof HamperCommitError) throw error;
+    throw new HamperCommitError(
+      error instanceof Error ? error.message : 'Kết quả xóa Gift Set chưa xác định.',
+      'unknown',
+    );
+  }
+
+  const receipt = result as Partial<HamperGiftSetDeleteReceipt> | null;
+  if (!receipt || receipt.contextId !== contextId || receipt.giftSetId !== giftSetId
+    || typeof receipt.revision !== 'number' || !Number.isSafeInteger(receipt.revision) || receipt.revision < 1
+    || receipt.operation !== 'delete_gift_set' || receipt.requestId !== requestId
+    || typeof receipt.contextDeleted !== 'boolean'
+    || typeof receipt.committedAt !== 'string' || !receipt.committedAt
+    || typeof receipt.replayed !== 'boolean') {
+    throw new HamperCommitError('Biên nhận xóa chưa đầy đủ; hãy xác minh lại bằng cùng request ID.', 'unknown');
+  }
+
+  const context = await getHamperContext(contextId);
+  if (receipt.contextDeleted ? context !== null
+    : (!context || context.revision !== receipt.revision
+      || context.giftSets.some((giftSet) => giftSet.id === giftSetId))) {
+    throw new HamperCommitError(
+      'Read-back sau xóa chưa khớp. Không gửi yêu cầu xóa mới; hãy xác minh lại bằng cùng request ID.',
+      'unknown',
+    );
+  }
+  return { receipt: receipt as HamperGiftSetDeleteReceipt, context };
 }
