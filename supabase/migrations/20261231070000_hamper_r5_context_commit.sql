@@ -591,7 +591,8 @@ begin
         ),
         'revision', c.revision,
         'createdAt', c.created_at,
-        'updatedAt', c.updated_at
+        'updatedAt', c.updated_at,
+        'context', private.hamper_context_json(c.id)
       )
       order by c.updated_at desc
     ),
