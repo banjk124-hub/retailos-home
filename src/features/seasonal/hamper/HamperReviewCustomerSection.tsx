@@ -88,7 +88,7 @@ export function HamperReviewCustomerSection({ selection, onChange, locked = fals
   const startNew = () => {
     setError('');
     setCustomers([]);
-    onChange({ kind: 'new', customerName: selection.kind === 'new' ? selection.customerName : query.trim(), customerPhone: selection.kind === 'new' ? selection.customerPhone : '' });
+    onChange({ kind: 'new', customerName: selection.kind === 'new' ? selection.customerName : '', customerPhone: selection.kind === 'new' ? selection.customerPhone : '' });
   };
 
   return (
