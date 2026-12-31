@@ -1250,6 +1250,8 @@ No Supabase schema/RPC/RLS/Realtime publication, Cloudflare resource, secret, bi
 
 ## 2026-12-31 — R5/R6/R7 implementation reconciliation
 
+> **Historical pre-merge checkpoint.** This section records the state while PR #440 was open. Statements that it was unmerged, that its migration was unapplied, and that deployment awaited merge are superseded by the latest post-merge DEV status below.
+
 **Status: source implementation connected on DEV PR #440. Not yet merged, not yet applied to live Supabase DEV, and not device-accepted.**
 
 ### Connected implementation
@@ -1272,3 +1274,55 @@ This release remains the R4B-approved no-Customer/no-PII slice. Customer associa
 - The migration is source-only until merge. After merge, apply it only to the linked DEV Supabase project, then review security/performance advisors and verify live RPC behavior. Production remains excluded.
 - Before staff use of the private channel, Supabase project setting Allow public access to channels must be Disabled. The application subscribes with private=true, but the project-level switch is outside the SQL migration.
 - Physical iOS Safari, Android Chrome, low/medium device, real Wi-Fi/mobile reconnect, simultaneous device edits, accessibility and store-staff acceptance are deliberately deferred until implementation is complete and merged, as requested. Playwright and PostgreSQL runs are pre-merge regression evidence, not physical-device acceptance.
+
+## 2026-12-31 — Post-merge DEV deployment and physical-device acceptance handoff
+
+**Current state: DEV deployed; physical-device acceptance OPEN; Production EXCLUDED.** This section supersedes the earlier pre-merge status snapshots above.
+
+### Source, merge and CI evidence
+
+- PR #440 delivered the R5/R6/R7 committed Hamper lifecycle and merged into DEV `main` at `4230c996936cf417af5efb1dace7342b3644a02a`.
+- Exact PR head `dcd7ce5047fb5522597747fc9824c98a4bcc898f`: RetailOS CI PASS; isolated PostgreSQL 17 R4 proof PASS; PostgreSQL 17 R5 Context contract PASS.
+- PR #441 aligned the migration filename with the already-applied DEV migration version and updated the two test readers. It merged at `359dc8c9ecefefbdfd85db39b66f1ac345544400`.
+- Exact PR #441 head `a0d20062c7f06824f7be4349ad960bd72ff3ce58`: RetailOS CI PASS, including responsive/runtime and IndexedDB/recovery; PostgreSQL 17 R4 and R5 workflows PASS. Supabase Preview was skipped because no Supabase preview integration/deployment is configured.
+- PR #441 changed only the migration filename and references in the HMP-R5 static contract and PostgreSQL fixture. The migration SQL retained its original blob SHA and 45,595-byte content. The old filename no longer exists on `main`.
+
+### DEV deployment
+
+- Cloudflare Pages DEV project: `retailos-home`, source `banjk124-hub/retailos-home`, production branch `main` within the DEV Cloudflare account.
+- Final deployment for merge commit `359dc8c9ecefefbdfd85db39b66f1ac345544400`: `7e1874ea-93e0-4104-b7cf-b31d6c864222`, stage `deploy: success`.
+- Stable DEV origin: `https://retailos-home-eah.pages.dev`. Immutable deployment URL: `https://7e1874ea.retailos-home-eah.pages.dev`.
+- Pages runtime variables point to the DEV Supabase project `vaqljqzriyhcdudpfupk` and DEV Auth Worker. Production account/repository/resources were not modified.
+- The new deployment is suitable for internal device acceptance; the automated browser suite is not evidence of physical-device acceptance.
+
+### Live Supabase DEV migration and smoke verification
+
+- Project `vaqljqzriyhcdudpfupk` was verified `ACTIVE_HEALTHY`, PostgreSQL 17.
+- Migration history records exactly one row for this feature: `20261231095357 / hamper_r5_context_commit`.
+- Repository now contains `supabase/migrations/20261231095357_hamper_r5_context_commit.sql` with the same SQL blob/content as the migration that was applied. Do not apply this migration again.
+- Live smoke checks confirmed RLS enabled on the six Hamper tables, the invalidation trigger exists, the Realtime receive policy is topic-scoped to `retailos:hamper:store:v1`, four public RPCs grant execute to `authenticated` but not `anon`, public RPC functions use `SECURITY DEFINER` with empty `search_path`, and authenticated users have no direct table SELECT/INSERT privilege on committed Context data.
+- No Hamper or Customer rows were seeded by deployment verification; this initial release remains no-Customer/no-PII.
+- Advisor findings to track separately: pre-existing leaked-password protection is disabled; the four authenticated SECURITY DEFINER public RPC warnings are the intentional RPC privilege boundary and must remain protected by the function-level operational access checks and revoked private helper grants; three RLS-without-policy info findings include the private audit/mutation tables and the pre-existing account-directory revision table; four FK index and twelve unused-index performance findings require workload-based review, not automatic index deletion.
+
+### Remaining release and acceptance gates
+
+1. **Private Supabase Realtime setting:** the project-level `Allow public access to channels` setting has not been changed/verified through the available project-management integration. Before validating the private Broadcast path, an owner must set it to Disabled in Supabase Dashboard → Project → Realtime → Settings. Supabase documents that changing Realtime settings disconnects all currently connected clients; schedule the change during a quiet window. Once disabled, clients without `config.private: true` are rejected and channel authorization is evaluated against `realtime.messages` RLS. See Supabase Realtime Settings: https://supabase.com/docs/guides/realtime/settings.
+2. **R4D live provider proof remains open:** the isolated PostgreSQL test is not a substitute for live Supabase Realtime authorization, positive/negative subscriber delivery, reconnect, token refresh/revocation and multi-device catch-up.
+3. **R4E recovery/capacity proof remains open:** representative 30-day/seasonal usage, quota headroom, backup/restore and owner-approved recovery objectives are still separate gates.
+4. **Physical device acceptance remains OPEN:** real iOS Safari and Android Chrome, installed PWA, low/medium devices, network interruption/reconnect, concurrent edits, scanner coexistence, accessibility and store-staff acceptance have not been performed by this CI run.
+
+### Device acceptance procedure
+
+Use the stable DEV origin above; do not clear browser storage or unregister the existing Service Worker as a shortcut.
+
+- Install: iOS Safari → Share → Add to Home Screen; Android Chrome → menu → Install app/Add to Home screen.
+- Open Hamper Kit → Hamper tự chọn. Verify Home/Seasonal entry, mobile/desktop composition, search, keyboard viewport and persistent Basket behavior.
+- Create a no-Customer Context with multiple Gift Sets and Product Lines. Test VND integer arithmetic, stock exceptions and explicit acknowledgement. Save, verify server receipt/read-back and Picked Hamper List, then reload/reopen to confirm committed data persists.
+- Edit an existing Context. Use a second tab/device to test non-overlapping merge and same-field conflict resolution; conflicts must require an explicit employee choice and a second explicit Save.
+- Delete one Gift Set and verify siblings remain. Delete the last Gift Set and verify the Context is removed from Picked List.
+- Interrupt network during local Working Session, restore connectivity and verify pending request recovery/read-back without duplicate Contexts. Confirm offline cached Picked List is labeled with its last verification time.
+- After the private-only Realtime setting is disabled, repeat with two authenticated devices: verify invalidation-only events, authoritative RPC catch-up after foreground/reconnect, no Customer PII or composition in Broadcast, and negative access for a user outside operational scope.
+- Exercise PWA update center: defer an available update, approve download separately, test safe activation consent and rollback. Verify Working Session/IndexedDB business data is preserved.
+- Record device model, OS/browser version, install mode, build/deployment ID, network state, scenario result, observed defect, screenshot/video evidence and rollback outcome.
+
+**Do not mark Device accepted or Production ready until physical evidence is recorded and the remaining R4D/R4E gates are explicitly closed.**
