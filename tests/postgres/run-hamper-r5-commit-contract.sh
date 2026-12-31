@@ -373,26 +373,44 @@ begin
 end
 $$;
 
--- A parent update rolled back by its caller must not leak an invalidation.
-do $$
-declare before_count bigint; after_count bigint; v_context_id uuid;
+-- A valid RPC aggregate write rolled back by its caller must not leak a Broadcast.
+do $
+declare
+  v_context jsonb;
+  v_context_id uuid;
+  v_revision bigint;
+  v_payload jsonb;
+  before_count bigint;
+  after_count bigint;
+  after_revision bigint;
 begin
   select (entry.value->>'contextId')::uuid into v_context_id
   from pg_catalog.jsonb_array_elements(public.get_hamper_picked_list()->'contexts') entry(value)
   limit 1;
+  v_context := public.get_hamper_context(v_context_id);
+  v_revision := (v_context->>'revision')::bigint;
+  v_payload := v_context - 'id' - 'revision' - 'createdAt' - 'updatedAt';
   select count(*) into before_count from realtime.messages;
   begin
-    update public.hamper_contexts set revision=revision+1 where id=v_context_id;
+    perform public.save_hamper_context(
+      '30000000-0000-4000-8000-000000000030',
+      'edit',
+      v_context_id,
+      v_revision,
+      v_payload
+    );
     raise exception 'ROLLBACK_BROADCAST_FIXTURE';
   exception when raise_exception then
     if sqlerrm <> 'ROLLBACK_BROADCAST_FIXTURE' then raise; end if;
   end;
   select count(*) into after_count from realtime.messages;
-  if after_count <> before_count then
-    raise exception 'Rolled-back Context write leaked a Broadcast';
+  select revision into after_revision
+  from public.hamper_contexts where id=v_context_id;
+  if after_count <> before_count or after_revision <> v_revision then
+    raise exception 'Rolled-back RPC edit leaked state or Broadcast';
   end if;
 end
-$$;
+$;
 
 -- Two Gift Sets exercise immediate targeted deletion and idempotent replay.
 select public.save_hamper_context(
