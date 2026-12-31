@@ -58,7 +58,7 @@ type Props = {
 type FrozenHamperCommit = {
   payload: ReturnType<typeof buildHamperCommitPayload>;
   command: HamperCommitCommand;
-  /** Customer ID is an opaque reference retained only in the short-lived, account/session-scoped pending Save intent. */
+  /** Customer ID is an opaque reference retained only in the account/session-scoped pending Save intent; no Customer PII is stored. */
   customerAction: 'none' | 'existing' | 'new';
 };
 type MergeReviewState = {
