@@ -964,6 +964,22 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
       setWorkingStateError('Phiên hiện tại có yêu cầu Save chưa được xác minh. Hãy mở Review và hoàn tất xác minh trước khi chuyển phiên.');
       return;
     }
+    if (scopeId && sessionIdRef.current) {
+      const pending = await readDisplayPendingCommitIntent<unknown>(scopeId, sessionIdRef.current);
+      if (pending) {
+        const frozen = normalizeFrozenHamperCommit(pending.payload);
+        if (frozen) pendingCommitRef.current = { requestId: pending.requestId, payload: frozen };
+        setCommitState({
+          status: 'unknown',
+          message: frozen
+            ? 'Phiên hiện tại có yêu cầu Save đang chờ xác minh. Hãy mở Review để tiếp tục bằng đúng yêu cầu cũ.'
+            : 'Phiên hiện tại có yêu cầu Save cũ không thể giải mã an toàn. Không chuyển phiên hoặc tạo giao dịch mới.',
+          receipt: null,
+        });
+        setWorkingStateError('Cần xác minh yêu cầu Save đang chờ trước khi chuyển phiên.');
+        return;
+      }
+    }
     if (allLines.length > 0 && sessionIdRef.current) {
       setExitPromptMode('switch');
       setExitPrompt(true);
