@@ -17,7 +17,6 @@ jobs:
     name: Encrypted Hamper DEV backup to R2
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    container: postgres:17
     timeout-minutes: 20
     env:
       HAMPER_BACKUP_DB_URL: ${{ secrets.HAMPER_BACKUP_DB_URL }}
@@ -41,18 +40,18 @@ jobs:
             echo "Hamper R2 backup is not activated yet. Configure the documented DEV-only secrets and AGE recipient."
           fi
 
-      - name: Install backup tools
-        if: steps.backup_gate.outputs.ready == 'true'
-        run: |
-          apt-get update
-          apt-get install -y --no-install-recommends age awscli ca-certificates
-          pg_dump --version
-          age --version
-          aws --version
-
       - name: Create, encrypt and verify the DEV backup
         if: steps.backup_gate.outputs.ready == 'true'
-        run: bash scripts/backup-hamper-dev.sh
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/workspace" \
+            -w /workspace \
+            -e HAMPER_BACKUP_DB_URL \
+            -e HAMPER_BACKUP_AGE_RECIPIENT \
+            -e HAMPER_R2_ACCESS_KEY_ID \
+            -e HAMPER_R2_SECRET_ACCESS_KEY \
+            -e HAMPER_BACKUP_MAX_BYTES \
+            postgres:17 bash -lc "apt-get update && apt-get install -y --no-install-recommends age awscli ca-certificates && pg_dump --version && age --version && aws --version && bash scripts/backup-hamper-dev.sh"
 
       - name: Report missing setup as a notice
         if: steps.backup_gate.outputs.ready != 'true'
