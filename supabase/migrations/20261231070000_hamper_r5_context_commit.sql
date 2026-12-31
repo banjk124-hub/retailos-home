@@ -175,16 +175,13 @@ as $function$
 declare
   v_context_id uuid;
   v_revision bigint;
-  v_action text;
 begin
   if tg_op = 'DELETE' then
     v_context_id := old.id;
     v_revision := old.revision + 1;
-    v_action := 'deleted';
   else
     v_context_id := new.id;
     v_revision := new.revision;
-    v_action := case when tg_op = 'INSERT' then 'created' else 'updated' end;
   end if;
 
   perform realtime.send(
@@ -192,8 +189,7 @@ begin
       'event_type', 'context.changed',
       'event_id', gen_random_uuid(),
       'context_id', v_context_id,
-      'revision', v_revision,
-      'action', v_action
+      'revision', v_revision
     ),
     'context.changed',
     'retailos:hamper:store:v1',
