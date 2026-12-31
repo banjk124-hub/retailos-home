@@ -202,9 +202,9 @@ assert.match(presentation, /data-context-id=\{entry\.contextId\}/);
 // case: preserve A's edited row, expose a conflict, and honor an explicit remote
 // choice without resurrecting the row.
 const mergeSource = read('src/features/seasonal/hamper/contextThreeWayMerge.ts');
-const mergeJavascript = (await import('typescript')).default.transpile(mergeSource, {
-  module: (await import('typescript')).default.ModuleKind.ESNext,
-  target: (await import('typescript')).default.ScriptTarget.ES2022,
+const mergeJavascript = ts.transpile(mergeSource, {
+  module: ts.ModuleKind.ESNext,
+  target: ts.ScriptTarget.ES2022,
 });
 const mergeRuntime = await import('data:text/javascript;base64,' + Buffer.from(mergeJavascript).toString('base64'));
 const baseLine = {
@@ -230,8 +230,8 @@ const remoteDelete = {
   giftSets: [{ ...baseSnapshot.giftSets[0], lines: [] }],
 };
 const deleteMerge = mergeRuntime.mergeCommittedContextThreeWay(baseSnapshot, localEdit, remoteDelete, 2);
-assert.equal(deleteMerge.conflicts.length, 1, 'A's changed row deleted by B must require an explicit resolution');
-assert.equal(deleteMerge.context.giftSets[0].lines.length, 1, 'A's local work stays visible while conflict is unresolved');
+assert.equal(deleteMerge.conflicts.length, 1, "A's changed row deleted by B must require an explicit resolution");
+assert.equal(deleteMerge.context.giftSets[0].lines.length, 1, "A's local work stays visible while conflict is unresolved");
 const useRemoteDelete = mergeRuntime.applyContextMergeConflictChoice(deleteMerge.context, deleteMerge.conflicts[0], 'remote');
 assert.equal(useRemoteDelete.giftSets[0].lines.length, 0, 'Choosing the latest server state must not resurrect B's deleted row');
 const useLocalEdit = mergeRuntime.applyContextMergeConflictChoice(deleteMerge.context, deleteMerge.conflicts[0], 'local');
