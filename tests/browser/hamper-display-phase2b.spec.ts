@@ -510,7 +510,7 @@ async function runHamperJourney(
   await expect(page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]')).toBeVisible();
   if (platform === 'mobile') {
     const root = page.locator('.display-hamper');
-    const compositionToggle = page.getByRole('button', { name: 'Mở cấu hình' });
+    const compositionToggle = page.getByRole('button', { name: 'Xem các bộ' });
     const composition = page.locator('.display-hamper__composition');
     const resultList = page.locator('.display-hamper__results');
     await expect(root).toHaveAttribute('data-mobile-search-focused', 'true');
@@ -634,7 +634,7 @@ async function runHamperJourney(
   await expect(review).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Về Hamper Kit' }).click();
-  const exitDecision = page.getByRole('dialog', { name: 'Rời không gian Hamper tự chọn?' });
+  const exitDecision = page.getByRole('dialog', { name: 'Rời phần đang làm?' });
   await expect(exitDecision).toBeVisible();
   expect(await exitDecision.evaluate((node) => node.contains(document.activeElement))).toBe(true);
   await page.keyboard.press('Shift+Tab');
@@ -1296,7 +1296,7 @@ for (const platform of ['desktop', 'mobile'] as const) {
   // The persisted Working Line above is the contract: it records stockAtSelection=0 from the latest source.
 
   const addUnknown = unknown.getByRole('button', { name: 'Thêm HMP ELIGIBILITY UNKNOWN STOCK vào giỏ' });
-  await expect(unknown.locator('[data-display-stock-value]')).toContainText('Tồn chưa rõ');
+  await expect(unknown.locator('[data-display-stock-value]')).toContainText('Chưa rõ số lượng tồn');
   await expect(addUnknown).toBeEnabled();
   await addUnknown.click();
 
@@ -1339,9 +1339,9 @@ test('Hamper Review defaults to a valid no-Customer Context without requiring Cu
   const routing = review.locator('[data-review-customer-state="none"]');
   await expect(routing).toBeVisible();
   await expect(routing).toHaveAttribute('data-review-route', 'no-customer-new-context');
-  await expect(routing).toContainText('Chưa gắn khách hàng');
+  await expect(routing).toContainText('Chưa chọn');
   await expect(routing).toContainText('Bạn vẫn có thể lưu đơn Hamper mà không cần gắn khách hàng.');
-  await expect(routing).toContainText('Không tạo hồ sơ khách hàng trống');
+  await expect(routing).toContainText('Không bắt buộc · Có thể chọn khách đã lưu');
   await expect(review.getByRole('button', { name: 'Lưu Hamper' })).toBeEnabled();
 });
 
@@ -1417,7 +1417,7 @@ test('A fresh Hamper pick reuses an existing Customer without merging prior orde
   const review = page.getByRole('dialog', { name: 'Rà soát Giỏ Hamper' });
   await expect(review).toBeVisible();
   const routing = review.locator('[data-review-customer-state="none"]');
-  await routing.getByPlaceholder('Tên hoặc số điện thoại').fill('0912345678');
+  await routing.getByPlaceholder('Tên khách hoặc số điện thoại').fill('0912345678');
   await routing.getByRole('button', { name: /^Tìm$/ }).click();
   await routing.getByRole('button', { name: /Review Fixture Customer/ }).click();
 
@@ -1465,7 +1465,7 @@ test('Hamper Review binds shortage acknowledgement to the exact Seasonal snapsho
   const review = page.getByRole('dialog', { name: 'Rà soát Giỏ Hamper' });
   const shortage = review.locator('[data-review-stock-state="shortage"]');
   await expect(shortage).toBeVisible();
-  await expect(shortage).toContainText('Có 0 · Cần 1 · Thiếu 1');
+  await expect(shortage).toContainText('Còn 0 · Cần 1 · Thiếu 1');
   await expect(shortage).toHaveAttribute('data-review-stock-release', fixture.releaseId);
   const acknowledgement = shortage.getByRole('checkbox');
   await expect(acknowledgement).not.toBeChecked();
@@ -1498,7 +1498,7 @@ test('Hamper Review binds shortage acknowledgement to the exact Seasonal snapsho
     }
   });
   await expect.poll(() => shortage.getAttribute('data-review-stock-release')).toBe('hmp-r1-review-fixture-r2');
-  await expect(shortage).toContainText('Có 0 · Cần 1 · Thiếu 1');
+  await expect(shortage).toContainText('Còn 0 · Cần 1 · Thiếu 1');
   await expect(shortage.getByRole('checkbox')).not.toBeChecked();
 
   // Keep release/date and product rows unchanged, but advance the upstream
@@ -1553,7 +1553,7 @@ test('Hamper Review allows explicit acknowledgement of identified unknown stock'
   const review = page.getByRole('dialog', { name: 'Rà soát Giỏ Hamper' });
   const unknown = review.locator('[data-review-stock-state="unknown"]');
   await expect(unknown).toBeVisible();
-  await expect(unknown).toContainText('Tồn chưa rõ');
+  await expect(unknown).toContainText('Chưa rõ số lượng tồn');
   const acknowledgement = unknown.getByRole('checkbox');
   await expect(acknowledgement).toBeEnabled();
   await acknowledgement.check();
@@ -1594,7 +1594,7 @@ test('Hamper Review exposes shortage acknowledgement on Mobile', async ({ page }
   await expect(review).toBeVisible();
   const shortage = review.locator('[data-review-stock-state="shortage"]');
   await expect(shortage).toBeVisible();
-  await expect(shortage).toContainText('Có 0 · Cần 1 · Thiếu 1');
+  await expect(shortage).toContainText('Còn 0 · Cần 1 · Thiếu 1');
   const acknowledgement = shortage.getByRole('checkbox');
   await expect(acknowledgement).not.toBeChecked();
   await acknowledgement.check();
@@ -3570,7 +3570,7 @@ test('Hamper Session Switcher refuses to resume an interrupted checkpoint owned 
 
     await expect(sessions).toBeVisible();
     await expect(page.locator('.display-hamper__gift-card')).toHaveCount(0);
-    await expect(page.locator('.display-hamper__notice[role="alert"]')).toContainText('đang được một tab khác sở hữu');
+    await expect(page.locator('.display-hamper__notice[role="alert"]')).toContainText('Phần làm việc này đang được mở ở một cửa sổ khác. Hãy đóng cửa sổ kia rồi thử lại.');
     const owner = await ownerTab.evaluate(async (userId) => {
       const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
       const state = await display.readDisplayActiveWorkingState(userId);
