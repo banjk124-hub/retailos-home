@@ -250,6 +250,17 @@ A fully skipped Customer is valid. Partial or ambiguous identity is not a no-Cus
 Do not invent a third-party Customer source or import path. Verify phone normalization, duplicate resolution and privacy/access behavior against the actual in-app Customer records and current source code before implementation. Do not expose Customer PII in Realtime payloads, broad list summaries, logs or diagnostics.
 
 The Review selection must survive navigation within the active Review flow. Whether an opaque Customer reference may be persisted across device restart/session recovery requires a specific privacy and shared-device analysis. Do not persist phone/MST in local Working State. If an opaque reference is persisted, define account-switch cleanup, retention, access isolation and at-rest handling first.
+### 7.1 PR #443 — pending Customer intent privacy analysis (source-only proposal)
+
+The Customer Review implementation on branch `fix/hamper-vertical-reconstruction-20261231` proposes one narrowly scoped opaque-reference exception for unknown-outcome recovery:
+
+- Customer name, phone and other Customer fields remain in transient Review React state and the Save RPC only. They are not written to Working Session records, catalog cache, picked-list cache, Realtime payloads or logs.
+- When an existing Customer is selected, only its opaque UUID is included in the separate `pending-commits` IndexedDB record so the exact idempotent request can be retried after a lost response. The record is keyed by authenticated user ID and Working Session ID; the store enforces at most one unresolved pending Save per account.
+- The UUID is not encrypted at rest by the application. It is not sufficient to read Customer data: every Customer RPC still requires an authenticated active operational employee. The record remains until the exact request is authoritatively resolved or terminally rejected; an unresolved intent is never discarded merely because a lookup returned no receipt.
+- A new Customer's name/phone are not persisted locally. After reload, the employee re-enters the draft and retries the same request ID; the server's idempotency record excludes the Customer JSON and stores only whether a draft was present.
+
+This is an engineering proposal for PR #443, not an approval to deploy Customer PII or to close R4B. Owner acceptance of the opaque-reference storage boundary, Customer detach/delete audit lifecycle, and R4E backup-retention/deletion-replay policy is still required before the Customer migration is applied to live DEV.
+
 ## 8. DEV runtime audit — verified AS-IS
 
 The following source files were inspected on DEV `main`:
