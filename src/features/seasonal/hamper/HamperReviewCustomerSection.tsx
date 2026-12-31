@@ -128,7 +128,7 @@ export function HamperReviewCustomerSection({ selection, onChange, locked = fals
               {customers.length > 0 && (
                 <div className="display-hamper__review-customer-results" aria-label="Khách hàng tìm thấy">
                   {customers.map((customer) => (
-                    <button type="button" key={customer.id} disabled={disabled} onClick={() => onChange({ kind: 'existing', customer })}>
+                    <button type="button" key={customer.id} disabled={disabled} onClick={() => onChange({ kind: 'existing', customer, destination: null })}>
                       <UserRound size={16} />
                       <span><strong>{customer.customerName || 'Chưa có tên'}</strong><small>{customer.customerPhone || 'Chưa có số điện thoại'}</small></span>
                     </button>
