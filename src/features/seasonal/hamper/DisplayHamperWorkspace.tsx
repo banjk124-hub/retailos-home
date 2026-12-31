@@ -1272,6 +1272,34 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     }
   };
 
+  const openReview = async () => {
+    captureModalReturnFocus('review');
+    setStockAcknowledgementKeys([]);
+    const sessionId = sessionIdRef.current;
+    if (scopeId && sessionId) {
+      try {
+        const pending = await readDisplayPendingCommitIntent<ReturnType<typeof buildHamperCommitPayload>>(scopeId, sessionId);
+        if (pending) {
+          pendingCommitRef.current = { requestId: pending.requestId, payload: pending.payload };
+          setCommitState({
+            status: 'unknown',
+            message: 'Tìm thấy yêu cầu Save đã gửi trước đó nhưng chưa được xác minh đến cùng. Hệ thống sẽ kiểm tra lại bằng đúng yêu cầu cũ, không tạo bản ghi mới.',
+            receipt: null,
+          });
+        }
+      } catch (error) {
+        setCommitState({
+          status: 'unknown',
+          message: error instanceof Error
+            ? 'Không đọc được khóa Save đang chờ trên thiết bị: ' + error.message
+            : 'Không đọc được khóa Save đang chờ trên thiết bị. Không tạo yêu cầu mới.',
+          receipt: null,
+        });
+      }
+    }
+    setReviewOpen(true);
+  };
+
   const basketElement = lines.length > 0 ? (
     <DisplayHamperBasket
       platform={platform}
@@ -1287,7 +1315,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       onExpandedChange={handleBasketExpandedChange}
       onQuantityChange={changeQuantity}
       onRemove={removeLine}
-      onReview={() => { captureModalReturnFocus('review'); setStockAcknowledgementKeys([]); setReviewOpen(true); }}
+      onReview={() => { void openReview(); }}
     />
   ) : null;
 
