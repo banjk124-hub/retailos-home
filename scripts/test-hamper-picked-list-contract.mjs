@@ -46,6 +46,7 @@ assert.match(customerGateway, /rpc\('get_hamper_customer'/);
 assert.match(customerGateway, /kind: 'supplement-select'/);
 assert.match(customerPresentation, /destination: \{ kind: 'supplement-select' \}/);
 assert.match(customerPresentation, /customerName: selection\.kind === 'new' \? selection\.customerName : ''/);
+assert.match(customerPresentation, /setContexts\(\[\]\);\s+setContextsLoading\(true\)/);
 assert.match(displayWorkspace, /destination\?\.kind !== 'new-context'/);
 assert.match(reviewPresentation, /reviewCustomerSelection\.destination\?\.kind !== 'supplement'/);
 assert.match(reviewPresentation, /'Bổ sung vào đơn'/);
