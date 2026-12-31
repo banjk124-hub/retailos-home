@@ -87,7 +87,7 @@ assert.match(displayWorkspace, /PENDING_COMMIT_FORMAT_UNSUPPORTED/);
 assert.match(displayWorkspace, /customerAction: 'none' \| 'existing' \| 'new'/);
 assert.match(displayWorkspace, /frozen\.customerAction !== reviewCustomerSelection\.kind/);
 assert.match(displayWorkspace, /resolveHamperCommit\(/);
-assert.match(displayWorkspace, /không tạo bản ghi mới/i);
+assert.match(displayWorkspace, /không tạo thêm đơn/i);
 assert.match(reviewPresentation, /HamperReviewCustomerSection/);
 assert.match(reviewPresentation, /onReviewCustomerSelectionChange/);
 assert.match(commitGateway, /get_hamper_mutation_result/);
