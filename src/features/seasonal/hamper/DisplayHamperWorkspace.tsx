@@ -965,18 +965,25 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
       return;
     }
     if (scopeId && sessionIdRef.current) {
-      const pending = await readDisplayPendingCommitIntent<unknown>(scopeId, sessionIdRef.current);
-      if (pending) {
-        const frozen = normalizeFrozenHamperCommit(pending.payload);
-        if (frozen) pendingCommitRef.current = { requestId: pending.requestId, payload: frozen };
-        setCommitState({
-          status: 'unknown',
-          message: frozen
-            ? 'Phiên hiện tại có yêu cầu Save đang chờ xác minh. Hãy mở Review để tiếp tục bằng đúng yêu cầu cũ.'
-            : 'Phiên hiện tại có yêu cầu Save cũ không thể giải mã an toàn. Không chuyển phiên hoặc tạo giao dịch mới.',
-          receipt: null,
-        });
-        setWorkingStateError('Cần xác minh yêu cầu Save đang chờ trước khi chuyển phiên.');
+      try {
+        const pending = await readDisplayPendingCommitIntent<unknown>(scopeId, sessionIdRef.current);
+        if (pending) {
+          const frozen = normalizeFrozenHamperCommit(pending.payload);
+          if (frozen) pendingCommitRef.current = { requestId: pending.requestId, payload: frozen };
+          setCommitState({
+            status: 'unknown',
+            message: frozen
+              ? 'Phiên hiện tại có yêu cầu Save đang chờ xác minh. Hãy mở Review để tiếp tục bằng đúng yêu cầu cũ.'
+              : 'Phiên hiện tại có yêu cầu Save cũ không thể giải mã an toàn. Không chuyển phiên hoặc tạo giao dịch mới.',
+            receipt: null,
+          });
+          setWorkingStateError('Cần xác minh yêu cầu Save đang chờ trước khi chuyển phiên.');
+          return;
+        }
+      } catch (error) {
+        setWorkingStateError(error instanceof Error
+          ? 'Không đọc được yêu cầu Save đang chờ: ' + error.message
+          : 'Không đọc được yêu cầu Save đang chờ. Không chuyển phiên để tránh mất dấu giao dịch.');
         return;
       }
     }
