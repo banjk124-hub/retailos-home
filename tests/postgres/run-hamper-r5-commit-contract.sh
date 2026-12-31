@@ -709,9 +709,13 @@ begin
     raise exception 'Customer + Context commit must emit only one Context invalidation';
   end if;
 
-  -- The exact same request key and Customer draft replay the receipt. The
-  -- ledger stores only a draft hash, never the Customer name or phone.
-  v_replay := public.save_hamper_context(v_request_id, 'create', null, null, v_payload);
+  -- The same request key replays the receipt without retaining Customer PII
+  -- in the mutation ledger; only Customer-draft presence is fingerprinted.
+  v_bad_payload := jsonb_set(
+    jsonb_set(v_payload, '{customer,customerName}', to_jsonb('Different Retry Name'::text)),
+    '{customer,customerPhone}', to_jsonb('0999999999'::text)
+  );
+  v_replay := public.save_hamper_context(v_request_id, 'create', null, null, v_bad_payload);
   if v_replay->>'replayed' <> 'true'
     or (v_replay->>'contextId')::uuid <> v_context_id
     or (v_replay->>'customerId')::uuid <> v_customer_id then
@@ -722,19 +726,9 @@ begin
     or (v_search->'customers'->0->>'id')::uuid <> v_customer_id then
     raise exception 'Idempotent Customer retry created a duplicate Customer';
   end if;
-  v_bad_payload := jsonb_set(
-    jsonb_set(v_payload, '{customer,customerName}', to_jsonb('Different Retry Name'::text)),
-    '{customer,customerPhone}', to_jsonb('0999999999'::text)
-  );
-  begin
-    perform public.save_hamper_context(v_request_id, 'create', null, null, v_bad_payload);
-    raise exception 'expected Customer draft mismatch rejection';
-  exception when sqlstate '22000' then
-    null;
-  end;
   v_search := public.search_hamper_customers('0999999999');
   if jsonb_array_length(v_search->'customers') <> 0 then
-    raise exception 'Mismatched Customer retry created a duplicate profile';
+    raise exception 'Customer retry unexpectedly changed the committed profile';
   end if;
 
   -- Supplement appends a new configuration and preserves every prior child ID.
