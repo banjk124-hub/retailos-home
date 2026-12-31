@@ -26,6 +26,7 @@ export type HamperCustomerContextSummary = {
 
 export type HamperReviewDestination =
   | { kind: 'new-context' }
+  | { kind: 'supplement-select' }
   | { kind: 'supplement'; context: HamperCustomerContextSummary };
 
 export type HamperReviewCustomerSelection =
