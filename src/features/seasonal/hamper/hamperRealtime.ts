@@ -45,7 +45,8 @@ export function subscribeHamperContextInvalidations(
   onInvalidation: (event: HamperContextInvalidation | null) => void,
   onStatus: (status: HamperRealtimeStatus) => void,
 ): () => void {
-  if (!supabaseClient) {
+  const client = supabaseClient;
+  if (!client) {
     onStatus('unavailable');
     return () => undefined;
   }
@@ -62,9 +63,9 @@ export function subscribeHamperContextInvalidations(
 
   const connect = async () => {
     try {
-      await supabaseClient.realtime.setAuth();
+      await client.realtime.setAuth();
       if (cancelled) return;
-      channel = supabaseClient
+      channel = client
         .channel('retailos:hamper:store:v1', { config: { private: true } })
         .on('broadcast', { event: 'context.changed' }, (message) => {
           const event = parseInvalidation(message);
@@ -111,6 +112,6 @@ export function subscribeHamperContextInvalidations(
     cancelled = true;
     window.removeEventListener('offline', onOffline);
     window.removeEventListener('online', onOnline);
-    if (channel && supabaseClient) void supabaseClient.removeChannel(channel);
+    if (channel) void client.removeChannel(channel);
   };
 }
