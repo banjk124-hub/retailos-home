@@ -101,6 +101,7 @@ export interface DisplayHamperPresentationProps {
   editLoading: boolean;
   onResolveMergeConflict: (conflictId: string, choice: 'local' | 'remote') => void;
   onRetryEditConflict: () => void | Promise<void>;
+  onRetrySupplementConflict: () => void | Promise<void>;
   onCommit: () => void | Promise<void>;
   onFinishCommit: () => void | Promise<void>;
   reviewCustomerSelection: HamperReviewCustomerSelection;
@@ -266,6 +267,14 @@ function DisplayHamperExperienceView({
         <div className="display-hamper__identity"><span>HAMPER TỰ CHỌN</span><strong>Hamper tự chọn</strong></div>
         <span className="display-hamper__session-state"><i /> <span>{context ? 'ĐANG LÀM' : 'CHƯA CÓ GIỎ'}</span><small>{savedSessions.length + (interruptedWorking ? 1 : 0)} phần đã cất</small></span>
       </header>
+
+      {context?.supplement && (
+        <aside className="display-hamper__supplement-banner" role="status" data-supplement-target={context.supplement.contextId}>
+          <span>ĐANG BỔ SUNG VÀO ĐƠN ĐÃ CHỌN</span>
+          <strong>{context.supplement.contextLabel}</strong>
+          <small>Phiên bản đích {context.supplement.baseRevision} · Bộ mới được thêm riêng, không thay đổi các bộ hiện có.</small>
+        </aside>
+      )}
 
       <section className="display-hamper__intro" data-display-reveal="title">
         <div><span className="display-hamper__eyebrow">TẾT · HAMPER TỰ CHỌN</span><h1>Chọn sản phẩm</h1></div>
@@ -620,11 +629,17 @@ function DisplayHamperExperienceView({
                   : commitState.status === 'unknown' ? 'Kiểm tra lần lưu trước'
                     : commitState.status === 'rejected' ? 'Thử lưu lại'
                       : context?.edit ? 'Lưu cập nhật'
+                      : context?.supplement ? 'Bổ sung vào đơn'
                         : 'Lưu Hamper'}
               </button>
               {commitState.status === 'conflict' && !mergeReview && context?.edit && (
                 <button type="button" className="display-hamper__secondary" onClick={() => void onRetryEditConflict()}>
                   Tải thay đổi mới nhất
+                </button>
+              )}
+              {commitState.status === 'conflict' && !mergeReview && context?.supplement && (
+                <button type="button" className="display-hamper__secondary" onClick={() => void onRetrySupplementConflict()}>
+                  Kiểm tra lại đơn đích
                 </button>
               )}
               <button

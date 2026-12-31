@@ -1623,3 +1623,32 @@
 @media(prefers-reduced-motion:reduce){
  .display-hamper__decision--desktop.display-hamper__review,.display-hamper__decision--mobile.display-hamper__review,.display-hamper__review-gift-set,.display-hamper__review-customer-results>button{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+
+
+/* A supplement is visually anchored to its exact Picked Context, not mistaken for a fresh order. */
+.display-hamper__supplement-banner {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 14px;
+  padding: 12px 15px;
+  border: 1px solid #e2c4a2;
+  border-left: 3px solid #a9673f;
+  border-radius: 12px;
+  background: linear-gradient(115deg, #fff8ed, #fffdf8);
+  color: #68423a;
+}
+.display-hamper__supplement-banner > span {
+  color: #a07154;
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: .12em;
+}
+.display-hamper__supplement-banner > strong {
+  color: #592e32;
+  font-size: 13px;
+}
+.display-hamper__supplement-banner > small {
+  color: #80675b;
+  font-size: 10px;
+  line-height: 1.45;
+}
