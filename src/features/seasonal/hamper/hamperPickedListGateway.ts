@@ -1,0 +1,123 @@
+import { supabaseClient } from '../../auth/services/supabaseClient';
+import {
+  getDisplayWorkingScopeId,
+  readDisplayPickedContextCache,
+  replaceDisplayPickedContextCache,
+  type DisplayPickedContextCacheRecord,
+} from './displayHamperData';
+import type { HamperCommittedContext } from './hamperCommitGateway';
+
+export type HamperPickedListEntry = {
+  contextId: string;
+  contextLabel: string | null;
+  requestedHamperQuantity: number | null;
+  budgetPerHamper: number | null;
+  giftSetCount: number;
+  physicalHamperCount: number;
+  productLineCount: number;
+  revision: number;
+  createdAt: string;
+  updatedAt: string;
+  context: HamperCommittedContext;
+};
+
+export type HamperPickedListResult = {
+  entries: HamperPickedListEntry[];
+  source: 'server' | 'cache';
+  verifiedAt: string;
+  refreshError: string | null;
+};
+
+function isSafeNullableInteger(value: unknown): value is number | null {
+  return value === null || (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0);
+}
+
+function parseEntry(value: unknown): HamperPickedListEntry | null {
+  if (!value || typeof value !== 'object') return null;
+  const entry = value as Partial<HamperPickedListEntry>;
+  const context = entry.context as HamperCommittedContext | undefined;
+  if (typeof entry.contextId !== 'string' || !entry.contextId
+    || (entry.contextLabel !== null && typeof entry.contextLabel !== 'string')
+    || !isSafeNullableInteger(entry.requestedHamperQuantity)
+    || !isSafeNullableInteger(entry.budgetPerHamper)
+    || !Number.isSafeInteger(entry.giftSetCount) || (entry.giftSetCount ?? -1) < 1
+    || !Number.isSafeInteger(entry.physicalHamperCount) || (entry.physicalHamperCount ?? -1) < 1
+    || !Number.isSafeInteger(entry.productLineCount) || (entry.productLineCount ?? -1) < 1
+    || !Number.isSafeInteger(entry.revision) || (entry.revision ?? 0) < 1
+    || typeof entry.createdAt !== 'string' || !Number.isFinite(Date.parse(entry.createdAt))
+    || typeof entry.updatedAt !== 'string' || !Number.isFinite(Date.parse(entry.updatedAt))
+    || !context || context.id !== entry.contextId || context.revision !== entry.revision
+    || context.customerId !== null || !Array.isArray(context.giftSets)
+    || context.giftSets.length !== entry.giftSetCount) {
+    return null;
+  }
+
+  const physicalCount = context.giftSets.reduce((sum, giftSet) => sum + giftSet.physicalQuantity, 0);
+  const lineCount = context.giftSets.reduce((sum, giftSet) => sum + giftSet.lines.length, 0);
+  if (physicalCount !== entry.physicalHamperCount || lineCount !== entry.productLineCount
+    || context.giftSets.some((giftSet) => !Array.isArray(giftSet.lines) || giftSet.lines.length < 1)) {
+    return null;
+  }
+  return entry as HamperPickedListEntry;
+}
+
+function parseList(value: unknown): HamperPickedListEntry[] {
+  if (!value || typeof value !== 'object' || !Array.isArray((value as { contexts?: unknown }).contexts)) {
+    throw new Error('Dữ liệu Picked Hamper từ máy chủ không đúng cấu trúc.');
+  }
+  const entries = (value as { contexts: unknown[] }).contexts.map(parseEntry);
+  if (entries.some((entry) => entry === null)) {
+    throw new Error('Picked Hamper chứa Context thiếu dữ liệu hoặc chưa được xác minh đầy đủ.');
+  }
+  const ids = new Set<string>();
+  for (const entry of entries as HamperPickedListEntry[]) {
+    if (ids.has(entry.contextId)) throw new Error('Picked Hamper có Context bị lặp.');
+    ids.add(entry.contextId);
+  }
+  return entries as HamperPickedListEntry[];
+}
+
+function cacheRecords(entries: readonly HamperPickedListEntry[]): DisplayPickedContextCacheRecord<HamperPickedListEntry>[] {
+  return entries.map((entry) => ({
+    contextId: entry.contextId,
+    revision: entry.revision,
+    updatedAt: entry.updatedAt,
+    value: entry,
+  }));
+}
+
+export async function fetchHamperPickedList(): Promise<HamperPickedListResult> {
+  const userId = await getDisplayWorkingScopeId();
+  if (!userId) throw new Error('Phiên nhân viên chưa sẵn sàng để đọc Danh sách Hamper đã pick.');
+
+  let refreshError: string | null = null;
+  if (supabaseClient) {
+    try {
+      const { data, error } = await supabaseClient.rpc('get_hamper_picked_list');
+      if (error) throw error;
+      const entries = parseList(data);
+      const verifiedAt = await replaceDisplayPickedContextCache(userId, cacheRecords(entries));
+      return { entries, source: 'server', verifiedAt, refreshError: null };
+    } catch (error) {
+      refreshError = error instanceof Error ? error.message : 'Không thể xác minh danh sách trên máy chủ.';
+    }
+  } else {
+    refreshError = 'Kết nối dữ liệu chung chưa sẵn sàng.';
+  }
+
+  try {
+    const cached = await readDisplayPickedContextCache<HamperPickedListEntry>(userId);
+    if (!cached.verifiedAt) throw new Error('Thiết bị chưa có bản Picked Hamper đã xác minh trước đó.');
+    const entries = cached.records.map((record) => {
+      const parsed = parseEntry(record.value);
+      if (!parsed || parsed.contextId !== record.contextId || parsed.revision !== record.revision
+        || parsed.updatedAt !== record.updatedAt) {
+        throw new Error('Picked Hamper cache không khớp với mốc xác minh.');
+      }
+      return parsed;
+    });
+    return { entries, source: 'cache', verifiedAt: cached.verifiedAt, refreshError };
+  } catch (cacheError) {
+    throw new Error(refreshError + ' ' + (cacheError instanceof Error ? cacheError.message : 'Không thể đọc bản đã lưu trên thiết bị.'));
+  }
+}
