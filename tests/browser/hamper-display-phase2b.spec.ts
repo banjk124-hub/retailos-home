@@ -416,14 +416,18 @@ async function runHamperJourney(
     } catch {
       // Keep malformed or non-URL request failures visible as runtime failures.
     }
-    const isExpectedCiPlaceholderFailure = parsedUrl?.origin === 'https://retailos-auth-ci.invalid'
-      && failure.includes('ERR_NAME_NOT_RESOLVED')
-      && (
-        (parsedUrl.pathname === '/realtime/v1/websocket'
-          && parsedUrl.searchParams.get('apikey') === 'sb_publishable_ci_placeholder')
-        || (parsedUrl.pathname === '/rest/v1/rpc/get_hamper_picked_list'
-          && request.method() === 'POST')
-      );
+    const isExpectedRealtimePlaceholderFailure = parsedUrl?.hostname === 'retailos-auth-ci.invalid'
+      && (parsedUrl.protocol === 'wss:' || parsedUrl.protocol === 'https:')
+      && parsedUrl.pathname === '/realtime/v1/websocket'
+      && parsedUrl.searchParams.get('apikey') === 'sb_publishable_ci_placeholder'
+      && failure.includes('ERR_NAME_NOT_RESOLVED');
+    const isExpectedPickedListPlaceholderFailure = parsedUrl?.protocol === 'https:'
+      && parsedUrl.hostname === 'retailos-auth-ci.invalid'
+      && parsedUrl.pathname === '/rest/v1/rpc/get_hamper_picked_list'
+      && request.method() === 'POST'
+      && failure.includes('ERR_NAME_NOT_RESOLVED');
+    const isExpectedCiPlaceholderFailure = isExpectedRealtimePlaceholderFailure
+      || isExpectedPickedListPlaceholderFailure;
     if (
       isExpectedCiPlaceholderFailure
       || (url.startsWith('wss://retailos-data-dev.go-retailos.workers.dev/ws') && failure.includes('403'))
