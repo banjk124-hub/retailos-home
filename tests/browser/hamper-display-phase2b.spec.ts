@@ -1622,7 +1622,7 @@ test('Hamper Review allows explicit acknowledgement of identified unknown stock'
   const review = page.getByRole('dialog', { name: 'Rà soát Giỏ Hamper' });
   const unknown = review.locator('[data-review-stock-state="unknown"]');
   await expect(unknown).toBeVisible();
-  await expect(unknown).toContainText('Tồn chưa rõ');
+  await expect(unknown).toContainText('Chưa rõ số lượng tồn');
   const acknowledgement = unknown.getByRole('checkbox');
   await expect(acknowledgement).toBeEnabled();
   await acknowledgement.check();
