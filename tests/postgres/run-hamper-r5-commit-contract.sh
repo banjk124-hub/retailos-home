@@ -122,7 +122,7 @@ begin
     $payload$::jsonb
   );
   if v_result->>'replayed' <> 'true' then raise exception 'same idempotency request was not replayed'; end if;
-  v_context := public.get_hamper_context(v_result->>'contextId');
+  v_context := public.get_hamper_context((v_result->>'contextId')::uuid);
   if v_context->>'revision' <> '1' then raise exception 'created Context revision must be 1'; end if;
   if v_context->>'customerId' is not null or v_context->'customer' <> 'null'::jsonb then
     raise exception 'no-Customer Context must retain null Customer association';
@@ -138,8 +138,17 @@ begin
   if jsonb_array_length(v_list->'contexts') <> 1 then
     raise exception 'Picked List read does not contain the committed Context';
   end if;
+  if v_list->'contexts'->0 ? 'customerName' or v_list->'contexts'->0 ? 'customerId' then
+    raise exception 'Initial Picked List projection must not expose Customer identity';
+  end if;
   if has_table_privilege('authenticated','public.hamper_contexts','select') then
     raise exception 'Direct authenticated table reads must remain unavailable';
+  end if;
+  if has_function_privilege('authenticated','private.hamper_context_json(uuid)','execute') then
+    raise exception 'Private Context JSON helper must not be callable by authenticated clients';
+  end if;
+  if has_function_privilege('authenticated','private.save_hamper_context_impl(uuid,text,uuid,bigint,jsonb)','execute') then
+    raise exception 'Private Save implementation must not be callable by authenticated clients';
   end if;
 end
 $$;
@@ -186,6 +195,33 @@ begin
   if after_count <> before_count then raise exception 'rejected Save created a partial Context'; end if;
 end
 $$;
+
+-- Missing stock assessment array must fail closed before Context creation.
+do $
+declare before_count bigint; after_count bigint;
+begin
+  select count(*) into before_count from public.hamper_contexts;
+  begin
+    perform public.save_hamper_context(
+      '30000000-0000-4000-8000-000000000004','create',null,null,
+      $payload$
+      {
+        "customerId":null,"requestedHamperQuantity":1,"budgetPerHamper":null,
+        "stockEvidence":{"snapshotReleaseId":"r","snapshotDate":"2026-12-31"},
+        "giftSets":[{"name":"Missing assessment","physicalQuantity":1,"lines":[{
+          "catalogRowId":"row-x","sourceFingerprint":"fp","productName":"X","quantityPerHamper":1,
+          "appliedUnitPrice":10,"rawDisplayPrice":"10","pricePresentation":"single"
+        }]}]
+      }
+      $payload$::jsonb
+    );
+    raise exception 'expected missing assessment rejection';
+  exception when sqlstate '22023' then null;
+  end;
+  select count(*) into after_count from public.hamper_contexts;
+  if after_count <> before_count then raise exception 'missing assessment array created a Context'; end if;
+end
+$;
 
 -- Stale expected revision is rejected before any child mutation.
 do $$
