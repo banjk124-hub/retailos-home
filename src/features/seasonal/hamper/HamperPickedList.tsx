@@ -100,6 +100,9 @@ export function HamperPickedList({ refreshToken, onEdit, onDeleteGiftSet, onInva
   const inFlightRef = useRef<Promise<void> | null>(null);
   const queuedCatchUpRef = useRef(false);
   const mountedRef = useRef(true);
+  const resultRef = useRef<HamperPickedListResult | null>(null);
+
+  useEffect(() => { resultRef.current = result; }, [result]);
 
   const load = useCallback((): Promise<void> => {
     if (inFlightRef.current) {
@@ -107,7 +110,7 @@ export function HamperPickedList({ refreshToken, onEdit, onDeleteGiftSet, onInva
       return inFlightRef.current;
     }
     setLoading(true);
-    setCatchingUp(Boolean(result));
+    setCatchingUp(Boolean(resultRef.current));
     setError('');
     const task = (async () => {
       try {
@@ -135,7 +138,7 @@ export function HamperPickedList({ refreshToken, onEdit, onDeleteGiftSet, onInva
       }
     });
     return task;
-  }, [result]);
+  }, []);
 
   const scheduleCatchUp = useCallback(() => {
     if (catchUpTimerRef.current !== null) window.clearTimeout(catchUpTimerRef.current);
@@ -155,7 +158,7 @@ export function HamperPickedList({ refreshToken, onEdit, onDeleteGiftSet, onInva
   }, [load]);
 
   useEffect(() => {
-    scheduleCatchUp();
+    if (refreshToken > 0) scheduleCatchUp();
   }, [refreshToken, scheduleCatchUp]);
 
   useEffect(() => {
