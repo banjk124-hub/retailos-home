@@ -10,7 +10,37 @@ create role service_role nologin bypassrls;
 create schema auth;
 create schema private;
 create schema extensions;
+create schema realtime;
 create extension if not exists pgcrypto with schema extensions;
+
+-- Supabase Realtime test double. Production migration adds policy and trigger;
+-- this fixture records private Broadcast rows inside the caller transaction.
+create table realtime.messages (
+  id bigint generated always as identity primary key,
+  topic text not null,
+  extension text not null,
+  payload jsonb not null
+);
+alter table realtime.messages enable row level security;
+create or replace function realtime.send(
+  p_payload jsonb,
+  p_event text,
+  p_topic text,
+  p_private boolean default true
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  if p_private is distinct from true then
+    raise exception 'Hamper Broadcast must be private';
+  end if;
+  insert into realtime.messages(topic, extension, payload)
+  values (p_topic, 'broadcast', p_payload);
+end;
+$;
 create table auth.users (id uuid primary key);
 create or replace function auth.uid()
 returns uuid language sql stable
@@ -157,6 +187,30 @@ begin
   if has_function_privilege('authenticated','private.save_hamper_context_impl(uuid,text,uuid,bigint,jsonb)','execute') then
     raise exception 'Private Save implementation must not be callable by authenticated clients';
   end if;
+  if not has_table_privilege('authenticated','realtime.messages','select')
+    or has_table_privilege('authenticated','realtime.messages','insert') then
+    raise exception 'Realtime clients must receive but never publish invalidations';
+  end if;
+  if has_table_privilege('anon','realtime.messages','select') then
+    raise exception 'Anonymous users must not read Hamper Broadcast';
+  end if;
+  if (select count(*) from realtime.messages where topic='retailos:hamper:store:v1') <> 1 then
+    raise exception 'A committed Context create must emit exactly one store invalidation';
+  end if;
+  if exists (
+    select 1 from realtime.messages
+    where topic='retailos:hamper:store:v1'
+      and (
+        extension <> 'broadcast'
+        or not (payload ?& array['event_type','event_id','context_id','revision'])
+        or (select count(*) from pg_catalog.jsonb_object_keys(payload)) <> 4
+        or payload->>'event_type' <> 'context.changed'
+        or payload->>'context_id' <> v_context->>'id'
+        or payload->>'revision' <> '1'
+      )
+  ) then
+    raise exception 'Broadcast must contain exactly the four-field non-PII invalidation envelope';
+  end if;
 end
 $$;
 
@@ -230,8 +284,135 @@ begin
 end
 $$;
 
+-- A parent update rolled back by its caller must not leak an invalidation.
+do $
+declare before_count bigint; after_count bigint; v_context_id uuid;
+begin
+  select (entry.value->>'contextId')::uuid into v_context_id
+  from pg_catalog.jsonb_array_elements(public.get_hamper_picked_list()->'contexts') entry(value)
+  limit 1;
+  select count(*) into before_count from realtime.messages;
+  begin
+    update public.hamper_contexts set revision=revision+1 where id=v_context_id;
+    raise exception 'ROLLBACK_BROADCAST_FIXTURE';
+  exception when raise_exception then
+    if sqlerrm <> 'ROLLBACK_BROADCAST_FIXTURE' then raise; end if;
+  end;
+  select count(*) into after_count from realtime.messages;
+  if after_count <> before_count then
+    raise exception 'Rolled-back Context write leaked a Broadcast';
+  end if;
+end
+$;
+
+-- Two Gift Sets exercise immediate targeted deletion and idempotent replay.
+select public.save_hamper_context(
+  '30000000-0000-4000-8000-000000000010',
+  'create', null, null,
+  $payload$
+  {
+    "customerId":null,"requestedHamperQuantity":2,"budgetPerHamper":null,
+    "stockEvidence":{
+      "snapshotReleaseId":"release-2026-12-31","snapshotDate":"2026-12-31",
+      "snapshotCommitId":"snapshot-commit-1","sourceSchemaVersion":"1",
+      "sourceProcessorVersion":1,"sourceRowSetFingerprint":"source-rows-fingerprint",
+      "parserVersion":7,"processedAt":"2026-12-31T05:00:00.000Z",
+      "projectionFingerprint":"projection-fingerprint",
+      "assessments":[{
+        "rowId":"row-2","sourceFingerprint":"source-fingerprint-2",
+        "snapshotReleaseId":"release-2026-12-31","snapshotDate":"2026-12-31",
+        "state":"sufficient","requiredQuantity":2,"availableStock":20,"acknowledged":false
+      }]
+    },
+    "giftSets":[
+      {"id":"40000000-0000-4000-8000-000000000010","name":"Set A","physicalQuantity":1,
+       "budgetOverridePerHamper":null,"sortOrder":0,"lines":[{
+         "catalogRowId":"row-2","sourceFingerprint":"source-fingerprint-2",
+         "productName":"Product 2","quantityPerHamper":1,"appliedUnitPrice":1200,
+         "rawDisplayPrice":"1200","pricePresentation":"single"}]},
+      {"id":"40000000-0000-4000-8000-000000000011","name":"Set B","physicalQuantity":1,
+       "budgetOverridePerHamper":null,"sortOrder":1,"lines":[{
+         "catalogRowId":"row-2","sourceFingerprint":"source-fingerprint-2",
+         "productName":"Product 2","quantityPerHamper":1,"appliedUnitPrice":1200,
+         "rawDisplayPrice":"1200","pricePresentation":"single"}]}
+    ]
+  }
+  $payload$::jsonb
+);
+
+do $
+declare
+  v_context_id uuid;
+  v_revision bigint;
+  v_first_set uuid;
+  v_final_set uuid;
+  v_result jsonb;
+  v_list jsonb;
+  v_events bigint;
+begin
+  v_list := public.get_hamper_picked_list();
+  select (entry.value->>'contextId')::uuid into v_context_id
+  from pg_catalog.jsonb_array_elements(v_list->'contexts') entry(value)
+  where entry.value->>'contextLabel' = 'Set A';
+  if v_context_id is null then raise exception 'Two-Gift-Set Context was not committed'; end if;
+  select (entry.value->>'revision')::bigint into v_revision
+  from pg_catalog.jsonb_array_elements(v_list->'contexts') entry(value)
+  where (entry.value->>'contextId')::uuid = v_context_id;
+
+  select (gift_set.value->>'id')::uuid into v_first_set
+  from public.get_hamper_context(v_context_id) context
+  cross join lateral pg_catalog.jsonb_array_elements(context->'giftSets') gift_set(value)
+  order by (gift_set.value->>'sortOrder')::integer
+  limit 1;
+  select (gift_set.value->>'id')::uuid into v_final_set
+  from public.get_hamper_context(v_context_id) context
+  cross join lateral pg_catalog.jsonb_array_elements(context->'giftSets') gift_set(value)
+  order by (gift_set.value->>'sortOrder')::integer desc
+  limit 1;
+
+  v_result := public.delete_hamper_gift_set(
+    '30000000-0000-4000-8000-000000000011',v_context_id,v_first_set,v_revision
+  );
+  if v_result->>'contextDeleted' <> 'false' or (v_result->>'revision')::bigint <> v_revision+1 then
+    raise exception 'Deleting one Gift Set must increment Context revision and preserve Context';
+  end if;
+  v_list := public.get_hamper_picked_list();
+  if not exists (
+    select 1 from pg_catalog.jsonb_array_elements(v_list->'contexts') entry(value)
+    where (entry.value->>'contextId')::uuid = v_context_id
+      and (entry.value->>'giftSetCount')::integer = 1
+      and (entry.value->>'productLineCount')::integer = 1
+  ) then
+    raise exception 'Targeted Gift Set deletion must preserve its sibling';
+  end if;
+  select count(*) into v_events from realtime.messages;
+
+  v_result := public.delete_hamper_gift_set(
+    '30000000-0000-4000-8000-000000000011',v_context_id,v_first_set,v_revision
+  );
+  if v_result->>'replayed' <> 'true' or (select count(*) from realtime.messages) <> v_events then
+    raise exception 'Delete replay must not perform a second mutation or Broadcast';
+  end if;
+
+  v_revision := (v_result->>'revision')::bigint;
+  v_result := public.delete_hamper_gift_set(
+    '30000000-0000-4000-8000-000000000012',v_context_id,v_final_set,v_revision
+  );
+  if v_result->>'contextDeleted' <> 'true'
+    or exists (
+      select 1 from pg_catalog.jsonb_array_elements(public.get_hamper_picked_list()->'contexts') entry(value)
+      where (entry.value->>'contextId')::uuid = v_context_id
+    ) then
+    raise exception 'Deleting the final Gift Set must remove Context from Picked List';
+  end if;
+  if (select count(*) from realtime.messages) <> v_events+1 then
+    raise exception 'Final Context delete must emit exactly one additional invalidation';
+  end if;
+end
+$;
+
 -- Stale expected revision is rejected before any child mutation.
-do $$
+do $
 declare v_context_id uuid; before_lines bigint; after_lines bigint; v_list jsonb;
 begin
   v_list := public.get_hamper_picked_list();
