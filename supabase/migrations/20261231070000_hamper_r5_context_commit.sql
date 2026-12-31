@@ -209,6 +209,7 @@ create trigger hamper_context_invalidation_after_commit
   for each row execute function private.broadcast_hamper_context_invalidation();
 
 -- Only active operational employees may receive the one store-level invalidation channel.
+grant usage on schema realtime to authenticated;
 grant select on table realtime.messages to authenticated;
 create policy hamper_receive_private_broadcast
   on realtime.messages
