@@ -44,7 +44,7 @@ create table public.hamper_contexts (
     requested_hamper_quantity is null or requested_hamper_quantity > 0
   ),
   constraint hamper_contexts_budget check (
-    budget_per_hamper is null or budget_per_hamper >= 0
+    budget_per_hamper is null or budget_per_hamper between 0 and 9007199254740991::bigint
   )
 );
 create index hamper_contexts_customer_updated_idx
@@ -62,7 +62,7 @@ create table public.hamper_gift_sets (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint hamper_gift_sets_budget check (
-    budget_override_per_hamper is null or budget_override_per_hamper >= 0
+    budget_override_per_hamper is null or budget_override_per_hamper between 0 and 9007199254740991::bigint
   )
 );
 create index hamper_gift_sets_context_order_idx
@@ -77,7 +77,7 @@ create table public.hamper_product_lines (
   barcode text not null default '',
   product_name text not null check (char_length(btrim(product_name)) between 1 and 240),
   quantity_per_hamper integer not null check (quantity_per_hamper > 0),
-  applied_unit_price bigint not null check (applied_unit_price >= 0),
+  applied_unit_price bigint not null check (applied_unit_price between 0 and 9007199254740991::bigint),
   regular_unit_price bigint,
   discount_percentage numeric(6,3),
   raw_display_price text not null check (char_length(btrim(raw_display_price)) between 1 and 500),
@@ -89,7 +89,7 @@ create table public.hamper_product_lines (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint hamper_product_lines_regular_price check (
-    regular_unit_price is null or regular_unit_price >= applied_unit_price
+    regular_unit_price is null or (regular_unit_price >= applied_unit_price and regular_unit_price <= 9007199254740991::bigint)
   ),
   constraint hamper_product_lines_discount check (
     discount_percentage is null or (discount_percentage >= 0 and discount_percentage <= 100)
