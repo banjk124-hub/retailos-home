@@ -74,6 +74,21 @@ const checks = [
     args: ["scripts/test-hamper-review-model.mjs"],
   },
   {
+    name: "HMP Context Working Model and supplement invariants",
+    command: process.execPath,
+    args: ["scripts/test-hamper-context-working-model.mjs"],
+  },
+  {
+    name: "Hamper Review routing model",
+    command: process.execPath,
+    args: ["scripts/test-hamper-context-review-routing-model.mjs"],
+  },
+  {
+    name: "HMP-R4 frontend-first boundary and local Customer PII isolation",
+    command: process.execPath,
+    args: ["scripts/test-hamper-r4-frontend-boundary.mjs"],
+  },
+  {
     name: "JRN-03B Stocktake Page ownership and exit guard contracts",
     command: process.execPath,
     args: ["scripts/test-jrn-03b-stocktake-page.mjs"],

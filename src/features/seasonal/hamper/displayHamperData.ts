@@ -170,8 +170,10 @@ function isValidDisplayContext(value: unknown): value is DisplayContextWorkingSt
 
 export function canWriteDisplayActiveState(current: DisplayWorkingState | undefined, writerId: string | undefined, now = Date.now()): boolean {
   if (!current?.writerId || current.writerId === writerId) return true;
+  // A foreign writer may take ownership only when its lease is explicitly and
+  // validly expired. Missing/malformed expiry is not proof that the owner left.
   const leaseExpiry = current.leaseExpiresAt ? Date.parse(current.leaseExpiresAt) : Number.NaN;
-  return !Number.isFinite(leaseExpiry) || leaseExpiry <= now;
+  return Number.isFinite(leaseExpiry) && leaseExpiry <= now;
 }
 
 function isWorkingStateRecord(value: unknown): value is DisplayWorkingState {

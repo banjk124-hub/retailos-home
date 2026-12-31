@@ -452,8 +452,62 @@ async function runHamperJourney(
 
   const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
   await expect(search).toBeVisible();
+  if (platform === 'mobile') {
+    const root = page.locator('.display-hamper');
+    const composition = page.locator('.display-hamper__composition');
+    await expect(root).toHaveAttribute('data-mobile-search-focused', 'false');
+    await expect(composition).toBeVisible();
+    await expect(page.locator('.display-hamper__mobile-composition-bar')).toBeHidden();
+  }
   await search.fill('HMP PHASE 2B PRODUCT');
   await expect(page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]')).toBeVisible();
+  if (platform === 'mobile') {
+    const root = page.locator('.display-hamper');
+    const compositionToggle = page.getByRole('button', { name: 'Mở cấu hình' });
+    const composition = page.locator('.display-hamper__composition');
+    const resultList = page.locator('.display-hamper__results');
+    await expect(root).toHaveAttribute('data-mobile-search-focused', 'true');
+    await expect(page.locator('.display-hamper__mobile-composition-bar')).toBeVisible();
+    await expect(composition.locator('.display-hamper__composition-heading')).toBeHidden();
+
+    // A reduced visual viewport emulates the real keyboard-covered layout in CI.
+    await page.setViewportSize({ width: 390, height: 450 });
+    await expect(root).toHaveAttribute('data-mobile-keyboard-open', 'true');
+    const keyboardGeometry = await root.evaluate((element) => {
+      const rootRect = element.getBoundingClientRect();
+      const list = element.querySelector<HTMLElement>('.display-hamper__results');
+      if (!list) throw new Error('Search results must retain a bounded scroll owner while the keyboard is open.');
+      const listRect = list.getBoundingClientRect();
+      const paddingBottom = Number.parseFloat(getComputedStyle(element).paddingBottom) || 0;
+      return {
+        rootHeight: rootRect.height,
+        visibleViewportHeight: window.visualViewport?.height ?? window.innerHeight,
+        listHeight: listRect.height,
+        listBottom: listRect.bottom,
+        usableBottom: rootRect.bottom - paddingBottom,
+        rootOverflowY: getComputedStyle(element).overflowY,
+        listOverflowY: getComputedStyle(list).overflowY,
+      };
+    });
+    expect(keyboardGeometry.rootHeight).toBeLessThanOrEqual(keyboardGeometry.visibleViewportHeight + 1);
+    expect(keyboardGeometry.listHeight).toBeGreaterThan(0);
+    expect(keyboardGeometry.rootOverflowY).toBe('hidden');
+    expect(keyboardGeometry.listOverflowY).toBe('auto');
+    expect(keyboardGeometry.listBottom).toBeLessThanOrEqual(keyboardGeometry.usableBottom + 1);
+
+    await compositionToggle.click();
+    await expect(root).toHaveAttribute('data-mobile-composition-expanded', 'true');
+    await expect(composition.locator('.display-hamper__composition-heading')).toBeVisible();
+    await expect(search).toHaveValue('HMP PHASE 2B PRODUCT');
+    await expect(page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Thu gọn' }).click();
+    await expect(root).toHaveAttribute('data-mobile-composition-expanded', 'false');
+    await expect(composition.locator('.display-hamper__composition-heading')).toBeHidden();
+    await expect(search).toHaveValue('HMP PHASE 2B PRODUCT');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(root).toHaveAttribute('data-mobile-keyboard-open', 'false');
+  }
   await expect(page.locator('.display-hamper__intro p')).toHaveCount(0);
   if (platform === 'desktop') {
     const desktopResultGeometry = await page.locator('.display-search-result--desktop').first().evaluate((row) => {
@@ -1209,6 +1263,40 @@ for (const platform of ['desktop', 'mobile'] as const) {
  });
 }
 
+
+
+test('Hamper Review defaults to a valid no-Customer Context without requiring Customer input', async ({ page }) => {
+  await emulatePlatform(page, 'desktop', 1440, 900);
+  await seedAuthenticatedSession(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.home-main')).toBeVisible();
+
+  const fixture = await seedHamperFixture(page, 2);
+  await page.locator('.seasonal-launcher--tet').click();
+  await expect(page.locator('.seasonal-page--tet')).toBeVisible();
+  await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
+  await page.locator('.hamper-capability--display').click();
+  await expect(page.locator('.display-hamper')).toBeVisible();
+  await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
+  const sessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
+  await sessions.getByRole('button', { name: /Tiếp tục phiên này/ }).click();
+
+  const basket = page.locator('.display-hamper-basket');
+  await expect(basket).toBeVisible();
+  await basket.locator('.display-hamper-basket__summary').click();
+  await basket.getByRole('button', { name: 'Rà soát giỏ' }).click();
+  const review = page.getByRole('dialog', { name: 'Rà soát Giỏ Hamper' });
+  await expect(review).toBeVisible();
+  await expect(review).toContainText(fixture.productName);
+  const routing = review.locator('[data-review-customer-state="none"]');
+  await expect(routing).toBeVisible();
+  await expect(routing).toHaveAttribute('data-review-route', 'no-customer-new-context');
+  await expect(routing).toContainText('Chưa gắn khách hàng');
+  await expect(routing).toContainText('Context hiện tại chưa gắn Customer');
+  await expect(routing).toContainText('Không tạo hồ sơ khách hàng trống');
+  await expect(review.getByRole('button', { name: 'Commit chưa khả dụng' })).toBeDisabled();
+});
 
 test('Hamper Review binds shortage acknowledgement to the exact Seasonal snapshot on Desktop', async ({ page }) => {
   test.setTimeout(120_000);
@@ -2994,4 +3082,435 @@ test('Hamper Gift Sets stay in one Session and scope Basket to the selected Gift
       retainedProduct: giftSets[0]?.lines.some((line: { rowId: string }) => line.rowId === 'gold:00012345') ?? false,
     };
   }, fixture.userId)).toEqual({ giftSetCount: 1, retainedProduct: true });
+});
+
+
+test('Hamper v2 IndexedDB migration preserves active and retained multi-line work, then round-trips a multi-Gift-Set session', async ({ page }) => {
+  await seedAuthenticatedSession(page);
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  const result = await page.evaluate(async (userId) => {
+    const databaseName = 'retailos-hamper-display-cache';
+    await new Promise<void>((resolve, reject) => {
+      const request = indexedDB.deleteDatabase(databaseName);
+      request.onsuccess = () => resolve();
+      request.onerror = () => reject(request.error ?? new Error('Could not clear isolated Hamper database.'));
+      request.onblocked = () => reject(new Error('Hamper database remained open before migration fixture setup.'));
+    });
+
+    const line = {
+      rowId: 'gold:00012345',
+      name: 'Legacy product',
+      goldcode: '00012345',
+      barcode: '8931234567890',
+      quantity: 3,
+      appliedUnitPrice: 42000,
+      regularUnitPrice: 50000,
+      discountPercentage: 16,
+      rawDisplayPrice: '42.000',
+      promotionNote: null,
+      pricePresentation: 'single',
+      sourceFingerprint: 'legacy-source-fingerprint',
+      stockAtSelection: 8,
+      sourceMissing: false,
+      sourceChanged: false,
+    };
+    const createdAt = '2026-12-19T08:00:00.000Z';
+    const active = {
+      userId, sessionId: 'hmp-r2-v2-active', createdAt, updatedAt: createdAt,
+      sourceReleaseId: 'legacy-release', sourceSnapshotDate: '2026-12-19', lines: [line],
+    };
+    const retained = {
+      ...active, sessionId: 'hmp-r2-v2-retained', retainedAt: createdAt,
+      lines: [{ ...line, quantity: 2 }],
+    };
+
+    await new Promise<void>((resolve, reject) => {
+      const request = indexedDB.open(databaseName, 2);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        db.createObjectStore('working-active', { keyPath: 'userId' });
+        const sessions = db.createObjectStore('working-sessions', { keyPath: ['userId', 'sessionId'] });
+        sessions.createIndex('by-user', 'userId', { unique: false });
+      };
+      request.onerror = () => reject(request.error ?? new Error('Could not create v2 migration fixture.'));
+      request.onsuccess = () => {
+        const db = request.result;
+        const tx = db.transaction(['working-active', 'working-sessions'], 'readwrite');
+        tx.objectStore('working-active').put(active);
+        tx.objectStore('working-sessions').put(retained);
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onerror = () => reject(tx.error ?? new Error('Could not seed v2 Working State records.'));
+        tx.onabort = () => reject(tx.error ?? new Error('v2 Working State seed aborted.'));
+      };
+    });
+
+    const module = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    const migratedActive = await module.readDisplayActiveWorkingState(userId);
+    const migratedSessions = await module.listDisplayWorkingSessions(userId);
+    const version = await new Promise<number>((resolve, reject) => {
+      const request = indexedDB.open(databaseName);
+      request.onsuccess = () => { const db = request.result; const value = db.version; db.close(); resolve(value); };
+      request.onerror = () => reject(request.error ?? new Error('Could not verify upgraded database version.'));
+    });
+
+    const secondLine = { ...line, rowId: 'gold:00012346', name: 'Second product', quantity: 1 };
+    const context = {
+      id: 'hmp-r2-roundtrip-context',
+      requestedHamperQuantity: 3,
+      budgetPerHamper: 100000,
+      activeGiftSetId: 'hmp-r2-gift-set-b',
+      giftSets: [
+        { id: 'hmp-r2-gift-set-a', name: 'Hamper A', physicalQuantity: 2, budgetOverridePerHamper: null, lines: [line] },
+        { id: 'hmp-r2-gift-set-b', name: 'Hamper B', physicalQuantity: 1, budgetOverridePerHamper: 120000, lines: [secondLine] },
+      ],
+    };
+    const multiSetSession = {
+      userId, sessionId: 'hmp-r2-multi-gift-set-retained', createdAt, updatedAt: createdAt,
+      sourceReleaseId: 'legacy-release', sourceSnapshotDate: '2026-12-19',
+      lines: [line, secondLine], context, retainedAt: createdAt,
+    };
+    await module.saveDisplayWorkingSession(multiSetSession);
+    const roundTrip = await module.readDisplayWorkingSession(userId, multiSetSession.sessionId);
+    return {
+      version,
+      active: migratedActive ? {
+        sessionId: migratedActive.sessionId,
+        quantity: migratedActive.lines[0]?.quantity,
+        contextId: migratedActive.context?.id,
+        giftSetId: migratedActive.context?.giftSets[0]?.id,
+      } : null,
+      retained: migratedSessions.map((session: { sessionId: string; context?: { giftSets: Array<{ lines: unknown[] }> } }) => ({
+        sessionId: session.sessionId,
+        lineCount: session.context?.giftSets.reduce((count, giftSet) => count + giftSet.lines.length, 0) ?? 0,
+      })),
+      roundTrip: roundTrip ? {
+        contextId: roundTrip.context?.id,
+        activeGiftSetId: roundTrip.context?.activeGiftSetId,
+        giftSets: roundTrip.context?.giftSets.map((giftSet: { id: string; physicalQuantity: number; budgetOverridePerHamper: number | null; lines: Array<{ rowId: string; quantity: number }> }) => ({
+          id: giftSet.id,
+          physicalQuantity: giftSet.physicalQuantity,
+          budgetOverridePerHamper: giftSet.budgetOverridePerHamper,
+          lines: giftSet.lines.map((entry) => ({ rowId: entry.rowId, quantity: entry.quantity })),
+        })),
+      } : null,
+    };
+  }, authTestProfiles.owner.userId);
+
+  expect(result.version).toBe(3);
+  expect(result.active).toEqual({
+    sessionId: 'hmp-r2-v2-active',
+    quantity: 3,
+    contextId: 'context:hmp-r2-v2-active',
+    giftSetId: 'gift-set:hmp-r2-v2-active',
+  });
+  expect(result.retained).toContainEqual({ sessionId: 'hmp-r2-v2-retained', lineCount: 1 });
+  expect(result.roundTrip).toEqual({
+    contextId: 'hmp-r2-roundtrip-context',
+    activeGiftSetId: 'hmp-r2-gift-set-b',
+    giftSets: [
+      { id: 'hmp-r2-gift-set-a', physicalQuantity: 2, budgetOverridePerHamper: null, lines: [{ rowId: 'gold:00012345', quantity: 3 }] },
+      { id: 'hmp-r2-gift-set-b', physicalQuantity: 1, budgetOverridePerHamper: 120000, lines: [{ rowId: 'gold:00012346', quantity: 1 }] },
+    ],
+  });
+});
+
+test('Hamper active Working State lease isolates two browser tabs and allows one takeover after expiry', async ({ page }) => {
+  await seedAuthenticatedSession(page);
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  const secondPage = await page.context().newPage();
+  await secondPage.goto(page.url(), { waitUntil: 'domcontentloaded' });
+  try {
+    const userId = authTestProfiles.owner.userId;
+    const base = await page.evaluate(async (userId) => {
+      const module = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+      await module.clearDisplayWorkingState(userId);
+      const now = new Date().toISOString();
+      const line = {
+        rowId: 'gold:00012345', name: 'Lease product', goldcode: '00012345', barcode: '8931234567890',
+        quantity: 1, appliedUnitPrice: 10000, regularUnitPrice: 10000, discountPercentage: null,
+        rawDisplayPrice: '10000', promotionNote: null, pricePresentation: 'single',
+        sourceFingerprint: 'lease-source', stockAtSelection: 5, sourceMissing: false,
+      };
+      const state = {
+        userId, sessionId: 'hmp-r2-lease-session', createdAt: now, updatedAt: now,
+        sourceReleaseId: 'lease-release', sourceSnapshotDate: '2026-12-19', lines: [line],
+        writerId: 'writer-tab-a', leaseExpiresAt: new Date(Date.now() + 60_000).toISOString(),
+      };
+      await module.saveDisplayActiveWorkingState(state);
+      return state;
+    }, userId);
+
+    const liveLeaseBlocked = await secondPage.evaluate(async (state) => {
+      const module = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+      try {
+        await module.saveDisplayActiveWorkingState({
+          ...state, writerId: 'writer-tab-b', updatedAt: new Date().toISOString(),
+          lines: state.lines.map((line: { quantity: number }) => ({ ...line, quantity: 9 })),
+        });
+        return false;
+      } catch { return true; }
+    }, base);
+
+    await page.evaluate(async (state) => {
+      const module = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+      await module.saveDisplayActiveWorkingState({ ...state, leaseExpiresAt: 'not-a-date' });
+    }, base);
+    const malformedLeaseBlocked = await secondPage.evaluate(async (state) => {
+      const module = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+      try {
+        await module.saveDisplayActiveWorkingState({ ...state, writerId: 'writer-tab-b' });
+        return false;
+      } catch { return true; }
+    }, base);
+
+    await page.evaluate(async (state) => {
+      const module = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+      await module.saveDisplayActiveWorkingState({
+        ...state, leaseExpiresAt: new Date(Date.now() - 1_000).toISOString(),
+      });
+    }, base);
+    const contenderA = { ...base, writerId: 'writer-tab-a2', leaseExpiresAt: new Date(Date.now() + 60_000).toISOString() };
+    const contenderB = { ...base, writerId: 'writer-tab-b', leaseExpiresAt: new Date(Date.now() + 60_000).toISOString(), lines: base.lines.map((line: { quantity: number }) => ({ ...line, quantity: 7 })) };
+    const attempts = await Promise.all([
+      page.evaluate(async (state) => {
+        const module = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+        try { await module.saveDisplayActiveWorkingState(state); return 'fulfilled'; } catch { return 'rejected'; }
+      }, contenderA),
+      secondPage.evaluate(async (state) => {
+        const module = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+        try { await module.saveDisplayActiveWorkingState(state); return 'fulfilled'; } catch { return 'rejected'; }
+      }, contenderB),
+    ]);
+    const finalState = await page.evaluate(async (userId) => {
+      const module = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+      return module.readDisplayActiveWorkingState(userId);
+    }, userId);
+
+    expect(liveLeaseBlocked).toBe(true);
+    expect(malformedLeaseBlocked).toBe(true);
+    expect(attempts.filter((entry) => entry === 'fulfilled')).toHaveLength(1);
+    expect(attempts.filter((entry) => entry === 'rejected')).toHaveLength(1);
+    expect(['writer-tab-a2', 'writer-tab-b']).toContain(finalState?.writerId);
+    expect([1, 7]).toContain(finalState?.lines[0]?.quantity);
+  } finally {
+    await secondPage.close();
+  }
+});
+
+test('Hamper explicitly resumes the complete multi-Gift-Set Context from a retained session', async ({ page }) => {
+  test.setTimeout(120_000);
+  await emulatePlatform(page, 'desktop', 1440, 900);
+  await seedAuthenticatedSession(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.home-main')).toBeVisible();
+  const fixture = await seedHamperFixture(page);
+
+  await page.evaluate(async ({ userId, activeSessionId }) => {
+    const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    const active = await display.readDisplayActiveWorkingState(userId);
+    const catalog = await display.getDisplayCatalogSnapshot();
+    if (!active?.lines[0] || !catalog) throw new Error('R2 retained-session fixture prerequisites are missing.');
+    const secondProduct = catalog.products.find((product: { goldcode: string }) => product.goldcode === '00012346');
+    if (!secondProduct) throw new Error('R2 second Gift Set source product is missing.');
+    await display.clearDisplayActiveWorkingState(userId, activeSessionId);
+    const secondLine = {
+      rowId: secondProduct.rowId,
+      name: secondProduct.name,
+      goldcode: secondProduct.goldcode,
+      barcode: secondProduct.barcode,
+      quantity: 2,
+      appliedUnitPrice: secondProduct.displayPrice.effectiveUnitPrice,
+      regularUnitPrice: secondProduct.displayPrice.regularUnitPrice,
+      discountPercentage: secondProduct.displayPrice.discountPercentage,
+      rawDisplayPrice: secondProduct.displayPrice.raw,
+      promotionNote: secondProduct.displayPrice.promotionNote,
+      pricePresentation: secondProduct.displayPrice.presentation,
+      sourceFingerprint: secondProduct.sourceFingerprint,
+      stockAtSelection: secondProduct.stock,
+      sourceMissing: false,
+    };
+    const firstLine = { ...active.lines[0], quantity: 3 };
+    const context = {
+      id: 'hmp-r2-resume-context',
+      requestedHamperQuantity: 3,
+      budgetPerHamper: 90000,
+      activeGiftSetId: 'hmp-r2-resume-set-b',
+      giftSets: [
+        { id: 'hmp-r2-resume-set-a', name: 'Hamper R2 A', physicalQuantity: 2, budgetOverridePerHamper: null, lines: [firstLine] },
+        { id: 'hmp-r2-resume-set-b', name: 'Hamper R2 B', physicalQuantity: 1, budgetOverridePerHamper: 110000, lines: [secondLine] },
+      ],
+    };
+    await display.saveDisplayWorkingSession({
+      userId,
+      sessionId: 'hmp-r2-resume-retained',
+      createdAt: active.createdAt,
+      updatedAt: new Date().toISOString(),
+      retainedAt: new Date().toISOString(),
+      sourceReleaseId: active.sourceReleaseId,
+      sourceSnapshotDate: active.sourceSnapshotDate,
+      lines: [firstLine, secondLine],
+      context,
+    });
+  }, { userId: fixture.userId, activeSessionId: fixture.sessionId });
+
+  await page.locator('.seasonal-launcher--tet').click();
+  await expect(page.locator('.seasonal-page--tet')).toBeVisible();
+  await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
+  await page.locator('.hamper-capability--display').click();
+  await expect(page.locator('.display-hamper')).toBeVisible();
+  await expect(page.locator('.display-hamper__gift-card')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
+  const sessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
+  await expect(sessions).toBeVisible();
+  const retained = sessions.locator('.display-hamper__session-row').filter({ hasText: '2 Gift Set · 2 dòng sản phẩm' });
+  await expect(retained).toBeVisible();
+  await retained.click();
+
+  const cards = page.locator('.display-hamper__gift-card');
+  await expect(cards).toHaveCount(2);
+  await expect(cards.nth(0)).toContainText('Hamper R2 A');
+  await expect(cards.nth(1)).toContainText('Hamper R2 B');
+  await expect(cards.nth(1).locator('.display-hamper__gift-card-select')).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(async () => page.evaluate(async (userId) => {
+    const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    const state = await display.readDisplayActiveWorkingState(userId);
+    return state?.context ? {
+      contextId: state.context.id,
+      activeGiftSetId: state.context.activeGiftSetId,
+      giftSets: state.context.giftSets.map((giftSet: { id: string; physicalQuantity: number; lines: Array<{ rowId: string; quantity: number }> }) => ({
+        id: giftSet.id,
+        physicalQuantity: giftSet.physicalQuantity,
+        lines: giftSet.lines.map((line) => ({ rowId: line.rowId, quantity: line.quantity })),
+      })),
+    } : null;
+  }, fixture.userId)).toEqual({
+    contextId: 'hmp-r2-resume-context',
+    activeGiftSetId: 'hmp-r2-resume-set-b',
+    giftSets: [
+      { id: 'hmp-r2-resume-set-a', physicalQuantity: 2, lines: [{ rowId: fixture.rowId, quantity: 3 }] },
+      { id: 'hmp-r2-resume-set-b', physicalQuantity: 1, lines: [{ rowId: 'gold:00012346', quantity: 2 }] },
+    ],
+  });
+});
+
+
+test('Hamper Session Switcher refuses to resume an interrupted checkpoint owned by another tab', async ({ page }) => {
+  await emulatePlatform(page, 'desktop', 1440, 900);
+  await seedAuthenticatedSession(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.home-main')).toBeVisible();
+  const fixture = await seedHamperFixture(page);
+  const ownerTab = await page.context().newPage();
+  await ownerTab.goto(page.url(), { waitUntil: 'domcontentloaded' });
+  try {
+    await ownerTab.evaluate(async (userId) => {
+      const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+      const active = await display.readDisplayActiveWorkingState(userId);
+      if (!active) throw new Error('Expected interrupted checkpoint is missing.');
+      await display.saveDisplayActiveWorkingState({
+        ...active,
+        writerId: 'hmp-r2-existing-owner-tab',
+        leaseExpiresAt: new Date(Date.now() + 60_000).toISOString(),
+      });
+    }, fixture.userId);
+
+    await page.locator('.seasonal-launcher--tet').click();
+    await expect(page.locator('.seasonal-page--tet')).toBeVisible();
+    await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
+    await page.locator('.hamper-capability--display').click();
+    await expect(page.locator('.display-hamper')).toBeVisible();
+    await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
+    const sessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
+    await expect(sessions).toBeVisible();
+    await sessions.getByRole('button', { name: /Tiếp tục phiên này/ }).click();
+
+    await expect(sessions).toBeVisible();
+    await expect(page.locator('.display-hamper__gift-card')).toHaveCount(0);
+    await expect(page.getByRole('alert')).toContainText('đang được một tab khác sở hữu');
+    const owner = await ownerTab.evaluate(async (userId) => {
+      const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+      const state = await display.readDisplayActiveWorkingState(userId);
+      return { writerId: state?.writerId, quantity: state?.lines[0]?.quantity };
+    }, fixture.userId);
+    expect(owner).toEqual({ writerId: 'hmp-r2-existing-owner-tab', quantity: 1 });
+  } finally {
+    await ownerTab.close();
+  }
+});
+
+
+test('Hamper same-tab reload retains writer identity and can resume its own active checkpoint', async ({ page }) => {
+  await emulatePlatform(page, 'desktop', 1440, 900);
+  await seedAuthenticatedSession(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.home-main')).toBeVisible();
+  const fixture = await seedHamperFixture(page);
+
+  const openDisplay = async () => {
+    await page.locator('.seasonal-launcher--tet').click();
+    await expect(page.locator('.seasonal-page--tet')).toBeVisible();
+    await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
+    await page.locator('.hamper-capability--display').click();
+    await expect(page.locator('.display-hamper')).toBeVisible();
+  };
+  await openDisplay();
+  await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
+  const firstSessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
+  await firstSessions.getByRole('button', { name: /Tiếp tục phiên này/ }).click();
+  await expect(page.locator('.display-hamper__gift-card')).toHaveCount(1);
+
+  const firstOwner = await page.evaluate(async (userId) => {
+    const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    const state = await display.readDisplayActiveWorkingState(userId);
+    return state?.writerId ?? null;
+  }, fixture.userId);
+  expect(firstOwner).toBeTruthy();
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.home-main')).toBeVisible();
+  await openDisplay();
+  await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
+  const resumedSessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
+  await resumedSessions.getByRole('button', { name: /Tiếp tục phiên này/ }).click();
+  await expect(resumedSessions).toHaveCount(0);
+  await expect(page.locator('.display-hamper__gift-card')).toHaveCount(1);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+
+  const resumedOwner = await page.evaluate(async (userId) => {
+    const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    const state = await display.readDisplayActiveWorkingState(userId);
+    return state?.writerId ?? null;
+  }, fixture.userId);
+  expect(resumedOwner).toBe(firstOwner);
+});
+
+
+test('Hamper duplicated tab receives a distinct writer identity when sessionStorage is cloned', async ({ page }) => {
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  const ownerWriterId = await page.evaluate(async () => {
+    const identity = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayTabWriterIdentity.ts');
+    return identity.claimDisplayTabWriterIdentity();
+  });
+  expect(ownerWriterId).toBeTruthy();
+
+  const duplicateTab = await page.context().newPage();
+  await duplicateTab.addInitScript(({ key, writerId }) => {
+    sessionStorage.setItem(key, writerId);
+  }, { key: 'retailos:hamper-display-writer-id', writerId: ownerWriterId });
+  await duplicateTab.goto('./', { waitUntil: 'domcontentloaded' });
+  const duplicateWriterId = await duplicateTab.evaluate(async () => {
+    const identity = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayTabWriterIdentity.ts');
+    return identity.claimDisplayTabWriterIdentity();
+  });
+
+  expect(duplicateWriterId).toBeTruthy();
+  expect(duplicateWriterId).not.toBe(ownerWriterId);
+  expect(await page.evaluate(() => sessionStorage.getItem('retailos:hamper-display-writer-id'))).toBe(ownerWriterId);
+  expect(await duplicateTab.evaluate(() => sessionStorage.getItem('retailos:hamper-display-writer-id'))).toBe(duplicateWriterId);
+
+  await duplicateTab.close();
 });

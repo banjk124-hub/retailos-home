@@ -1,6 +1,6 @@
 # Feature Experience Record — Hamper Kit
 
-**Status:** Existing Hamper Kit landing/runtime remains the foundation. Current custom workflow is one Hamper tự chọn journey; Customer is an optional association resolved at Review, not a separate entry or workflow. Display workspace is the runtime foundation; its full ED audit, platform presentation reconciliation and owner/device acceptance remain open.  
+**Status:** Existing Hamper Kit landing/runtime remains the foundation. Current custom workflow is one Hamper tự chọn journey; Customer is an optional association resolved at Review, not a separate entry or workflow. A Context without Customer is a normal Context with a null Customer association, never a no-Customer/anonymized Customer or a separate display record. Display workspace is the runtime foundation; its full ED audit, platform presentation reconciliation and owner/device acceptance remain open.  
 **Owner approval scope:** One custom Hamper workflow with optional Customer association, a separate deferred Ready-made entry, and one shared Picked List. This does not imply approval of every child View or runtime interaction.  
 **Last verified source commit:** `385c0abb7311d5b71f1c0f819bfee444796463bf` (PR #428 merge; exact post-merge CI #4960 SUCCESS).  
 **Related domain contract:** [Hamper business model](../../../seasonal/hamper/BUSINESS_MODEL.md)  
@@ -13,7 +13,7 @@
 ### Employee jobs
 
 - Compose one or more Hamper configurations from loose Seasonal products in one Hamper tự chọn workflow.
-- Optionally resolve a Customer and choose a new/supplement destination at Review; anonymous Contexts remain valid.
+- Optionally resolve a Customer and choose a new/supplement destination at Review; no-Customer Contexts remain valid.
 - Inspect committed output in one Picked Hamper List; Customer association changes grouping, not data/workflow ownership.
 - Ready-made supplied kits remain a separate deferred read-only capability until its upstream feed is approved.
 
@@ -103,11 +103,11 @@ Exit before confirmation preserves only transient local Working State under the 
 
 ### 4.3 Optional Customer identification at Review
 
-The employee follows the same Hamper tự chọn journey regardless of Customer status: product discovery → detail → explicit add → one-or-more Hamper configurations → Review. At Review, empty Customer fields/no selected Customer yields an anonymous/display-style Context; a resolved Customer associates the same Context and allows multiple Hampers for that Customer. There is no separate Customer entry, duplicate composition workflow or display-to-customer conversion. Customer fields and matching rules require audit against the actual Customer dataset before UI/schema implementation.
+The employee follows the same Hamper tự chọn journey regardless of Customer status: product discovery → detail → explicit add → one-or-more Hamper configurations → Review. At Review, no Customer selected yields the same Context with a null Customer association; a resolved Customer associates that same Context and allows multiple Hampers for that Customer. There is no separate Customer entry, duplicate composition workflow or display-to-customer conversion. Customer fields and matching rules require audit against the actual Customer dataset before UI/schema implementation.
 
 ### 4.4 Picked-list reading
 
-Landing Page → Picked Hamper List → inspect an anonymous Hamper or Customer Context group → open a Hamper and its Product Lines → return to the same list position/context.
+Landing Page → Picked Hamper List → inspect a no-Customer Context or Customer-associated Context group → open a Hamper and its Product Lines → return to the same list position/context.
 
 The list is read from the committed-record cache. It never reads a transient local Working State as if it were shared content. List detail/edit/archive semantics remain subject to the domain contract and owner decisions.
 
@@ -563,10 +563,10 @@ This decision supersedes every conflicting 2026-12-25 statement that Customer is
 
 1. There is one Hamper workflow and one Context aggregate. Customer is the primary/generalized business model, but Customer identification is optional at Review; it is not a separate workflow selector or a prerequisite for composing a Hamper.
 2. The employee always composes Hamper(s) in the same workspace. At Review, the system derives the presentation and association from the Customer information actually supplied/selected:
-   - **No Customer identified:** Customer fields remain empty/null. The Context is a valid anonymous/display-style Hamper record. The normal case is one Hamper configuration; do not create a fake Customer or require Customer data.
+   - **No Customer identified:** Customer fields remain empty/null. The Context is a valid no-Customer/display-style Hamper record. The normal case is one Hamper configuration; do not create a fake Customer or require Customer data.
    - **Customer identified:** associate the Context with that Customer. The Customer Context can contain multiple Hamper configurations, because one Customer may pick multiple baskets. Present and manage the result in the Customer context.
 3. The two cases are one data model, not two capabilities, caches, workflows, commit paths or Picked List systems. Use one Context → zero-or-one Customer association → one-or-more Hamper configurations → Product Lines. Customer association is nullable; the Context and Hamper identity remain valid without it.
-4. The generalized model must support the more expressive Customer case (one Customer Context with multiple Hampers) without making the common anonymous/display case cumbersome. A no-Customer Context normally contains one Hamper, but this is a UI/business default, not a schema cardinality restriction.
+4. The generalized model must support the more expressive Customer case (one Customer Context with multiple Hampers) without making the common no-Customer/display case cumbersome. A no-Customer Context normally contains one Hamper, but this is a UI/business default, not a schema cardinality restriction.
 5. Review must not ask the employee to choose “Display” versus “Customer”. It determines the case from the resolved Customer state. If all Customer-identifying fields are empty and no existing Customer is selected, treat it as no Customer. If Customer details are partially entered or ambiguous, do not silently create/match a Customer or misclassify the data; show a clear completion/resolve path and preserve the composition.
 6. Do not invent mandatory Customer fields. If prior Customer-associated records exist in the committed Picked List, audit those records and the previously selected phone-primary matching rule before defining normalization/duplicate resolution. Do not assume an external Customer master/feed: new Customer details originate from employee-entered consultation information at final Review. Define privacy, visibility, retention and persistence only for fields actually collected. An empty Customer is not a Customer record.
 7. Both cases use the same explicit Context Save, revision, local Working State/Edit Working State, shared Picked Hamper List, concurrency, Customer detach/delete and authoritative read-back contracts. Customer association and its authorized fields are included in the same atomic Context aggregate when present.
@@ -576,8 +576,8 @@ This decision supersedes every conflicting 2026-12-25 statement that Customer is
 **Required specification reconciliation**
 
 - Reopen Customer as an in-scope optional association and Review branch, not a deferred feature.
-- Restore Customer data audit and privacy/security decisions as required specification gates only for the fields actually collected/persisted. Do not block anonymous Hamper composition on Customer fields.
-- Define how the Picked List presents anonymous single-Hamper Contexts versus Customer-associated multi-Hamper Contexts without splitting the underlying aggregate.
+- Restore Customer data audit and privacy/security decisions as required specification gates only for the fields actually collected/persisted. Do not block no-Customer Hamper composition on Customer fields.
+- Define how the Picked List presents no-Customer single-Hamper Contexts versus Customer-associated multi-Hamper Contexts without splitting the underlying aggregate.
 - Reconcile Customer matching/selection, Context creation/continuation and the existing phone-primary decision against actual DEV data before finalizing field requirements.
 - Update ED, PCR-01, RD-04 and SPEC-05 consistently. Do not initialize runtime or change schemas until the complete corrected specification and plan are approved.
 
@@ -593,7 +593,7 @@ This is a binding correction to the business model, not implementation authoriza
   2. Add the current composition to an existing eligible request/Context for this Customer.
 - Show existing eligible requests with enough identifying summary to distinguish them. The employee explicitly chooses the destination. Never silently append or merge just because the Customer matches.
 - If the employee changes Customer or destination, update the choices in place and preserve the current composition.
-- If all Customer fields are skipped and no existing Customer is selected, infer the anonymous/display-style Context without a Customer selector or forced prompt.
+- If all Customer fields are skipped and no existing Customer is selected, infer the no-Customer/display-style Context without a Customer selector or forced prompt.
 - Budget is normally a per-Hamper reference value and can be adjusted in the current Context; it is not a permanent Customer profile field or hard cap by default.
 
 This is contextual orchestration within one Hamper workflow, not a separate Display/Customer mode or another workflow entry.
@@ -618,7 +618,7 @@ This decision resolves the supplement semantics gate in HMP-SPEC-06. It does not
 
 The Picked Hamper List must hide technical aggregate complexity behind progressive disclosure:
 
-1. **Anonymous Hamper:** display each Hamper directly at the top level.
+1. **No-Customer Hamper:** display each Hamper directly at the top level.
 2. **Customer-associated Context:** display one compact group with Customer name, phone, Pick date and number of Hampers.
 3. **Group detail:** selecting the Customer/pick group reveals its individual Hampers.
 4. **Hamper detail:** selecting one Hamper reveals its Product Lines and fine-grained editing controls.
@@ -627,7 +627,7 @@ A Customer may have multiple independent Contexts; the interface must distinguis
 
 ### Distinct destructive and non-destructive actions
 - **Gỡ Customer** and **Xóa Customer** are different actions and must have different controls/labels and consequences.
-- Gỡ removes the association but preserves all Hampers and Product Lines, which then appear as anonymous entries.
+- Gỡ removes the association but preserves all Hampers and Product Lines, which then appear as no-Customer entries.
 - Xóa removes the Customer and all Hamper data belonging to that Customer. Show an explicit confirmation naming the cascade scope.
 - Deleting one Hamper removes only that Hamper and its Product Lines.
 - Product-level edits remain staged until one explicit Save.
@@ -676,3 +676,88 @@ The Display workspace must treat Gift Sets as business entities inside the curre
 - Desktop uses a compact horizontal/grid arrangement that keeps discovery primary. Mobile uses a vertical, touch-sized sequence with stable card geometry and no horizontal overflow. Respect reduced motion and keyboard focus.
 
 The prior detached “Cấu hình Gift Set” row/input treatment is rejected. This correction changes presentation and interaction only; it does not alter the Context data model, local persistence contract, authoritative Save, Supabase, Realtime or customer routing.
+
+
+## 2026-12-30 — R2 Context continuity and R3A Review routing
+
+### R2 runtime/ED binding
+
+- The active Hamper workspace remains one Context with independently selectable Gift Sets. Search, Detail and Basket act on the active Gift Set; Review and stock assessment cover the complete Context.
+- Session Switcher is the only resume entry. Resume must acquire the active writer lease before restored composition becomes editable. A foreign live/malformed lease blocks resume; a tab that loses ownership stops automatic retries. No automatic resume or new resume surface is introduced.
+- The Basket remains the fixed lower region and is outside this slice's geometry changes. Desktop presentation remains protected.
+
+### R3A — Review-time no-Customer route
+
+The current Review opens with the no-Customer route when no Customer identity has been resolved:
+
+- Present a compact inline section inside the existing Review surface; do not add another modal, page, Customer workflow or Landing entry.
+- State is explicit: “Chưa gắn khách hàng” and “Context hiện tại không gắn Customer.”
+- Explain that no empty Customer profile is created and no Customer information is written into the local Working Session.
+- Keep the route section in the Review content flow; do not move focus away from Review, change Basket geometry, or reset the underlying Context/Gift Set composition.
+- Customer lookup and existing-Context destination selection are optional capabilities and remain unavailable until a trusted Customer/Context read contract exists. Their absence must not block no-Customer Review or Save. Do not show fake search results or a disabled control that implies a working Customer source.
+- Customer identity is optional. If an employee voluntarily begins a lookup and it is partial/ambiguous, show that state without losing composition and allow clearing it to continue with no Customer. A resolved Customer must explicitly choose new Context or an eligible existing Context; Customer equality never auto-supplements.
+- Supplement is a distinct operation: append incoming Gift Set configuration(s), preserving every existing configuration and Product Line. It is not an edit.
+
+### R3A micro-interaction and acceptance
+
+- Review entry reveals the routing summary as part of the existing Review content; no independent transition or delayed overlay is introduced.
+- Review close returns focus through the existing Review coordinator. The routing summary is informational and does not claim Save success.
+- Automated browser acceptance checks the no-Customer state, explicit new-Context route, no placeholder Customer, preserved composition and disabled Commit. Customer lookup, supplement and committed lifecycle remain gated, not visually simulated.
+
+
+## R4 data-boundary guard for Customer Review — 2026-12-30
+
+- Review may show the no-Customer/new-Context route without requiring Customer data.
+- Do not present a fake Customer search, pretend lookup result, or selectable supplement target until the trusted Customer/Context read contract is available.
+- If an employee voluntarily starts an incomplete/ambiguous Customer lookup, preserve composition and allow clearing the optional identity to continue with no Customer; never auto-attach an uncertain Customer.
+- Customer PII must not appear in local Working Session persistence, URLs, analytics, Realtime payloads or routine error messages. Only approved Customer fields may be displayed to employees authorized for that operation.
+- Provider/API availability must not be represented as a successful Save. Commit remains unavailable until the authoritative transaction, idempotency, read-back and permission contracts are implemented and verified.
+
+
+## 21. Hybrid platform experience boundary — 2026-12-30
+
+- Hamper UX must not expose or imply a provider-specific workflow. Customer lookup, Review, explicit Save, Picked List and conflict resolution remain one continuous business experience whether the trusted API executes on Cloudflare or Supabase.
+- Cloudflare and Supabase both participate in the RetailOS Hybrid portfolio with explicit ownership: Supabase Postgres is the single committed Hamper aggregate owner; Supabase private Broadcast is post-commit invalidation; existing Cloudflare Auth/Data Workers and R2/SnapshotHub retain their current profile and snapshot roles. D1 is not selected for this aggregate. Provider boundaries must not create duplicate Save controls, loading states, competing revisions or two sources of truth.
+- Realtime is a quiet invalidation signal. The client rereads the authoritative aggregate revision; if the signal is missed, foreground/reconnect reconciliation recovers it. Never animate or announce a successful Save from an event alone.
+- Provider outage/quota exhaustion must map to truthful UX: preserve local composition, keep Commit unavailable or report an unresolved Save outcome, and provide a retry/read-back path. Do not discard local edits or claim a write succeeded before authoritative read-back.
+- Customer PII stays out of local Working Session persistence, URLs, analytics, Realtime payloads and routine errors regardless of which provider owns the Customer domain.
+
+## 22. Duplicate-tab Working Session safety — 2026-12-30
+
+- Duplicating a browser tab must never create two editable tabs with the same writer identity, even if the browser clones `sessionStorage`.
+- The active tab keeps its current Working Session lease. The duplicate receives a new writer identity and must not resume or overwrite the active checkpoint.
+- Reloading the owning tab may recover its identity and continue after the document releases/reacquires its origin-wide lock. If the browser lacks Web Locks, safety takes priority over instant reload continuity; the UI must preserve the checkpoint and use the existing recovery path rather than silently taking ownership.
+- If a tab loses ownership, stop automatic persistence and show a clear recovery message. Never discard another tab's checkpoint.
+
+
+## 23. R4 frontend-first synchronization experience — 2026-12-30
+
+See [HMP-R4-FREE-FIRST-ARCHITECTURE.md](../../../seasonal/hamper/HMP-R4-FREE-FIRST-ARCHITECTURE.md).
+
+- Composition, search, price/stock calculations and Review remain immediate local interactions. No typing, scanner frame, quantity change or animation triggers a server write.
+- Only explicit Save, Customer lookup, destructive confirmed actions and authoritative refresh cross the network boundary.
+- Save has truthful states: ready locally, submitting, committed after authoritative result, conflict requiring reconciliation, or unknown requiring idempotency read-back. A Broadcast event is never a success animation.
+- Offline composition is retained. The committed Picked List is marked unverified while offline; PII is not persisted in the Working Session.
+- Realtime quietly invalidates the affected scope. The UI coalesces events and rereads authoritative state; reconnect/foreground catches up without continuous polling.
+- Provider outage or quota exhaustion preserves composition and avoids a paid fallback. Keep desktop/mobile behavior and existing Basket geometry unchanged.
+## 2026-12-30 — Mobile Product Discovery and Composition M0–M3
+
+The mobile Search and Session Composition surface is a coordinated viewport state machine. Search and Product Discovery remain the primary task; composition is progressively disclosed without changing the underlying Context/Gift Set state.
+
+- **M0 — Idle/browse:** Search is not focused. Show the normal composition surface and active Gift Set context; the product result region remains available.
+- **M1 — Search focused:** Focus collapses the detailed composition into a compact active-Gift-Set summary, freeing vertical space for the query and results. Preserve query, selected Gift Set and Product Lines.
+- **M2 — Keyboard visible:** Use VisualViewport measurements to bound the mobile workspace to the actually visible area. Search results own their scroll container; the employee must not need to scroll the whole page past the keyboard to reach result rows. Do not resize or reposition the fixed Basket as a side effect.
+- **M3 — Composition expanded:** An explicit compact-bar toggle expands the bounded composition panel while leaving search query and results intact and reachable. The toggle must not steal search focus during pointer interaction; focus and keyboard state must remain coherent when the employee returns to Search.
+
+### M0–M3 micro-interaction and invariants
+
+- Search focus transitions M0 → M1 without a route change, modal or loss of composition.
+- Keyboard appearance transitions M1 → M2 using window.visualViewport; viewport resize/scroll events update only the mobile workspace's visible-height constraint.
+- Expanding/collapsing composition transitions M1/M2 ↔ M3 without clearing query, results, active Gift Set or Product Lines.
+- Search result scrolling is isolated to the result region. The document itself must not become the required scroll owner to reach results above the keyboard.
+- Basket remains a fixed lower region with its existing portal ownership and geometry. This slice does not modify Basket component, portal host/outlet, dock sizing or Desktop presentation.
+- Reduced-motion and keyboard accessibility remain part of final acceptance. Playwright responsive evidence is not a substitute for physical iOS Safari and Android Chrome checks.
+
+### Acceptance evidence
+
+Automated browser tests cover M0/M1/M2/M3, keyboard viewport simulation, composition expand/collapse, and query/result retention. Physical-device checks must still verify actual iOS Safari/Android Chrome keyboard occlusion, focus behavior, safe-area insets and touch scrolling before device acceptance is closed.

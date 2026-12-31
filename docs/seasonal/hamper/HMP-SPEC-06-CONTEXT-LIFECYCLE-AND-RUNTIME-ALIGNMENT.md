@@ -1,9 +1,9 @@
 # HMP-SPEC-06 — Context Lifecycle, Request Routing & Runtime Alignment
 
-**Status:** Owner-confirmed business and interaction rules for Context presentation, deletion, commit batching, conflict reconciliation and final-state synchronization; technical contracts and provider/security decisions remain subject to source audit and implementation design.  
-**Baseline audited:** PR #428 is merged; DEV `main` re-audited at `385c0abb7311d5b71f1c0f819bfee444796463bf` (exact post-merge CI #4960 SUCCESS). Earlier PR #426 and documentation-branch SHAs are historical.  
+**Status:** Owner-confirmed business and interaction rules for Context presentation, deletion, commit batching, conflict reconciliation and final-state synchronization. R4 provider/security/recovery proof remains in progress alongside DEV runtime and ED/PCR-01 refinement.  
+**Baseline:** DEV `main` for PR #438 is `1d659e0d8090d88b55eb66b3ad47940cdc22a0bf`; PR #438 is the active integrated workstream. Query exact PR head and CI live.  
 **Scope:** One internal store, one employee-led Hamper workflow, optional Customer association, Context lifecycle and routing, and current runtime alignment.  
-**Delivery boundary:** PR #426 is merged and its exact merged DEV `main` has been re-audited. The Owner explicitly authorized DEV Runtime implementation on 2026-12-25. Runtime work must start from the verified merged `main`; Production remains out of scope. Provider/security/transaction gates still apply before authoritative remote writes.
+**Delivery boundary:** DEV runtime, specification, ED and PCR-01 progress together in dependency-ordered vertical slices on PR #438. Remote schema/RPC/RLS/Realtime and authoritative Save remain gated until R4 exit and explicit R5 authorization; Production remains out of scope.
 
 ## 1. Purpose and authority
 
@@ -30,7 +30,7 @@ Context
         └── Product Lines
 ```
 
-- A Context without a Customer is valid. It is not represented by a fake/empty Customer record.
+- A Context without a Customer is valid and has a null Customer association. It is not a fake/empty Customer record, an anonymized Customer, or a separate no-Customer business entity.
 - A Customer may own multiple independent Contexts/requests.
 - One Customer-associated Context may contain multiple Hamper configurations.
 - A Hamper configuration represents a configured hamper type/set and its product lines; physical hamper count is distinct from the number of configurations.
@@ -73,13 +73,13 @@ Review is the decision boundary between local composition and an explicit busine
 ### 4.1 No Customer selected
 
 If the employee skipped Customer identification entirely and no existing Customer is selected:
-- resolve the working intent as an anonymous Context;
+- resolve the working intent as a Context without Customer;
 - do not force a Customer search or create a placeholder Customer;
-- offer the valid new anonymous Context path;
+- offer the valid new no-Customer Context path;
 - do not offer an existing Customer Context as a destination;
 - keep the same composition and local Review validation.
 
-If Customer fields have been partially entered or identity is ambiguous, this is not equivalent to skipping Customer. Keep the composition intact and require the identity to be resolved or explicitly cleared before proceeding as anonymous.
+If Customer fields have been partially entered or identity is ambiguous, this is not equivalent to skipping Customer. Keep the composition intact and require the identity to be resolved or explicitly cleared before proceeding as no-Customer.
 
 ### 4.2 Existing Customer selected
 
@@ -100,7 +100,7 @@ The Customer identity decision and request destination decision are separate sta
 - Changing destination does not change Customer identity.
 - Either change preserves the exact product composition, quantities, source provenance and unresolved issues.
 - Do not clear and rebuild the basket, allocate new composition IDs, or silently switch to a different Context.
-- If identity is incomplete or ambiguous, do not silently downgrade it to anonymous or match a different Customer.
+- If identity is incomplete or ambiguous, do not silently downgrade it to no-Customer or match a different Customer.
 
 ### 4.4 Existing Context list
 
@@ -128,7 +128,7 @@ Sort newest-updated eligible Contexts first. If the candidate set is empty, show
 A committed Hamper remains an active business record while it appears in the shared Picked Hamper List. If it exists there, employees with the appropriate access may work with it; do not use an Archive state to make an existing Picked record unavailable for ordinary work.
 
 The owner has rejected Archive/Restore as the user-facing lifecycle for this workflow:
-- **Remove Customer association (Gỡ):** remove the Customer relationship from the selected Customer Context/group. Preserve every Hamper configuration, Product Line and quantity. The preserved Hampers become anonymous entries in Picked Hamper List.
+- **Remove Customer association (Gỡ):** remove the Customer relationship from the selected Customer Context/group. Preserve every Hamper configuration, Product Line and quantity. The preserved Hampers become no-Customer entries in Picked Hamper List.
 - **Delete Customer (Xóa):** delete the Customer and all Hamper Contexts/configurations/Product Lines belonging to that Customer. This is a destructive cascade and requires explicit employee confirmation that names the full deletion scope.
 - **Delete one Hamper:** delete only the selected Hamper configuration and its Product Lines. Other Hampers and their Customer association remain.
 - **Delete one Product Line:** this is a micro-edit inside a Hamper and is staged in the local Edit Working State until the employee explicitly Saves.
@@ -203,7 +203,7 @@ If another commit arrives while the employee is resolving conflicts, repeat reco
 - Event payloads are invalidation/version metadata, not the business record or Customer PII.
 - Receiving devices deduplicate notifications and reconcile their local committed projection against authoritative state. They do not apply event payloads as business truth.
 - If several events accumulated while a device was offline, coalesce them and fetch the latest authoritative state. Do not replay each intermediate employee action.
-- Update only the affected Customer Context, Hamper or Product Line subtree when the event/cursor and current revision prove the scope. If scope, ordering or completeness cannot be proven, refresh the smallest authoritative parent scope that restores correctness; fall back to the complete Picked Hamper projection only when necessary.
+- Use the event to identify the affected Context where possible, then reread that authoritative Context. If scope is unknown or a Picked List event is received, refresh the authoritative Picked List snapshot. Events never carry enough business data to patch local state directly.
 - A local successful Commit updates the committing device's own cache through the same verified final-state contract.
 
 ### 6.5 No continuous polling; reconnect and long absence
@@ -218,7 +218,7 @@ A one-time catch-up reconciliation is required when:
 
 When online, verify/catch up to the latest authoritative state **before presenting the Picked List**. Do not first paint a stale list and then replace it with a visibly different list. If offline, show the local cache as unverified/offline rather than claiming it is current. After several days away, fetch the latest final state; do not replay the full event history.
 
-Persist a durable synchronization cursor/revision watermark. If the server cannot prove that the cursor is still covered by retained change history, obtain a fresh authoritative snapshot for the affected Picked List scope and atomically replace/reconcile the local committed projection. Never infer freshness from a live Realtime subscription alone.
+R4 chooses authoritative snapshot catch-up instead of a durable synchronization cursor/change feed. On app open, foreground return or Realtime reconnect, fetch the latest authoritative Picked List snapshot and atomically reconcile the local committed projection. Never infer freshness from a live Realtime subscription alone.
 
 ### 6.6 Working State isolation
 
@@ -240,12 +240,12 @@ The currently agreed Customer fields are:
 Do not add address, email, contact person or quote-only fields from the sample quotation workbook to the Customer model without a separate business requirement. Requested hamper quantity belongs to request planning, not the Customer profile. The common reference budget belongs to the Context/request; an individual Hamper configuration may override it. Configurations without an override inherit the Context reference budget. This is guidance, not a hard price cap.
 
 Customer identity is selected at final Review, not before product composition. Review must support:
-- skip Customer entirely and save an anonymous Context;
+- skip Customer entirely and save a Context without Customer;
 - enter a new Customer when needed;
 - select an existing Customer already known to the Hamper system;
 - change or clear the Customer/destination without losing the composition.
 
-A fully skipped Customer is valid. Partial or ambiguous identity is not an anonymous choice: preserve composition and require the employee to complete, resolve or explicitly clear the entered identity.
+A fully skipped Customer is valid. Partial or ambiguous identity is not a no-Customer choice: preserve composition and require the employee to complete, resolve or explicitly clear the entered identity.
 
 Do not invent a third-party Customer source or import path. Verify phone normalization, duplicate resolution and privacy/access behavior against the actual in-app Customer records and current source code before implementation. Do not expose Customer PII in Realtime payloads, broad list summaries, logs or diagnostics.
 
@@ -289,9 +289,9 @@ The following source files were inspected on DEV `main`:
 - Auth session lookup for a local scope is not proof of a trusted server write boundary.
 - CI browser/IndexedDB evidence is not physical iOS Safari or Android Chrome acceptance.
 
-## 9. Runtime upgrade plan — after documentation merge and verified main audit
+## 9. Runtime upgrade plan — integrated vertical-slice delivery
 
-After this specification set is cross-aligned, CI is green and the documentation PR is merged, re-audit the exact merged `main` before Runtime work. Runtime changes must be DEV-only and based on that verified `main`. Do not assume that historical audit findings still match the merged source; refresh every relevant source, migration and test finding first. Provider/security decisions remain hard gates for remote persistence.
+Runtime, business/data specification, ED and PCR-01 are delivered together in dependency-ordered vertical slices on the integrated DEV workstream. Re-audit main/source before each slice; do not impose a documentation-only merge prerequisite or mandatory prototype gate. Do not assume historical audit findings still match the current source; refresh relevant source, migration and test evidence. Provider/security decisions remain hard gates for remote persistence.
 
 ### Stage A — Preserve and formalize the current foundation
 - Keep the existing Display runtime as the technical foundation.
@@ -325,7 +325,7 @@ After this specification set is cross-aligned, CI is green and the documentation
 
 ### Stage E — Picked List and cross-device reconciliation
 - Build one committed Context projection, not separate Display and Customer lists.
-- Add one final-state invalidation after each successful Commit, event deduplication/coalescing, durable cursor, reconnect/foreground catch-up, authoritative bootstrap when the cursor is no longer covered, scoped incremental reconciliation and stale-revision conflict handling.
+- Add one final-state invalidation after each successful Commit, event deduplication/coalescing, reconnect/foreground snapshot catch-up, scoped authoritative reread and stale-revision conflict handling. No durable cursor/change feed is required in R4.
 - Keep Realtime optional for local composition; loss of Realtime must not block local work or compromise authoritative Save correctness.
 
 ### Stage F — Acceptance
@@ -344,7 +344,7 @@ After this specification set is cross-aligned, CI is green and the documentation
 **Owner-confirmed and closed:**
 - One Hamper workflow and one Context aggregate with optional Customer association.
 - Customer and destination are selected at final Review, after composition. Customer may be skipped.
-- Picked List shows anonymous Hampers directly; Customer-associated Contexts show Customer name, phone, Pick date and Hamper count, then reveal Hampers and Product Lines.
+- Picked List shows no-Customer Hampers directly; Customer-associated Contexts show Customer name, phone, Pick date and Hamper count, then reveal Hampers and Product Lines.
 - A Customer may have multiple independent Contexts; do not merge them merely because Customer identity matches.
 - Gỡ removes the Customer association and preserves Hamper data. Xóa Customer deletes all Hamper data belonging to that Customer after explicit confirmation. Deleting one Hamper affects only that Hamper and its Product Lines.
 - Micro-edits are staged and committed once through explicit Save. Confirmed top-level detach/delete operations execute immediately.
@@ -359,21 +359,21 @@ After this specification set is cross-aligned, CI is green and the documentation
 2. Define server-side employee/Owner authorization and trusted single-store scope.
 3. Compare Cloudflare and Supabase options against whole-RetailOS workload, free-tier quotas, headroom, backup/recovery and graceful degradation. Choose one authoritative write owner per domain; no dual-write.
 4. Define physical aggregate transaction boundaries, revision/CAS, idempotency, cascade delete, read-back and unknown-outcome recovery.
-5. Define event/change-feed retention, cursor expiry, minimal event envelope and non-PII deletion-marker retention.
+5. Define private Broadcast authorization, minimal event envelope and snapshot catch-up behavior. R4 does not add a durable event/change-feed cursor or deletion-marker store.
 6. Verify IndexedDB compatibility, Working Session resume, shared-device privacy, account switching, storage eviction and app-update recovery.
 7. Prove all invariants through domain, persistence, concurrency, synchronization, offline and physical-device tests.
 
 Do not reopen the owner-confirmed decisions above as unresolved questions.
 ## 11. Remaining technical gates and exit criteria
 
-Owner-confirmed business/experience rules now include the unified optional-Customer Context model, Review-time Customer/destination selection, anonymous Picked entries, Customer-grouped Picked entries, detach versus cascading delete, micro-edit batching, immediate confirmed top-level operations, append-as-new-configuration, conflict reconciliation against the latest state, and final-state event synchronization.
+Owner-confirmed business/experience rules now include the unified optional-Customer Context model, Review-time Customer/destination selection, no-Customer Picked entries, Customer-grouped Picked entries, detach versus cascading delete, micro-edit batching, immediate confirmed top-level operations, append-as-new-configuration, conflict reconciliation against the latest state, and final-state event synchronization.
 
 Before remote Runtime implementation, the engineering audit must still close and document:
 - server-side employee/Owner authorization and trusted store scope;
 - actual DEV Customer persistence/source and phone normalization/duplicate behavior;
 - provider allocation across the whole RetailOS workload (Cloudflare and Supabase comparison, no paid-tier dependency, no dual-write);
 - atomic aggregate transaction, CAS/revision, idempotency, delete cascade and read-back semantics;
-- event/change-feed retention, cursor expiry, non-PII deletion marker policy and authoritative snapshot recovery;
+- private Broadcast authorization, non-PII event shape and authoritative snapshot recovery;
 - IndexedDB compatibility, local session recovery, shared-device privacy and storage failure behavior.
 
 ED and PCR-01 must be updated together with Business Model, Review contract, RD-04, SPEC-05, Owner Decisions, Roadmap and Implementation Status. Runtime AS-IS findings must be refreshed from merged `main`, not copied forward without verification. Tests must cover domain, persistence, concurrency, event/recovery and device-level behavior; a visually correct screen alone is not acceptance.
@@ -398,3 +398,41 @@ This authorization supersedes historical stop wording that prohibited all Runtim
 The runtime still uses one flat Display Working State/Basket and the single-Gift-Set compatibility adapter. The multi-Gift-Set calculation model is not yet a persisted Context editor. PR #428 added the pure snapshot stock model, but not the Review consumer. R1 connects that model to the existing Review surface using the ready Display projection of the current Seasonal release/date.
 
 R1 acknowledgements are transient to the active Review and reset when evidence or Review lifecycle changes. They do not persist as committed stock evidence and do not enable Commit. The future Context Save must atomically persist full snapshot-bound evidence plus acknowledgement actor/time and committed revision. Customer/destination routing, Context/Gift Set persistence, Save, Picked List and synchronization remain subsequent dependency-ordered slices. No provider/schema/Production change is included.
+
+
+## 12. Runtime binding — R2 accepted and R3A Review routing
+
+### R2 acceptance
+
+R2 Context/Gift Set Working State and IndexedDB v3 continuity passed exact-head RetailOS CI #5076 on `cf454b28463ff00e8bfc302c51416d35aecfb354`. The run completed preflight, TypeScript/production build, responsive/runtime evidence, Data Platform IndexedDB/recovery and Hamper browser tests. This is automated DEV CI evidence, not physical-device acceptance.
+
+### R3A implementation boundary
+
+- `contextReviewRoutingModel.ts` owns the pure Review routing state contract: no-Customer, unresolved and resolved Customer identity states; explicit new Context and eligible supplement destinations; Customer/destination invalidation; and readiness evaluation.
+- Routing state is transient and contains opaque IDs/revision metadata only. It is not embedded in `DisplayContextWorkingState`, retained sessions or active IndexedDB checkpoints.
+- Review renders the valid no-Customer/new-Context state when no Customer is selected. Commit remains unavailable.
+- Existing Customer lookup, phone-primary matching, new Customer duplicate resolution and existing Context retrieval remain gated because the current DEV Hamper domain has no authoritative Customer/Context read source. Do not infer identity or silently downgrade lookup failure to no-Customer.
+- No Customer PII, backend schema, D1/Worker, Supabase, remote Save, Picked List, Realtime or Production change is included.
+
+
+## R4 runtime boundary — local Working State and shared committed Context (2026-12-30)
+
+The binding architecture is in [HMP-R4-FREE-FIRST-ARCHITECTURE.md](./HMP-R4-FREE-FIRST-ARCHITECTURE.md).
+
+- The device owns the entire unsaved Working Context. Customer/destination routing remains transient until explicit Save; no Customer PII is copied into IndexedDB Working Sessions.
+- Supabase Postgres owns only committed Customer/Context/Gift Set/Product Line data, revision, idempotency and required audit metadata. One transaction commits the complete Context aggregate.
+- The frontend performs three-way reconciliation after a revision conflict; the server only enforces expected-revision CAS and returns the latest authoritative state.
+- Supabase Realtime private Broadcast signals committed revision changes only. Events never carry Customer PII or composition and never count as Save confirmation.
+- Offline editing remains available. Remote Save requires connectivity; unknown outcomes are resolved with the same idempotency key and authoritative read-back.
+
+## R4B binding correction — no-Customer Context is not anonymization (2026-12-30)
+
+This section supersedes earlier references to “no-Customer/display-style Context” as a business classification. The no-Customer case is simply a normal Context whose Customer association is null.
+
+- One Context aggregate and one lifecycle serve both Customer-associated and no-Customer picks. No synthetic Customer, synthetic Customer profile, separate workflow or separate cache is created.
+- Customer data is retained until explicit employee deletion. No automatic expiry/anonymization. Deletion requires confirmation of cascade scope, server-side active-employee authorization, atomic cascade and audit.
+- Picked List renders no-Customer Hampers directly; Customer-associated Contexts are grouped by Customer/pick context with approved Customer fields, Pick date and Hamper count, expandable to Hampers and Product Lines.
+- Phone-primary matching remains the owner direction, but normalization, shared numbers and duplicate resolution are not yet specified. Phone is not assumed mandatory or unique.
+- Backup retention is separate from live Customer retention. R4E must define finite encrypted backup retention and restore-time deletion replay/verification to prevent deleted Customer data from being resurrected.
+
+R4B remaining gates: optional Customer PII visibility/handling where Customer association is voluntarily used, destructive audit schema for Customer records, and numeric/monetary limits. No Customer field is required for Context creation, composition, Review or Save. Customer lookup/commit schema and remote writes remain gated until applicable contracts and R4 exit are accepted.

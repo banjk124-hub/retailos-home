@@ -769,3 +769,15 @@ Hamper Kit
 - Keep the Hamper seasonal visual language, meaningful hierarchy, gift-seal motif and restrained motion; do not substitute unstyled controls or generic form rows.
 
 This is a presentation/interaction reconciliation. It does not authorize changes to IndexedDB versioning, local persistence semantics, authoritative Save, Customer routing, Supabase schema/RPC/RLS or Realtime.
+
+
+## R2 runtime alignment — Context and retained-session recovery
+
+The current runtime now follows the Context/Gift Set hierarchy in §18.6:
+
+- A single Working Session contains one Context with one-or-more Gift Sets; selecting a Gift Set scopes Product Discovery/Add and Basket to that Gift Set.
+- The active checkpoint and retained session preserve the complete Context envelope, including active Gift Set identity, independent Product Lines, physical Hamper counts and per-Gift-Set budget override.
+- Resume remains an explicit Session Switcher action. A new workspace does not auto-resume a retained or interrupted session.
+- The existing IndexedDB v2-to-v3 migration promotes flat records into a one-Gift-Set Context and verifies read-back before the version-change transaction completes.
+- Active checkpoint ownership is single-writer per authenticated local scope. Resume must acquire the lease before showing restored work as editable. A live or malformed foreign lease blocks overwrite; only a valid expired lease can be taken over. A tab that loses ownership stops automatic retries and cannot silently take over later; discard never clears another tab's checkpoint.
+- The browser acceptance suite now exercises migration, multi-Gift-Set round-trip/resume and competing writer takeover. It does not claim restoration of search query, focus, scroll or open Detail state because those navigation fields are not part of the persisted checkpoint.

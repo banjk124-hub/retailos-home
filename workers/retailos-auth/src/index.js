@@ -332,6 +332,7 @@ async function verifyCaller(env, request, {
   requireAdmin = false,
   requireLiveSession = false,
   allowFirstPasswordChangeSession = false,
+  sessionOnly = false,
 } = {}) {
   const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   if (!token) return null;
@@ -351,6 +352,12 @@ async function verifyCaller(env, request, {
     verifiedUser = verified.data;
   } else {
     return null;
+  }
+  // Internal service-binding callers that only need an operational-session decision
+  // must not pay for or receive the employee profile projection.
+  if (sessionOnly) {
+    if (!await isSessionLive(env, verifiedUser.id, claims?.session_id)) return null;
+    return { user: verifiedUser, profile: null, token };
   }
   const profile = await getProfile(env, verifiedUser.id, { useCache: !requireAdmin && new URL(request.url).pathname === "/auth/me" });
   if (!profile || profile.status !== "active") return null;
@@ -725,6 +732,11 @@ export default {
           : json({ ok: true, service: "retailos-auth", ready: true }, 200, cors);
       }
       if (request.method === "POST" && url.pathname === "/auth/login") return await handleLogin(request, env).then((response) => withCors(response, cors));
+      if (request.method === "GET" && url.pathname === "/auth/verify") {
+        const caller = await verifyCaller(env, request, { sessionOnly: true });
+        if (!caller) return json({ error: "Phiên đăng nhập không hợp lệ." }, 401, cors);
+        return new Response(null, { status: 204, headers: { ...cors, "cache-control": "no-store" } });
+      }
       if (request.method === "GET" && url.pathname === "/auth/me") {
         const caller = await verifyCaller(env, request, { requireLiveSession: true });
         if (!caller) return json({ error: "Phiên đăng nhập không hợp lệ." }, 401, cors);

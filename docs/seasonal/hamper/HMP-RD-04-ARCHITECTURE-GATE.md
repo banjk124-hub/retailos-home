@@ -3,10 +3,10 @@
 > **Binding owner scope — 2026-12-25 (superseded by §16):** Current scope is one internal store and one custom Hamper workflow with optional Customer association resolved at Review. Customer is not a separate capability, cache or commit path. No branch/site partitioning or cross-branch inventory is required. Employee authentication and server-enforced operation authorization remain required. Ready-made remains a separate deferred capability. HMP-SPEC-05 is the current integrated delivery plan and controls current scope where older sections conflict.
 
 
-**Status:** Architecture decisions closed where supported by owner direction and verified contracts; explicitly blocked business/security decisions remain isolated with measurable exit criteria.  
-**Source audit baseline:** DEV main `d5851db6043f1f8f7528fda0532413ecf3bbf945`; source paths below were verified against this baseline. PR head and CI are volatile and must be queried live before review/merge.  
-**Scope:** Business boundary, source truth, feature cache lifecycle, transient Working State, product identity, price/stock, commit/reconciliation, employee/customer access, UI/runtime architecture, implementation readiness.  
-**Out of scope:** Runtime implementation, IndexedDB schema migration, Supabase schema/RPC/RLS, Realtime channel creation, Worker/deployment, Production changes.
+**Status:** Integrated business/data/ED/runtime gate. DEV runtime is authorized to proceed in parallel with specification, ED and PCR-01 through dependency-ordered vertical slices; each slice must remain inside its approved boundary. R4 remote security/transaction/recovery proof and R5 schema authorization remain separate gates.  
+**Source audit baseline:** PR #438 head is queried live for current implementation evidence; historical baseline SHAs below are point-in-time records only.  
+**Scope:** Business boundary, source truth, feature cache lifecycle, transient Working State, product identity, price/stock, commit/reconciliation, employee/customer access, UI/runtime architecture, implementation readiness and R4 provider/security/recovery alignment.  
+**Protected boundary:** No Production changes. No Supabase schema/RPC/RLS/Realtime publication, new Worker/D1/resource, secret or billing change before R4 exit and explicit R5 authorization.
 
 ## 0. Gate outcome
 
@@ -21,7 +21,7 @@ HMP-RD-04 is not a blanket approval to implement every capability. It closes the
 | Stock semantics | **CLOSED** | Informational snapshot only; no reservation/decrement |
 | Ready-made feed | **DEFERRED — external dependency** | VS-03 blocked; VS-00/VS-01/VS-02 architecture unaffected |
 | Applied price/promotion interpretation | **PARTIALLY CLOSED** | Owner-approved Display price interpretation and local total formula are defined in Owner Decisions §2.2 / VS-01A §6. Typed projection, unresolved-line behavior and price precision/rounding evidence remain implementation gates; authoritative commit remains security/commit-gated |
-| Customer association | **IN CURRENT WORKFLOW — OPTIONAL AT REVIEW** | Anonymous Context remains valid; Customer-associated Context may contain multiple Hampers; field/PII contract remains gated |
+| Customer association | **IN CURRENT WORKFLOW — OPTIONAL AT REVIEW** | No-Customer Context remains valid; Customer-associated Context may contain multiple Hampers; field/PII contract remains gated |
 | Branch/site partitioning | **NOT REQUIRED — single internal store** | No branch selector, branch partition or cross-branch inventory; employee identity and operation authorization still required |
 | Concurrent Working State and retention | **PARTIALLY CLOSED — Display lifecycle specified** | Display supports one active session with multiple explicitly retained local sessions; keep/discard/stay and explicit resume are defined. IndexedDB migration/schema and retention horizon remain implementation gates; Customer PII-specific recovery remains security-gated |
 | Committed edit | **OWNER-CONFIRMED — Option B, local Edit Working State** | New revision only on explicit Save; details in PCR-01 §12; implementation remains security/plan-gated |
@@ -52,7 +52,7 @@ An IndexedDB write is not a commit. A button animation is not a commit. A Realti
 
 ### 1.3 Customer and Gift Set baseline
 
-Historical PR #369 records Customer planning fields as name, phone, planned set count and budget per set. Treat these as **provisional inherited requirements**, not approved current schema: the owner must reconfirm field necessity, visibility, retention and whether phone is mandatory before Customer UI/schema is finalized. Do not add address, email, delivery date, deposit, payment or other fields by inference.
+Historical PR #369 records Customer planning fields as name, phone, planned set count and budget per set. Treat these as **provisional inherited fields**, not mandatory input requirements or approved schema. Customer identification is optional; no-Customer composition and Save remain fully available. Do not add address, email, delivery date, deposit, payment or other fields by inference.
 
 Gift Set/Product Line semantics remain the working composition baseline:
 - one Gift Set represents one distinct composition;
@@ -343,7 +343,7 @@ The approved Hamper price interpretation in Owner Decisions §2.2 is not reopene
 | HMP-ADR-011 | Committed Hamper edit via local Edit Working State and explicit revision; Customer detach, Customer cascade delete and one-Hamper delete | Business semantics confirmed; server permission/atomicity/recovery remain technical gates |
 | HMP-ADR-012 | Ready-made cross-use disabled | Closed |
 | HMP-ADR-013 | Per-View technology chosen by ED/runtime evidence; no single-stack mandate | Closed |
-| HMP-ADR-014 | One unified Hamper Working Session model for anonymous and Customer-associated Contexts | Normal entry starts a new session; retained sessions resume only by explicit employee choice; checkpoint recovery must be upgraded and verified |
+| HMP-ADR-014 | One unified Hamper Working Session model for no-Customer and Customer-associated Contexts | Normal entry starts a new session; retained sessions resume only by explicit employee choice; checkpoint recovery must be upgraded and verified |
 | HMP-ADR-015 | Exact transient retention/expiry | Open pending privacy/owner decision |
 
 **Final gate statement (read with the 2026-12-18 owner-decision supersession below):** the Display applied-price business interpretation is owner-confirmed. Display may implement a typed price projection and local totals only when every selected line has a safe applied unit price; unresolved lines prevent a complete numeric total. Parser evidence, price precision/rounding and drift behavior remain implementation gates. Customer name/phone may be committed when the employee chooses a Customer at final Review. Local Working State must not persist Customer PII; committed PII access/retention and server permissions remain technical gates. Remote writes remain gated by trusted scope and server contracts.
@@ -462,7 +462,7 @@ Hệ thống phải phân biệt rõ các trường hợp:
 
 ### 14.6 Gỡ Customer, Xóa Customer và Xóa Hamper
 
-- **Gỡ Customer:** remove the Customer association from the selected Context/group. Preserve all Hamper configurations, Product Lines and quantities; the Hampers become anonymous entries.
+- **Gỡ Customer:** remove the Customer association from the selected Context/group. Preserve all Hamper configurations, Product Lines and quantities; the Hampers become no-Customer entries.
 - **Xóa Customer:** delete the Customer and every Hamper Context/configuration/Product Line belonging to that Customer. This is a cascade and requires explicit confirmation showing its full scope.
 - **Xóa Hamper:** delete only the selected Hamper and its Product Lines. Sibling Hampers and Customer data remain.
 - Product Line removal is a micro-edit, staged locally until the employee explicitly Saves.
@@ -488,7 +488,7 @@ Hệ thống phải phân biệt rõ các trường hợp:
 | Mất thông báo | Kiểm tra lại và lấy phiên bản chính thức mới nhất |
 | Lỗi mạng sau khi gửi Lưu | Tra cứu cùng mã yêu cầu; không tạo lần lưu trùng |
 | Customer/Hamper bị xóa khi nhân viên khác đang sửa | Invalidate target; block stale Commit and prevent resurrection |
-| Gỡ Customer | Preserve all Hamper/Product Line data and reproject as anonymous |
+| Gỡ Customer | Preserve all Hamper/Product Line data and reproject as no-Customer |
 | Xóa Customer | Cascade all dependent Hamper data atomically after confirmation |
 | Xóa một Hamper | Remove only selected Hamper and its Product Lines |
 | Offline device returns after deletion | Reconcile latest state and remove deleted data; stale cache cannot recreate it |
@@ -542,21 +542,21 @@ This decision supersedes every conflicting 2026-12-25 statement that Customer is
 
 1. There is one Hamper workflow and one Context aggregate. Customer is the primary/generalized business model, but Customer identification is optional at Review; it is not a separate workflow selector or a prerequisite for composing a Hamper.
 2. The employee always composes Hamper(s) in the same workspace. At Review, the system derives the presentation and association from the Customer information actually supplied/selected:
-   - **No Customer identified:** Customer fields remain empty/null. The Context is a valid anonymous/display-style Hamper record. The normal case is one Hamper configuration; do not create a fake Customer or require Customer data.
+   - **No Customer identified:** Customer fields remain empty/null. The Context is a valid no-Customer/display-style Hamper record. The normal case is one Hamper configuration; do not create a fake Customer or require Customer data.
    - **Customer identified:** associate the Context with that Customer. The Customer Context can contain multiple Hamper configurations, because one Customer may pick multiple baskets. Present and manage the result in the Customer context.
 3. The two cases are one data model, not two capabilities, caches, workflows, commit paths or Picked List systems. Use one Context → zero-or-one Customer association → one-or-more Hamper configurations → Product Lines. Customer association is nullable; the Context and Hamper identity remain valid without it.
-4. The generalized model must support the more expressive Customer case (one Customer Context with multiple Hampers) without making the common anonymous/display case cumbersome. A no-Customer Context normally contains one Hamper, but this is a UI/business default, not a schema cardinality restriction.
+4. The generalized model must support the more expressive Customer case (one Customer Context with multiple Hampers) without making the common no-Customer/display case cumbersome. A no-Customer Context normally contains one Hamper, but this is a UI/business default, not a schema cardinality restriction.
 5. Review must not ask the employee to choose “Display” versus “Customer”. It determines the case from the resolved Customer state. If all Customer-identifying fields are empty and no existing Customer is selected, treat it as no Customer. If Customer details are partially entered or ambiguous, do not silently create/match a Customer or misclassify the data; show a clear completion/resolve path and preserve the composition.
 6. Do not invent mandatory Customer fields. If prior Customer-associated records exist in the committed Picked List, audit those records and the previously selected phone-primary matching rule before defining normalization/duplicate resolution. Do not assume an external Customer master/feed: new Customer details originate from employee-entered consultation information at final Review. Define privacy, visibility, retention and persistence only for fields actually collected. An empty Customer is not a Customer record.
-7. Both anonymous and Customer-associated Contexts use the same explicit Context Save, revision, local Working State/Edit Working State, shared Picked Hamper List, concurrency, detach/delete and authoritative read-back contracts. Customer association and its authorized fields are included in the same atomic Context aggregate when present.
+7. Both no-Customer and Customer-associated Contexts use the same explicit Context Save, revision, local Working State/Edit Working State, shared Picked Hamper List, concurrency, detach/delete and authoritative read-back contracts. Customer association and its authorized fields are included in the same atomic Context aggregate when present.
 8. No Customer-specific second cache is required. Keep one Hamper feature cache boundary and the shared committed Picked List replica. Customer association and Customer presentation are projections/relationships within the unified model, not a separate writable cache or workflow.
 9. Ready-made Kit remains separate and deferred. Single internal store remains the current deployment scope. Existing stock acknowledgement, price interpretation and employee/Owner permissions remain unchanged.
 
 **Required specification reconciliation**
 
 - Reopen Customer as an in-scope optional association and Review branch, not a deferred feature.
-- Complete the Customer data/privacy/security audit for fields actually collected or persisted; do not assume an external Customer source. Do not block anonymous Hamper composition on Customer fields.
-- Define how the Picked List presents anonymous single-Hamper Contexts versus Customer-associated multi-Hamper Contexts without splitting the underlying aggregate.
+- Define privacy, visibility, retention and security only for Customer data voluntarily collected or persisted; do not assume an external Customer source or make Customer input a prerequisite for Hamper composition/Save.
+- Define how the Picked List presents no-Customer single-Hamper Contexts versus Customer-associated multi-Hamper Contexts without splitting the underlying aggregate.
 - Reconcile Customer matching/selection, Context creation/continuation and the existing phone-primary decision against actual DEV data before finalizing field requirements.
 - Update ED, PCR-01, RD-04 and SPEC-05 consistently. Do not initialize runtime or change schemas until the complete corrected specification and plan are approved.
 
@@ -569,7 +569,7 @@ This is a binding correction to the business model, not implementation authoriza
 The owner has supplied the initial intake fields:
 - Customer profile: name and phone (core fields); company name and MST (optional).
 - Context/request: requested Hamper quantity and budget.
-- Anonymous Context remains valid when no Customer is identified.
+- No-Customer Context remains valid when no Customer is identified.
 
 Before schema or UI implementation, resolve:
 1. Whether budget is per Hamper or for the whole Context.
@@ -606,7 +606,7 @@ Architecture gate requirements:
 2. Allocate API execution, relational data, Auth, Realtime, object storage, cache and background work according to measured fit and Free-tier limits.
 3. No planned paid upgrade. Track headroom, avoid quota concentration, and define safe degraded behavior/recovery; never assume quotas are unlimited.
 4. Keep one authoritative write owner per data domain; no dual-write of the same business record across providers.
-5. Compare D1 and Supabase Postgres for Hamper transaction, concurrency/CAS, query and backup requirements before selecting the owner.
+5. Historical comparison gate — superseded by R4A: Supabase Postgres is the single committed Hamper aggregate owner. R4C proves its transaction, concurrency/CAS, query and backup behavior.
 6. Use cross-provider events as invalidation/coordination signals, with idempotency and recovery. Event payloads are not authoritative business state.
 7. Preserve current PWA hosting unless a separate platform decision is approved.
 
@@ -617,7 +617,7 @@ Context routing gate:
 - Do not auto-append or merge solely on Customer match.
 - Changing Customer or destination is explicit and must preserve the composition.
 
-Budget is normally a per-Hamper reference value, not a permanent Customer field or hard price cap by default. Anonymous/display Context remains valid with no Customer identity.
+Budget is normally a per-Hamper reference value, not a permanent Customer field or hard price cap by default. No-Customer/display Context remains valid with no Customer identity.
 
 No infrastructure provisioning, schema migration, runtime or provider mutation is authorized.
 
@@ -647,7 +647,7 @@ This decision resolves the supplement semantics gate in HMP-SPEC-06. It does not
 This contract supersedes earlier Archive/Restore lifecycle proposals for the current Picked Hamper workflow.
 
 - A record present in Picked Hamper List remains an existing business record and is available for permitted employee operations. Do not use Archive to hide a still-existing Picked record.
-- Gỡ Customer removes the selected Customer association and preserves all Hamper configurations/Product Lines as anonymous entries.
+- Gỡ Customer removes the selected Customer association and preserves all Hamper configurations/Product Lines as no-Customer entries.
 - Xóa Customer deletes the Customer and all Hamper data belonging to that Customer. Require explicit confirmation of the complete cascade.
 - Xóa Hamper deletes only the selected Hamper and its Product Lines. Product Line deletion is a local micro-edit staged until Save.
 - Micro-edits are batched into one explicit aggregate Save. Confirmed top-level detach/delete operations execute immediately as separate atomic transactions.
@@ -657,3 +657,23 @@ This contract supersedes earlier Archive/Restore lifecycle proposals for the cur
 - Any temporary non-PII tombstone needed for offline synchronization is technical deletion metadata, not an archived business record, and requires explicit retention.
 
 See [HMP-SPEC-06](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md) §§5–7 and [PCR-01](./PCR01_DATA_ARCHITECTURE.md) for detailed invariants and acceptance tests.
+
+
+## 17. R4 provider decision — local compute, shared committed truth (2026-12-30)
+
+The current binding technical direction is documented in [HMP-R4-FREE-FIRST-ARCHITECTURE.md](./HMP-R4-FREE-FIRST-ARCHITECTURE.md). It supersedes earlier D1-preferred and equal-candidate provider hypotheses.
+
+- Supabase Postgres owns committed Customer/Context aggregates and transactionally enforced revisions. PWA calls narrow RPCs using the authenticated employee JWT; RLS and RPC checks enforce active-session/employee authorization.
+- Cloudflare remains in its existing role: Auth Worker profile/session gate and Data Worker/R2 snapshot distribution. Do not create a new Hamper Worker or duplicate aggregate store.
+- All calculations and unsaved edits stay local. Realtime is a post-commit invalidation signal; clients reread the authoritative aggregate. Missed events recover through snapshot catch-up on open/foreground/reconnect.
+- D1 is not selected for Hamper because its Free daily row limits are hard enforced; it remains available for another workload only if a separate whole-RetailOS capacity and transaction proof justifies it.
+- R4 architecture allocation is closed for implementation planning. R4B Customer/PII, R4C transaction proof, R4D realtime recovery and R4E backup/free-tier proof remain exit gates. No database schema or remote Save is deployed by this decision.
+
+## R4B binding amendment — Customer retention and unified no-Customer Context (2026-12-30)
+
+- A no-Customer Hamper pick is a normal Context with a nullable Customer association. It is not an anonymous Customer, anonymized record or separate Display workflow. Both Customer-associated and no-Customer picks share one aggregate, lifecycle and authoritative Picked List source.
+- Customer PII is retained until an employee explicitly invokes the authorized Customer delete operation. No automatic TTL, expiry or anonymization. Customer delete requires explicit cascade-scope confirmation, active-employee authorization, atomic deletion and non-PII audit.
+- Picked List renders no-Customer Hampers directly; Customer-associated Contexts are grouped by Customer/pick context with approved fields, Pick date and Hamper count, expandable to Hampers and Product Lines.
+- Customer name/phone are optional identity attributes only when an employee voluntarily identifies a Customer; company/MST are optional metadata. Requested quantity and optional per-Hamper reference budget belong to Context; budget is not a hard price cap. Optional Customer PII visibility/handling, audit retention where Customer records exist, numeric maxima and currency precision remain specification gates. Customer input is never mandatory.
+- Backup retention is separate from live Customer retention. R4E must define finite encrypted backup retention and ensure restore replays/verifies post-backup deletions before the restored dataset is made available.
+- No schema, RPC, RLS, Realtime, Worker or Production change is authorized by this amendment.

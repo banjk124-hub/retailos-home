@@ -1,6 +1,6 @@
 # Seasonal Tết — Hamper Kit
 
-**Current status:** DEV main after PR #428 is `385c0abb7311d5b71f1c0f819bfee444796463bf`; exact post-merge CI #4960 passed. The owner-confirmed unified Context workflow is in DEV implementation. R1 connects snapshot-bound stock assessment to local Review, while multi-Gift-Set persistence, Customer routing, authoritative Save, Picked List and cross-device sync remain incomplete.
+**Current status:** Main baseline for the current unified Hamper implementation is `1d659e0d8090d88b55eb66b3ad47940cdc22a0bf`. PR #438 is the active integrated DEV workstream, carrying Context/Gift Set runtime, R3A Review routing, mobile discovery ED and R4 architecture alignment. Query PR #438 exact head/CI for live acceptance; this document's dated status is not a substitute for that check.
 **Current specification:** HMP-SPEC-05 and HMP-SPEC-06 plus binding owner corrections in Owner Decisions. DEV Runtime implementation is authorized in vertical slices; Production remains excluded.
 **Scope:** One internal store; one Context aggregate; zero-or-one Customer association; one-or-more Hamper configurations; Ready-made Kit deferred.
 **Production boundary:** No Production database, data, deployment or rollout action is authorized.
@@ -25,9 +25,9 @@ The current Landing has two entries:
 
 **Danh sách Hamper đã pick** is a committed output section, not another creation workflow. Customer is an optional association selected/resolved at Review. Customer presence changes Context presentation and destination choices; it does not create a second workflow, feature cache or commit path.
 
-The aggregate is `Context → zero-or-one Customer → one-or-more Hamper configurations → Product Lines`. Anonymous Contexts are valid. Supplement appends distinct new configurations; editing a committed configuration is a separate local Edit Working State + explicit Save.
+The aggregate is `Context → zero-or-one Customer association → one-or-more Hamper configurations → Product Lines`. A no-Customer Context is a normal Context with `customer_id = NULL`, not an anonymous/anonymized Customer or a separate Display record. Supplement appends distinct new configurations; editing a committed configuration is a separate local Edit Working State + explicit Save.
 
-The current runtime is still incomplete: the active Workspace persists one flat Basket/Working Session. R1 connects snapshot-bound stock assessment to local Review; there is no authoritative Context Save, shared Picked List replica or cross-device business synchronization yet.
+The current PR #438 runtime has Context-owned multi-Gift-Set Working State, IndexedDB v3 migration/recovery, writer lease/tab identity hardening, R3A PII-free Review routing and mobile M0–M3 search/composition adaptation. It does not yet have authoritative Customer lookup, remote Context Save, committed Picked List replica or cross-device business synchronization. These remain gated by R4/R5; do not represent local Working State as committed.
 
 ## Governing boundaries
 
@@ -94,3 +94,8 @@ The current owner-confirmed behavior and engineering sequence are governed by:
 Older statements in this README or linked history that treat Customer as excluded, require Archive/Restore, describe event-by-event replay, or state that Runtime must remain permanently unauthorized are superseded by the current authority above.
 
 Current execution gate: PR #429 R1 must pass all required CI checks on its exact head and complete source review before merge. After merge, re-audit DEV main and then start R2 from that verified main. Every slice aligns business, data/PCR-01, ED and executable acceptance. Production remains excluded.
+
+
+## Current R4 architecture
+
+The current frontend-first/free-first provider and data boundary is [HMP-R4-FREE-FIRST-ARCHITECTURE.md](./HMP-R4-FREE-FIRST-ARCHITECTURE.md). It supersedes earlier D1/provider candidate hypotheses for Hamper. See also the current [Implementation Status](./IMPLEMENTATION_STATUS.md).

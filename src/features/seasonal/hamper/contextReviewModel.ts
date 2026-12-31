@@ -88,7 +88,7 @@ export type ContextReviewProjection = {
 };
 
 const positiveSafeInt = (value: number) => Number.isSafeInteger(value) && value > 0;
-const nonNegativeFinite = (value: number) => Number.isFinite(value) && value >= 0;
+const nonNegativeVnd = (value: number) => Number.isSafeInteger(value) && value >= 0;
 const quantityProduct = (a: number, b: number) => {
   const value = a * b;
   return positiveSafeInt(a) && positiveSafeInt(b) && Number.isSafeInteger(value) ? value : null;
@@ -99,11 +99,11 @@ const quantitySum = (a: number, b: number) => {
 };
 const moneyProduct = (a: number, b: number) => {
   const value = a * b;
-  return Number.isFinite(value) && value >= 0 ? value : null;
+  return Number.isSafeInteger(value) && value >= 0 ? value : null;
 };
 const moneySum = (a: number, b: number) => {
   const value = a + b;
-  return Number.isFinite(value) && value >= 0 ? value : null;
+  return Number.isSafeInteger(value) && value >= 0 ? value : null;
 };
 
 function contextIssue(
@@ -141,7 +141,7 @@ export function buildHamperWorkingContextReview(context: HamperWorkingContextDra
   const requestedValid = context.requestedHamperQuantity === null || positiveSafeInt(context.requestedHamperQuantity);
   if (!requestedValid) issues.push(contextIssue('REQUESTED_QUANTITY_INVALID', 'blocking',
     'Số lượng Hamper yêu cầu phải là số nguyên dương.', 'Kiểm tra lại số lượng yêu cầu.'));
-  const contextBudgetValid = context.budgetPerHamper === null || nonNegativeFinite(context.budgetPerHamper);
+  const contextBudgetValid = context.budgetPerHamper === null || nonNegativeVnd(context.budgetPerHamper);
   if (!contextBudgetValid) issues.push(contextIssue('BUDGET_INVALID', 'blocking',
     'Ngân sách tham chiếu của Context không hợp lệ.', 'Kiểm tra lại ngân sách mỗi Hamper.'));
 
@@ -167,7 +167,7 @@ export function buildHamperWorkingContextReview(context: HamperWorkingContextDra
       } else physicalHamperCount = next;
     }
 
-    const overrideValid = giftSet.budgetOverridePerHamper === null || nonNegativeFinite(giftSet.budgetOverridePerHamper);
+    const overrideValid = giftSet.budgetOverridePerHamper === null || nonNegativeVnd(giftSet.budgetOverridePerHamper);
     if (!overrideValid) issues.push(contextIssue('BUDGET_INVALID', 'blocking',
       'Ngân sách ghi đè của cấu hình không hợp lệ.', 'Kiểm tra ngân sách mỗi Hamper.', id || null, name));
     const effectiveBudgetPerHamper = overrideValid

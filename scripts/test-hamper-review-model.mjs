@@ -44,7 +44,7 @@ for (const [sourceStatus, code] of cases) {
   assert.equal(result.isLocallyReviewable, false);
   assert.equal(result.lines[0].lineTotal, null);
 }
-for (const unitPrice of [null, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+for (const unitPrice of [null, -1, 1.5, Number.MAX_SAFE_INTEGER + 1, Number.NaN, Number.POSITIVE_INFINITY]) {
   const result = model.buildReview([line({ unitPrice })]);
   assert.ok(result.issues.some((entry) => entry.code === 'PRICE_UNRESOLVED'));
   assert.equal(result.summary.total, null);
@@ -134,7 +134,7 @@ assert.equal(invalidGiftSetCount.isLocallyReviewable, false);
 const invalidRequest = model.buildHamperWorkingContextReview({
   id: 'working-context-invalid-request',
   requestedHamperQuantity: 1.5,
-  budgetPerHamper: -1,
+  budgetPerHamper: 50000.5,
   giftSets: [{ id: 'set', name: 'Set', physicalQuantity: 1, budgetOverridePerHamper: null, lines: [line()] }],
 });
 assert.ok(invalidRequest.issues.some((entry) => entry.code === 'REQUESTED_QUANTITY_INVALID'));
@@ -178,7 +178,7 @@ assert.doesNotMatch(presentation.slice(presentation.indexOf('{reviewOpen &&'), p
 assert.match(presentation, /disabled>Commit chưa khả dụng/);
 console.log('HMP-NEXT-02 existing modal choreography boundary and projection-only rendering contract passed.');
 
-const overflowReview = model.buildReview([line({ unitPrice: Number.MAX_VALUE, quantity: 2 })]);
+const overflowReview = model.buildReview([line({ unitPrice: Number.MAX_SAFE_INTEGER, quantity: 2 })]);
 assert.ok(overflowReview.issues.some((entry) => entry.code === 'TOTAL_OVERFLOW' && entry.severity === 'blocking'));
 assert.equal(overflowReview.lines[0].lineTotal, null);
 assert.equal(overflowReview.isLocallyReviewable, false);

@@ -30,6 +30,7 @@ import { DisplayHamperPresentationRoot } from './DisplayHamperPresentation';
 import { reconcileWorkingLine, calculateDisplayComposition } from './displayWorkingState';
 import { reviewDisplayContextWorkingState, createDisplayContextFromLines, flattenDisplayContextLines, addDisplayGiftSet, selectDisplayGiftSet, updateDisplayGiftSet, removeDisplayGiftSet } from './contextWorkingModel';
 import type { DisplayContextWorkingState } from './contextWorkingModel';
+import { claimDisplayTabWriterIdentity } from './displayTabWriterIdentity';
 import { assessContextStock, type ContextStockSnapshot } from './contextStockReviewModel';
 import { useBodyScrollLock } from '../../../shared/hooks/useBodyScrollLock';
 import { useMotionState } from '../../../shared/motion';
@@ -70,6 +71,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const [interruptedWorking, setInterruptedWorking] = useState<DisplayWorkingState | null>(null);
   const [sessionSwitcherOpen, setSessionSwitcherOpen] = useState(false);
   const [workingStateReady, setWorkingStateReady] = useState(false);
+  const [writerIdentityReady, setWriterIdentityReady] = useState(false);
   const [workingStateError, setWorkingStateError] = useState('');
   const [savingWorkingState, setSavingWorkingState] = useState(false);
   const [exitPrompt, setExitPrompt] = useState(false);
@@ -85,7 +87,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const pendingAddRowIdsRef = useRef(new Set<string>());
   const persistedFingerprintRef = useRef<string | null>(null);
   const sessionIdRef = useRef<string | null>(null);
-  const writerIdRef = useRef(createId());
+  const writerIdRef = useRef('');
   const createdAtRef = useRef<string | null>(null);
   const restoreBasketExpandedRef = useRef(false);
   const lines = useMemo(() => workingContext?.giftSets.find((giftSet) => giftSet.id === workingContext.activeGiftSetId)?.lines ?? [], [workingContext]);
@@ -172,6 +174,21 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     setSavedSessions(saved);
     setInterruptedWorking(interrupted && interrupted.lines.length > 0 ? interrupted : null);
   }, [scopeId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void claimDisplayTabWriterIdentity().then((writerId) => {
+      if (cancelled) return;
+      writerIdRef.current = writerId;
+      setWriterIdentityReady(true);
+    }).catch((error) => {
+      if (cancelled) return;
+      setWorkingStateError(error instanceof Error
+        ? 'Không thể xác lập quyền sở hữu tab cho Working Session: ' + error.message
+        : 'Không thể xác lập quyền sở hữu tab cho Working Session.');
+    });
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     void loadCatalog();
@@ -654,8 +671,11 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   useBodyScrollLock(Boolean(detail || reviewOpen || exitPrompt || sessionSwitcherOpen || scannerOpen));
 
   const persistCurrentWorkingState = useCallback(async (): Promise<boolean> => {
+    // Once this tab loses the active writer lease, stop automatic retries.
+    // A stale tab must not silently take over after another tab's lease expires.
+    if (!persistWorkingRef.current) return false;
     const state = guardStateRef.current;
-    if (!state.scopeId || !state.catalogMeta || !state.sessionId || !state.createdAt || state.lines.length === 0) return false;
+    if (!writerIdRef.current || !state.scopeId || !state.catalogMeta || !state.sessionId || !state.createdAt || state.lines.length === 0) return false;
     guardStateRef.current.saving = true;
     setSavingWorkingState(true);
     notifyPwaUpdateSafetyChanged();
@@ -680,7 +700,11 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       return true;
     } catch (error) {
       console.warn('[Display Hamper] Could not persist local Working State.', error);
-      guardStateRef.current.workingStateError = 'Không thể lưu Working Session trên thiết bị. Hãy thử lại trước khi rời không gian.';
+      const ownershipLost = error instanceof Error && error.message.includes('đang được một tab khác sở hữu');
+      if (ownershipLost) persistWorkingRef.current = false;
+      guardStateRef.current.workingStateError = ownershipLost
+        ? 'Phiên này đang được một tab khác sở hữu. Tab hiện tại đã dừng ghi tự động để tránh ghi đè dữ liệu; hãy đóng tab còn lại hoặc tải lại sau khi phiên được nhả.'
+        : 'Không thể lưu Working Session trên thiết bị. Hãy thử lại trước khi rời không gian.';
       setWorkingStateError(guardStateRef.current.workingStateError);
       return false;
     } finally {
@@ -691,7 +715,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   }, []);
 
   useEffect(() => {
-    if (!workingStateReady || !scopeId || !catalogMeta || !sessionIdRef.current
+    if (!writerIdentityReady || !workingStateReady || !scopeId || !catalogMeta || !sessionIdRef.current
       || allLines.length === 0 || !persistWorkingRef.current) return;
     const sessionId = sessionIdRef.current;
     const timeout = window.setTimeout(() => {
@@ -699,13 +723,13 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       void persistCurrentWorkingState();
     }, 180);
     return () => window.clearTimeout(timeout);
-  }, [scopeId, catalogMeta, workingContext, allLines, workingStateReady, persistCurrentWorkingState]);
+  }, [scopeId, catalogMeta, workingContext, allLines, workingStateReady, writerIdentityReady, persistCurrentWorkingState]);
 
   useEffect(() => {
-    if (!workingStateReady || !scopeId || !sessionIdRef.current || allLines.length === 0 || !persistWorkingRef.current) return;
+    if (!writerIdentityReady || !workingStateReady || !scopeId || !sessionIdRef.current || allLines.length === 0 || !persistWorkingRef.current) return;
     const heartbeat = window.setInterval(() => { void persistCurrentWorkingState(); }, 15_000);
     return () => window.clearInterval(heartbeat);
-  }, [workingStateReady, scopeId, allLines.length, persistCurrentWorkingState]);
+  }, [workingStateReady, writerIdentityReady, scopeId, allLines.length, persistCurrentWorkingState]);
 
   const retainActiveWorkingSession = useCallback(async (): Promise<boolean> => {
     const state = guardStateRef.current;
@@ -758,7 +782,12 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     persistWorkingRef.current = false;
     try {
       if (state.scopeId && state.sessionId) {
-        await clearDisplayActiveWorkingState(state.scopeId, state.sessionId, writerIdRef.current);
+        const active = await readDisplayActiveWorkingState(state.scopeId);
+        // Never clear a checkpoint that belongs to another session or writer.
+        if (active?.sessionId === state.sessionId
+          && (!active.writerId || active.writerId === writerIdRef.current)) {
+          await clearDisplayActiveWorkingState(state.scopeId, state.sessionId, writerIdRef.current);
+        }
       }
       sessionIdRef.current = null;
       createdAtRef.current = null;
@@ -791,13 +820,41 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     }
   };
 
-  const resumeSavedSession = (session: SessionCandidate) => {
+  const resumeSavedSession = async (session: SessionCandidate) => {
     if (allLines.length > 0 && sessionIdRef.current) {
       setExitPromptMode('switch');
       captureModalReturnFocus('exit');
       setExitPrompt(true);
       return;
     }
+    if (!writerIdentityReady || !writerIdRef.current) {
+      setWorkingStateError('Đang xác lập quyền sở hữu tab. Hãy thử tiếp tục phiên sau giây lát.');
+      return;
+    }
+    if (!scopeId) {
+      setWorkingStateError('Không thể tiếp quản Working Session vì tài khoản chưa có local scope hợp lệ.');
+      return;
+    }
+
+    // Acquire the active checkpoint lease before exposing the restored session
+    // as editable. A second tab cannot resume an actively owned checkpoint.
+    const checkpoint: DisplayWorkingState = {
+      ...session,
+      retainedAt: undefined,
+      updatedAt: new Date().toISOString(),
+      writerId: writerIdRef.current,
+      leaseExpiresAt: new Date(Date.now() + 45_000).toISOString(),
+    };
+    persistWorkingRef.current = false;
+    try {
+      await saveDisplayActiveWorkingState(checkpoint);
+    } catch (error) {
+      setWorkingStateError(error instanceof Error
+        ? 'Không thể tiếp quản phiên làm việc: ' + error.message
+        : 'Không thể tiếp quản phiên làm việc đang được tab khác sở hữu.');
+      return;
+    }
+
     sessionIdRef.current = session.sessionId;
     createdAtRef.current = session.createdAt;
     persistedFingerprintRef.current = null;

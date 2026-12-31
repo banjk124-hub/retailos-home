@@ -33,7 +33,7 @@ test("ws-check verifies employee sessions through the Auth Worker service bindin
     AUTH_SERVICE: {
       fetch: async (request) => {
         authRequest = request;
-        return Response.json({ profile: { status: "active" } }, { status: 200 });
+        return new Response(null, { status: 204 });
       },
     },
     SNAPSHOT_HUB: {
@@ -52,7 +52,7 @@ test("ws-check verifies employee sessions through the Auth Worker service bindin
     employeeAuth: "verified",
     snapshotHub: "reachable",
   });
-  assert.equal(new URL(authRequest.url).pathname, "/auth/me");
+  assert.equal(new URL(authRequest.url).pathname, "/auth/verify");
   assert.equal(authRequest.headers.get("Authorization"), "Bearer test-access-token");
 });
 
