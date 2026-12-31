@@ -51,6 +51,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
   const [pendingEditContextId, setPendingEditContextId] = useState<string | null>(null);
   const [pendingSupplementContextId, setPendingSupplementContextId] = useState<string | null>(null);
   const [contextInvalidations, setContextInvalidations] = useState<Record<string, HamperContextInvalidation>>({});
+  const [focusPickedContextId, setFocusPickedContextId] = useState<string | null>(null);
   const displayCardRef = useRef<HTMLElement | null>(null);
   const displayOverlayRef = useRef<HTMLDivElement | null>(null);
   const displayOriginRef = useRef<DOMRect | null>(null);
@@ -384,6 +385,8 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
     }
   }, []);
 
+  const handlePickedFocusHandled = useCallback(() => setFocusPickedContextId(null), []);
+
   const handleHamperInvalidation = useCallback((event: HamperContextInvalidation | null) => {
     if (!event) return;
     setContextInvalidations((current) => {
@@ -633,6 +636,8 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
                 onDetachCustomer={detachPickedCustomer}
                 onDeleteCustomer={deletePickedCustomer}
                 onInvalidation={handleHamperInvalidation}
+                focusContextId={focusPickedContextId}
+                onFocusHandled={handlePickedFocusHandled}
               />
             </section>
             <footer className="hamper-workspace__footer" data-hamper-reveal="footer" data-reveal-delay="210">
@@ -651,7 +656,10 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
           tabIndex={-1}
         >
           <DisplayHamperWorkspace
-            onBack={() => void closeDisplay()}
+            onBack={(committedContextId) => {
+              if (committedContextId) setFocusPickedContextId(committedContextId);
+              void closeDisplay();
+            }}
             initialEditContextId={pendingEditContextId}
             initialSupplementContextId={pendingSupplementContextId}
             contextInvalidations={contextInvalidations}
