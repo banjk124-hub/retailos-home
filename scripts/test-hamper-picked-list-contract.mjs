@@ -91,6 +91,8 @@ assert.match(commitGateway, /customerSelection\.kind === 'new'/);
 assert.match(commitGateway, /matchesSupplementStockEvidence/);
 assert.match(commitGateway, /operation !== 'supplement'[\s\S]*?sameNullableInteger\(context\.requestedHamperQuantity/);
 assert.match(customerMigration, /v_merged_evidence[\s\S]*?v_context\.stock_evidence->'assessments'[\s\S]*?v_evidence->'assessments'/);
+assert.match(customerMigration, /hamper_customers_phone_digits_idx/);
+assert.match(customerMigration, /hamper_customers_name_prefix_idx/);
 assert.match(displayWorkspace, /kiểm tra lại bằng đúng yêu cầu cũ, không tạo bản ghi mới/);
 assert.match(reviewPresentation, /commitState\.status !== 'unknown'/);
 
