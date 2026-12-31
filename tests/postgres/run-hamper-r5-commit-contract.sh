@@ -204,7 +204,7 @@ end
 $$;
 
 -- Missing stock assessment array must fail closed before Context creation.
-do $
+do $$
 declare before_count bigint; after_count bigint;
 begin
   select jsonb_array_length(public.get_hamper_picked_list()->'contexts') into before_count;
@@ -228,10 +228,10 @@ begin
   select jsonb_array_length(public.get_hamper_picked_list()->'contexts') into after_count;
   if after_count <> before_count then raise exception 'missing assessment array created a Context'; end if;
 end
-$;
+$$;
 
 -- Stale expected revision is rejected before any child mutation.
-do $
+do $$
 declare v_context_id uuid; before_lines bigint; after_lines bigint; v_list jsonb;
 begin
   v_list := public.get_hamper_picked_list();
