@@ -99,8 +99,9 @@ function normalizeFrozenHamperCommit(value: unknown): FrozenHamperCommit | null 
   // exact payload and request ID; never mint a new idempotency key on recovery.
   if (Array.isArray(record.giftSets) && record.stockEvidence
     && typeof record.stockEvidence === 'object' && 'requestedHamperQuantity' in record) {
+    if (record.customerId !== undefined && record.customerId !== null) return null;
     return {
-      payload: record as ReturnType<typeof buildHamperCommitPayload>,
+      payload: { ...record, customerId: null } as ReturnType<typeof buildHamperCommitPayload>,
       command: { operation: 'create', contextId: null, expectedRevision: null },
       customerAction: 'none',
     };
