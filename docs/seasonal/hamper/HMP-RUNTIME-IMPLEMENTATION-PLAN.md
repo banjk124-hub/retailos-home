@@ -510,3 +510,22 @@ R5-01 now has a first end-to-end source slice for the no-Customer create path: e
 The connected Picked List surface uses its existing landing-page section. It reads only committed server Contexts, writes the account-scoped verified replica in one IndexedDB transaction, distinguishes verified empty from never-loaded/error, and may show the last verified copy offline with an explicit stale indicator. Product/Gift Set details expand progressively in the existing output region; no new route or independent cache/database is introduced.
 
 The first slice does not close the complete R5/R6/R7/R8 scope. Committed Context edit and supplement experiences, stable child-identity reconciliation, Supabase private Broadcast, reconnect snapshot catch-up, two-device conflict behavior, detach/delete operations, Customer association and physical-device acceptance remain open. A CI pass on the exact PR head and isolated PostgreSQL fixture pass are required before merge. Live Supabase DEV migration application remains separately gated; no Production action is included.
+
+## 2026-12-31 — R5/R6/R7 end-to-end source implementation
+
+The initial Create/Picked List slice has been extended in the same branch to cover the eligible no-Customer lifecycle:
+
+1. Existing Hamper Kit Picked List opens a committed Context into local Edit Working State; no separate route or draft workflow is created.
+2. Edit carries base revision and stable child IDs into Save. PostgreSQL updates the full aggregate atomically only when expected revision matches.
+3. Three-way merge reconciles remote updates against the original base and local edits. Non-overlap is automatic; same-field and add/delete-versus-edit conflicts require employee choice in Review.
+4. Confirmed Gift Set deletion uses a separate idempotent, revision-guarded RPC; deleting the final Gift Set deletes the parent Context.
+5. Context triggers publish private four-field invalidations. Picked List performs authoritative snapshot catch-up after event, subscription, online and foreground transitions. Event payloads never carry business data.
+6. IndexedDB remains the sole Working State/cache layer. There is no second Draft database, server-side per-keystroke sync or separate local database.
+
+Customer identity, supplement, detach/delete Customer and backup-retention replay remain outside this release because the accepted R4B gate is no-Customer/no-PII. They are not placeholder workflows.
+
+### Verification order
+
+- Pre-merge: exact-head RetailOS CI, three-way merge model tests, PostgreSQL 17 aggregate/privilege/idempotency/delete/Broadcast rollback fixture, static/UI contract tests and responsive Playwright regression tests.
+- Post-merge: apply the migration to linked DEV Supabase only, review advisors, disable Realtime public-channel access and verify live RPC/private-channel behavior.
+- After implementation is complete and merged: verify on real iOS Safari and Android Chrome, including offline/online recovery, simultaneous edits, conflicting fields, confirmed deletion, scanner/camera lifecycle and accessibility. No physical-device pass is claimed by source/CI evidence.
