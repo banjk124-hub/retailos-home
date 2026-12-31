@@ -8,7 +8,7 @@ import { DisplaySeasonalScanner } from './DisplaySeasonalScanner';
 import { DisplayHamperDetailPresentation } from './DisplayHamperDetailPresentation';
 import { DisplayHamperProductDetailContent } from './DisplayHamperProductDetailContent';
 import './display-hamper-detail-platform.css';
-import { DisplaySearchDesktopResult, DisplaySearchMobileResult } from './DisplayHamperSearchPresentation';
+import { DisplaySearchDesktopResult, DisplaySearchMobileResult, DisplaySearchTabletResult } from './DisplayHamperSearchPresentation';
 import { DisplayHamperSessionPresentation } from './DisplayHamperSessionPresentation';
 import { DisplayHamperDecisionPresentation } from './DisplayHamperDecisionPresentation';
 import type { ContextReviewProjection } from './contextReviewModel';
@@ -217,6 +217,7 @@ function DisplayHamperExperienceView({
   // changes between Dock and Detail; the Basket component instance does not.
   const dockBasketOutletRef = useRef<HTMLDivElement | null>(null);
   const detailBasketOutletRef = useRef<HTMLDivElement | null>(null);
+  const tabletBasketOutletRef = useRef<HTMLDivElement | null>(null);
   const basketPortalHostRef = useRef<HTMLDivElement | null>(null);
   const [basketPortalReady, setBasketPortalReady] = useState(false);
   if (!basketPortalHostRef.current && typeof document !== 'undefined') {
@@ -228,11 +229,15 @@ function DisplayHamperExperienceView({
 
   useLayoutEffect(() => {
     const host = basketPortalHostRef.current;
-    const outlet = detail && hasBasket ? detailBasketOutletRef.current : dockBasketOutletRef.current;
+    const outlet = detail && hasBasket
+      ? detailBasketOutletRef.current
+      : platform === 'tablet'
+        ? tabletBasketOutletRef.current
+        : dockBasketOutletRef.current;
     if (!host || !outlet) return;
     if (host.parentElement !== outlet) outlet.appendChild(host);
     if (!basketPortalReady) setBasketPortalReady(true);
-  }, [detail, hasBasket, basketPortalReady]);
+  }, [detail, hasBasket, platform, basketPortalReady]);
 
   useEffect(() => {
     if (platform !== 'mobile') return;
@@ -283,7 +288,6 @@ function DisplayHamperExperienceView({
         </button>
       </section>
 
-      {!workingStateReady && <div className="display-hamper__state" role="status"><strong>Đang chuẩn bị giỏ của bạn</strong><span>Giữ nguyên nội dung đã làm trong lúc ứng dụng khởi tạo.</span></div>}
       <div className="display-hamper__toolbar" data-display-reveal="toolbar">
         <label className="display-hamper__search"><Search size={18} /><input
           ref={searchInputRef}
@@ -309,8 +313,11 @@ function DisplayHamperExperienceView({
         {scannerAvailable && <button type="button" className="display-hamper__scan" onClick={openScanner}><Barcode size={17} /> Quét barcode</button>}
       </div>
 
-      {scannerNotice && <p className="display-hamper__notice" role="status">{scannerNotice}</p>}
-      {workingStateError && <p className="display-hamper__notice is-error" role="alert">{workingStateError}</p>}
+      <div className="display-hamper__feedback-stack">
+        {!workingStateReady && <div className="display-hamper__state" role="status"><strong>Đang chuẩn bị giỏ của bạn</strong><span>Giữ nguyên nội dung đã làm trong lúc ứng dụng khởi tạo.</span></div>}
+        {scannerNotice && <p className="display-hamper__notice" role="status">{scannerNotice}</p>}
+        {workingStateError && <p className="display-hamper__notice is-error" role="alert">{workingStateError}</p>}
+      </div>
 
       <section id="display-hamper-session-composition" className="display-hamper__composition" aria-label="Các bộ Hamper đang làm" data-display-reveal="composition">
         {platform === 'mobile' && (
@@ -384,6 +391,9 @@ function DisplayHamperExperienceView({
             <div><button type="button" className="display-hamper__secondary" onClick={() => setPendingRemoveGiftSetId(null)}>Giữ lại</button><button type="button" className="display-hamper__gift-remove-confirm-action" onClick={() => { onRemoveGiftSet(pendingRemoveGiftSetId); setPendingRemoveGiftSetId(null); }}>Xóa bộ Hamper</button></div>
           </div>
         )}
+        {platform === 'tablet' && (
+          <div ref={tabletBasketOutletRef} className="display-hamper__tablet-basket-outlet" aria-label="Giỏ Hamper đang làm" />
+        )}
       </section>
 
       <div className={'display-hamper__body' + (lines.length > 0 ? ' has-basket' : '')}>
@@ -401,7 +411,9 @@ function DisplayHamperExperienceView({
           {catalogState === 'ready' && results.length > 0 && <div ref={resultsRef} className={'display-hamper__results display-search-results display-search-results--' + platform} aria-live="polite">
             {results.map((product, index) => platform === 'mobile'
               ? <DisplaySearchMobileResult key={product.rowId} product={product} index={index} inBasket={lineQuantities.has(product.rowId)} canAdd={workingStateReady && catalogState === 'ready' && !product.identityAmbiguous} onOpen={openProductDetailFromResult} onAdd={addProductToHamper} />
-              : <DisplaySearchDesktopResult key={product.rowId} product={product} index={index} inBasket={lineQuantities.has(product.rowId)} canAdd={workingStateReady && catalogState === 'ready' && !product.identityAmbiguous} onOpen={openProductDetailFromResult} onAdd={addProductToHamper} />)}
+              : platform === 'tablet'
+                ? <DisplaySearchTabletResult key={product.rowId} product={product} index={index} inBasket={lineQuantities.has(product.rowId)} canAdd={workingStateReady && catalogState === 'ready' && !product.identityAmbiguous} onOpen={openProductDetailFromResult} onAdd={addProductToHamper} />
+                : <DisplaySearchDesktopResult key={product.rowId} product={product} index={index} inBasket={lineQuantities.has(product.rowId)} canAdd={workingStateReady && catalogState === 'ready' && !product.identityAmbiguous} onOpen={openProductDetailFromResult} onAdd={addProductToHamper} />)}
           </div>}
         </section>
 
