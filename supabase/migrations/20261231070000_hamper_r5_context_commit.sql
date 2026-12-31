@@ -83,7 +83,7 @@ create table public.hamper_product_lines (
   raw_display_price text not null check (char_length(btrim(raw_display_price)) between 1 and 500),
   promotion_note text,
   price_presentation text not null default 'single'
-    check (price_presentation in ('single','promotion','member','tiered','unresolved')),
+    check (price_presentation in ('single','discount','special','unresolved')),
   snapshot_release_id text not null check (char_length(btrim(snapshot_release_id)) between 1 and 160),
   snapshot_date date not null,
   created_at timestamptz not null default now(),
@@ -177,23 +177,14 @@ create policy hamper_product_lines_read_operational
 
 create or replace function private.hamper_context_json(p_context_id uuid)
 returns jsonb
-language plpgsql
+language sql
 stable
 security definer
 set search_path = ''
 as $function$
-declare
-  v_context public.hamper_contexts%rowtype;
-  v_result jsonb;
-begin
-  select * into v_context
-  from public.hamper_contexts c
-  where c.id = p_context_id;
-  if not found then return null; end if;
-
   select pg_catalog.jsonb_build_object(
-    'id', v_context.id,
-    'customerId', v_context.customer_id,
+    'id', c.id,
+    'customerId', c.customer_id,
     'customer', case when customer.id is null then null else pg_catalog.jsonb_build_object(
       'id', customer.id,
       'name', customer.customer_name,
@@ -201,12 +192,12 @@ begin
       'companyName', customer.company_name,
       'taxId', customer.tax_id
     ) end,
-    'requestedHamperQuantity', v_context.requested_hamper_quantity,
-    'budgetPerHamper', v_context.budget_per_hamper,
-    'revision', v_context.revision,
-    'stockEvidence', v_context.stock_evidence,
-    'createdAt', v_context.created_at,
-    'updatedAt', v_context.updated_at,
+    'requestedHamperQuantity', c.requested_hamper_quantity,
+    'budgetPerHamper', c.budget_per_hamper,
+    'revision', c.revision,
+    'stockEvidence', c.stock_evidence,
+    'createdAt', c.created_at,
+    'updatedAt', c.updated_at,
     'giftSets', coalesce((
       select pg_catalog.jsonb_agg(
         pg_catalog.jsonb_build_object(
@@ -245,68 +236,12 @@ begin
         order by gs.sort_order, gs.created_at, gs.id
       )
       from public.hamper_gift_sets gs
-      where gs.context_id = v_context.id
+      where gs.context_id = c.id
     ), '[]'::jsonb)
   )
-  into v_result
-  from public.hamper_customers customer
-  where customer.id = v_context.customer_id;
-
-  if v_result is null then
-    select pg_catalog.jsonb_build_object(
-      'id', v_context.id,
-      'customerId', v_context.customer_id,
-      'customer', null,
-      'requestedHamperQuantity', v_context.requested_hamper_quantity,
-      'budgetPerHamper', v_context.budget_per_hamper,
-      'revision', v_context.revision,
-      'stockEvidence', v_context.stock_evidence,
-      'createdAt', v_context.created_at,
-      'updatedAt', v_context.updated_at,
-      'giftSets', coalesce((
-        select pg_catalog.jsonb_agg(
-          pg_catalog.jsonb_build_object(
-            'id', gs.id,
-            'name', gs.name,
-            'physicalQuantity', gs.physical_quantity,
-            'budgetOverridePerHamper', gs.budget_override_per_hamper,
-            'sortOrder', gs.sort_order,
-            'createdAt', gs.created_at,
-            'updatedAt', gs.updated_at,
-            'lines', coalesce((
-              select pg_catalog.jsonb_agg(
-                pg_catalog.jsonb_build_object(
-                  'id', pl.id,
-                  'catalogRowId', pl.catalog_row_id,
-                  'sourceFingerprint', pl.source_fingerprint,
-                  'goldcode', pl.goldcode,
-                  'barcode', pl.barcode,
-                  'productName', pl.product_name,
-                  'quantityPerHamper', pl.quantity_per_hamper,
-                  'appliedUnitPrice', pl.applied_unit_price,
-                  'regularUnitPrice', pl.regular_unit_price,
-                  'discountPercentage', pl.discount_percentage,
-                  'rawDisplayPrice', pl.raw_display_price,
-                  'promotionNote', pl.promotion_note,
-                  'pricePresentation', pl.price_presentation,
-                  'snapshotReleaseId', pl.snapshot_release_id,
-                  'snapshotDate', pl.snapshot_date
-                )
-                order by pl.created_at, pl.id
-              )
-              from public.hamper_product_lines pl
-              where pl.gift_set_id = gs.id
-            ), '[]'::jsonb)
-          )
-          order by gs.sort_order, gs.created_at, gs.id
-        )
-        from public.hamper_gift_sets gs
-        where gs.context_id = v_context.id
-      ), '[]'::jsonb)
-    ) into v_result;
-  end if;
-  return v_result;
-end;
+  from public.hamper_contexts c
+  left join public.hamper_customers customer on customer.id = c.customer_id
+  where c.id = p_context_id;
 $function$;
 
 revoke all on function private.hamper_context_json(uuid) from public, anon, authenticated;
