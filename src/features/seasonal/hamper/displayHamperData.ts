@@ -211,6 +211,14 @@ function isValidDisplayContext(value: unknown): value is DisplayContextWorkingSt
     || (context.activeGiftSetId !== null && !context.giftSets.some((giftSet) => giftSet.id === context.activeGiftSetId))) {
     return false;
   }
+  if (context.edit !== undefined && context.supplement !== undefined) return false;
+  if (context.supplement !== undefined) {
+    const supplement = context.supplement;
+    if (!supplement || typeof supplement.contextId !== 'string' || !supplement.contextId.trim()
+      || typeof supplement.customerId !== 'string' || !supplement.customerId.trim()
+      || !Number.isSafeInteger(supplement.baseRevision) || supplement.baseRevision < 1
+      || typeof supplement.contextLabel !== 'string' || !supplement.contextLabel.trim()) return false;
+  }
   if (context.edit !== undefined) {
     const edit = context.edit;
     if (!edit || edit.contextId !== context.id

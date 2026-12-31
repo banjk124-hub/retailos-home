@@ -875,7 +875,7 @@ begin
   v_events_before := (select count(*) from realtime.messages where topic='retailos:hamper:store:v1');
   v_replay := public.detach_hamper_customer(
     '30000000-0000-4000-8000-000000000043',v_context_id,
-    (select revision from public.hamper_contexts where id=v_context_id)
+    (public.get_hamper_context(v_context_id)->>'revision')::bigint
   );
   if v_replay->>'operation' <> 'detach_customer'
     or (v_replay->>'revision')::bigint <> 3
