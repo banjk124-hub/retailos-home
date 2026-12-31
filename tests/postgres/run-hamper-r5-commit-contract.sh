@@ -564,7 +564,7 @@ end
 $$;
 
 -- Optional Customer Review: Customer and Context commit in one transaction.
-do $
+do $$
 declare
   v_request_id uuid := '30000000-0000-4000-8000-000000000040';
   v_gift_set_id uuid := '40000000-0000-4000-8000-000000000040';
