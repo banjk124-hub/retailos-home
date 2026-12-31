@@ -17,7 +17,7 @@ export type HamperCommitReceipt = {
   requestId: string;
   committedAt: string;
   replayed: boolean;
-  customerId: string | null;
+  customerId?: string | null;
 };
 
 export type HamperCommittedContext = {
@@ -84,7 +84,7 @@ export async function resolveHamperCommit(requestId: string): Promise<HamperComm
       || receipt.requestId !== requestId
       || typeof receipt.committedAt !== 'string' || !receipt.committedAt
       || typeof receipt.replayed !== 'boolean'
-      || (receipt.customerId !== null && typeof receipt.customerId !== 'string')) {
+      || (receipt.customerId !== undefined && receipt.customerId !== null && typeof receipt.customerId !== 'string')) {
       throw new HamperCommitError('Biên nhận Save tra cứu được không hợp lệ.', 'unknown', 'INVALID_RESOLVED_RECEIPT');
     }
     return receipt as HamperCommitReceipt;
