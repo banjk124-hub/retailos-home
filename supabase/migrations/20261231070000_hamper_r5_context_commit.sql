@@ -460,6 +460,8 @@ begin
       or pg_catalog.jsonb_typeof(assessment.value->'state') is distinct from 'string'
       or assessment.value->>'state' not in ('sufficient','shortage','unknown')
       or pg_catalog.jsonb_typeof(assessment.value->'requiredQuantity') is distinct from 'number'
+      or not (assessment.value ?& array['snapshotSourceFingerprint','availableStock','shortageQuantity'])
+      or pg_catalog.jsonb_typeof(assessment.value->'snapshotSourceFingerprint') not in ('string','null')
       or pg_catalog.jsonb_typeof(assessment.value->'availableStock') not in ('number','null')
       or pg_catalog.jsonb_typeof(assessment.value->'shortageQuantity') not in ('number','null')
       or pg_catalog.jsonb_typeof(assessment.value->'acknowledged') is distinct from 'boolean'
@@ -484,6 +486,7 @@ begin
         assessment.value->>'state' = 'sufficient'
         and (
           (assessment.value->>'acknowledged')::boolean
+          or pg_catalog.jsonb_typeof(assessment.value->'availableStock') is distinct from 'number'
           or (assessment.value->>'availableStock')::numeric < (assessment.value->>'requiredQuantity')::numeric
           or assessment.value->'shortageQuantity' is distinct from 'null'::jsonb
           or assessment.value->'snapshotSourceFingerprint'
@@ -493,9 +496,11 @@ begin
       or (
         assessment.value->>'state' = 'shortage'
         and (
-          assessment.value->'availableStock' = 'null'::jsonb
+          pg_catalog.jsonb_typeof(assessment.value->'availableStock') is distinct from 'number'
+          or pg_catalog.jsonb_typeof(assessment.value->'shortageQuantity') is distinct from 'number'
           or (assessment.value->>'availableStock')::numeric < 0
           or (assessment.value->>'availableStock')::numeric >= (assessment.value->>'requiredQuantity')::numeric
+          or (assessment.value->>'shortageQuantity')::numeric <= 0
           or (assessment.value->>'shortageQuantity')::numeric
             <> (assessment.value->>'requiredQuantity')::numeric - (assessment.value->>'availableStock')::numeric
           or assessment.value->'snapshotSourceFingerprint'
