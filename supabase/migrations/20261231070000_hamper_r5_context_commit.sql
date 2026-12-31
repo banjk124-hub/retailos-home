@@ -187,13 +187,6 @@ as $function$
   select pg_catalog.jsonb_build_object(
     'id', c.id,
     'customerId', c.customer_id,
-    'customer', case when customer.id is null then null else pg_catalog.jsonb_build_object(
-      'id', customer.id,
-      'name', customer.customer_name,
-      'phone', customer.customer_phone,
-      'companyName', customer.company_name,
-      'taxId', customer.tax_id
-    ) end,
     'requestedHamperQuantity', c.requested_hamper_quantity,
     'budgetPerHamper', c.budget_per_hamper,
     'revision', c.revision,
@@ -242,7 +235,6 @@ as $function$
     ), '[]'::jsonb)
   )
   from public.hamper_contexts c
-  left join public.hamper_customers customer on customer.id = c.customer_id
   where c.id = p_context_id;
 $function$;
 
@@ -335,10 +327,8 @@ begin
   end if;
 
   v_customer_id := nullif(p_payload->>'customerId','')::uuid;
-  if v_customer_id is not null and not exists (
-    select 1 from public.hamper_customers c where c.id = v_customer_id
-  ) then
-    raise exception 'CUSTOMER_NOT_FOUND' using errcode = 'P0002';
+  if v_customer_id is not null then
+    raise exception 'CUSTOMER_ASSOCIATION_NOT_AVAILABLE_IN_INITIAL_RELEASE' using errcode = '22023';
   end if;
   v_evidence := p_payload->'stockEvidence';
   if pg_catalog.jsonb_typeof(v_evidence) is distinct from 'object'
