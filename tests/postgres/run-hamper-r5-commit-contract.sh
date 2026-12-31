@@ -33,7 +33,7 @@ returns void
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 begin
   if p_private is distinct from true then
     raise exception 'Hamper Broadcast must be private';
@@ -41,7 +41,7 @@ begin
   insert into realtime.messages(topic, extension, payload)
   values (p_topic, 'broadcast', p_payload);
 end;
-$;
+$$;
 create table auth.users (id uuid primary key);
 create or replace function auth.uid()
 returns uuid language sql stable
@@ -216,7 +216,7 @@ end
 $$;
 
 -- Full Context edit uses optimistic revision, preserves stable child IDs and emits one invalidation.
-do $
+do $$
 declare
   v_context_id uuid;
   v_context jsonb;
@@ -284,10 +284,10 @@ begin
     raise exception 'One successful aggregate edit must emit exactly one additional invalidation';
   end if;
 end
-$;
+$$;
 
 -- Reusing one actor/request key with a different payload must fail without a second Context.
-do $
+do $$
 begin
   begin
     perform public.save_hamper_context(
@@ -357,7 +357,7 @@ end
 $$;
 
 -- A parent update rolled back by its caller must not leak an invalidation.
-do $
+do $$
 declare before_count bigint; after_count bigint; v_context_id uuid;
 begin
   select (entry.value->>'contextId')::uuid into v_context_id
@@ -375,7 +375,7 @@ begin
     raise exception 'Rolled-back Context write leaked a Broadcast';
   end if;
 end
-$;
+$$;
 
 -- Two Gift Sets exercise immediate targeted deletion and idempotent replay.
 select public.save_hamper_context(
@@ -412,7 +412,7 @@ select public.save_hamper_context(
   $payload$::jsonb
 );
 
-do $
+do $$
 declare
   v_context_id uuid;
   v_revision bigint;
@@ -432,13 +432,15 @@ begin
   where (entry.value->>'contextId')::uuid = v_context_id;
 
   select (gift_set.value->>'id')::uuid into v_first_set
-  from public.get_hamper_context(v_context_id) context
-  cross join lateral pg_catalog.jsonb_array_elements(context->'giftSets') gift_set(value)
+  from pg_catalog.jsonb_array_elements(
+    (public.get_hamper_context(v_context_id))->'giftSets'
+  ) as gift_set(value)
   order by (gift_set.value->>'sortOrder')::integer
   limit 1;
   select (gift_set.value->>'id')::uuid into v_final_set
-  from public.get_hamper_context(v_context_id) context
-  cross join lateral pg_catalog.jsonb_array_elements(context->'giftSets') gift_set(value)
+  from pg_catalog.jsonb_array_elements(
+    (public.get_hamper_context(v_context_id))->'giftSets'
+  ) as gift_set(value)
   order by (gift_set.value->>'sortOrder')::integer desc
   limit 1;
 
@@ -481,10 +483,10 @@ begin
     raise exception 'Final Context delete must emit exactly one additional invalidation';
   end if;
 end
-$;
+$$;
 
 -- Stale expected revision is rejected before any child mutation.
-do $
+do $$
 declare v_context_id uuid; before_lines bigint; after_lines bigint; v_list jsonb;
 begin
   v_list := public.get_hamper_picked_list();
