@@ -327,6 +327,7 @@ export function HamperPickedList({ refreshToken, onEdit, onDeleteGiftSet, onInva
                     <span className="hamper-picked-list__entry-copy">
                       <strong>{entry.contextLabel?.trim() || 'Hamper đã pick'}</strong>
                       <small>{entry.physicalHamperCount} Hamper · {entry.productLineCount} dòng sản phẩm · {entry.giftSetCount} cấu hình</small>
+                      <small>{entry.customerAssociation === 'associated' ? 'Đơn có khách hàng liên kết' : 'Hamper đơn · không gắn khách hàng'}</small>
                       <small>Cập nhật {formatDate(entry.updatedAt)}</small>
                     </span>
                     <span className="hamper-picked-list__entry-state">Đã lưu</span>
