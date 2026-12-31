@@ -177,7 +177,7 @@ assert.match(workspace, /reviewProjection=\{reviewProjection\}/);
 assert.doesNotMatch(presentation.slice(presentation.indexOf('{reviewOpen &&'), presentation.indexOf('{exitPrompt &&')), /fetch\(|supabase|GenUI\./i);
 assert.match(presentation, /onCommit/);
 assert.match(presentation, /Lưu Hamper/);
-assert.match(presentation, /Xác minh kết quả lưu/);
+assert.match(presentation, /Kiểm tra lần lưu trước/);
 assert.match(workspace, /saveHamperContext/);
 console.log('HMP-NEXT-02 existing modal choreography boundary and projection-only rendering contract passed.');
 
