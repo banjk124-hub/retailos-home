@@ -202,7 +202,11 @@ export async function saveHamperContext(
   requestId: string,
   payload: HamperCommitPayload,
   command: HamperCommitCommand = { operation: 'create', contextId: null, expectedRevision: null },
-): Promise<{ receipt: HamperCommitReceipt; context: HamperCommittedContext }> {
+): Promise<{
+  receipt: HamperCommitReceipt;
+  context: HamperCommittedContext | null;
+  superseded: boolean;
+}> {
   if (!supabaseClient) {
     throw new HamperCommitError('Chưa cấu hình kết nối dữ liệu Hamper.', 'rejected', 'SUPABASE_NOT_CONFIGURED');
   }
@@ -247,13 +251,29 @@ export async function saveHamperContext(
   }
 
   const context = await getHamperContext(receipt.contextId);
-  if (!context || !matchesCommittedPayload(context, payload, receipt.contextId, receipt.revision)) {
+  if (context && context.revision < receipt.revision) {
     throw new HamperCommitError(
-      'Read-back không khớp đầy đủ với nội dung đã gửi. Giữ nguyên Working Session và xác minh lại.',
+      'Snapshot đọc lại cũ hơn biên nhận commit. Giữ nguyên Working Session và xác minh lại.',
       'unknown',
+      'READ_BACK_BEHIND_RECEIPT',
     );
   }
-  return { receipt: receipt as HamperCommitReceipt, context };
+
+  // A later committed revision may supersede the exact payload before read-back.
+  // The idempotency ledger receipt still proves that this request committed once;
+  // do not turn a valid replay into an endless unknown state merely because the
+  // authoritative Context has since advanced or was subsequently deleted.
+  if (context && context.revision === receipt.revision
+    && !matchesCommittedPayload(context, payload, receipt.contextId, receipt.revision)) {
+    throw new HamperCommitError(
+      'Read-back cùng revision không khớp đầy đủ với nội dung đã gửi. Giữ nguyên Working Session và xác minh lại.',
+      'unknown',
+      'READ_BACK_PAYLOAD_MISMATCH',
+    );
+  }
+
+  const superseded = !context || context.revision > receipt.revision;
+  return { receipt: receipt as HamperCommitReceipt, context, superseded };
 }
 
 /** Immediate, confirmed deletion of one Gift Set; retry always reuses the same request key. */
@@ -262,7 +282,11 @@ export async function deleteHamperGiftSet(
   contextId: string,
   giftSetId: string,
   expectedRevision: number,
-): Promise<{ receipt: HamperGiftSetDeleteReceipt; context: HamperCommittedContext | null }> {
+): Promise<{
+  receipt: HamperGiftSetDeleteReceipt;
+  context: HamperCommittedContext | null;
+  superseded: boolean;
+}> {
   if (!supabaseClient) {
     throw new HamperCommitError('Chưa cấu hình kết nối dữ liệu Hamper.', 'rejected', 'SUPABASE_NOT_CONFIGURED');
   }
@@ -300,13 +324,30 @@ export async function deleteHamperGiftSet(
   }
 
   const context = await getHamperContext(contextId);
-  if (receipt.contextDeleted ? context !== null
-    : (!context || context.revision !== receipt.revision
-      || context.giftSets.some((giftSet) => giftSet.id === giftSetId))) {
+  if (receipt.contextDeleted) {
+    if (context !== null) {
+      throw new HamperCommitError(
+        'Biên nhận cho biết Context đã bị xóa nhưng snapshot đọc lại vẫn còn bản ghi.',
+        'unknown',
+      );
+    }
+    return { receipt: receipt as HamperGiftSetDeleteReceipt, context: null, superseded: false };
+  }
+
+  if (!context) {
+    // Another committed operation removed the remaining Context after this
+    // Gift Set delete. The idempotency receipt still proves this delete ran.
+    return { receipt: receipt as HamperGiftSetDeleteReceipt, context: null, superseded: true };
+  }
+  if (context.revision < receipt.revision || context.giftSets.some((giftSet) => giftSet.id === giftSetId)) {
     throw new HamperCommitError(
       'Read-back sau xóa chưa khớp. Không gửi yêu cầu xóa mới; hãy xác minh lại bằng cùng request ID.',
       'unknown',
     );
   }
-  return { receipt: receipt as HamperGiftSetDeleteReceipt, context };
+  return {
+    receipt: receipt as HamperGiftSetDeleteReceipt,
+    context,
+    superseded: context.revision > receipt.revision,
+  };
 }
