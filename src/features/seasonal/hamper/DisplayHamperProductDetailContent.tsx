@@ -12,6 +12,7 @@ type Props = {
   addButtonRef: Ref<HTMLButtonElement>;
   addAccepted: boolean;
   detailUnavailable: boolean;
+  interactionLocked?: boolean;
   addToHamper: () => void | Promise<void>;
   close: () => void;
 };
@@ -94,10 +95,11 @@ function Disclosure({ detail }: { detail: DisplayProduct }) {
 function AddAction(props: Props) {
   // Stock is availability evidence for Review, not an Add eligibility gate.
   // Only a missing source row or ambiguous identity prevents demand selection.
-  const blocked = props.detailUnavailable || props.detail.identityAmbiguous;
-  const label = props.detailUnavailable ? 'Sản phẩm không còn trong danh sách'
-    : props.detail.identityAmbiguous ? 'Cần kiểm tra mã hàng'
-      : props.addAccepted ? 'Đã thêm vào Giỏ Hamper' : 'Thêm vào Giỏ Hamper';
+  const blocked = props.detailUnavailable || props.detail.identityAmbiguous || props.interactionLocked === true;
+  const label = props.interactionLocked ? 'Đang xác minh lần lưu trước'
+    : props.detailUnavailable ? 'Sản phẩm không còn trong danh sách'
+      : props.detail.identityAmbiguous ? 'Cần kiểm tra mã hàng'
+        : props.addAccepted ? 'Đã thêm vào Giỏ Hamper' : 'Thêm vào Giỏ Hamper';
   const stockHint = props.detail.stock === null
     ? 'Chưa rõ số lượng tồn. Bạn vẫn có thể thêm vào giỏ dự kiến và kiểm tra lại trước khi lưu.'
     : props.detail.stock <= 0
@@ -106,9 +108,9 @@ function AddAction(props: Props) {
   return (
     <div className="display-hamper__detail-add" data-detail-motion="primary-action">
       <div className="display-hamper__quantity">
-        <button type="button" onClick={() => props.setQuantity((value) => Math.max(1, value - 1))} aria-label="Giảm số lượng"><Minus size={14} /></button>
+        <button type="button" disabled={props.interactionLocked} onClick={() => props.setQuantity((value) => Math.max(1, value - 1))} aria-label="Giảm số lượng"><Minus size={14} /></button>
         <b>{props.quantity}</b>
-        <button type="button" onClick={() => props.setQuantity((value) => value + 1)} aria-label="Tăng số lượng"><Plus size={14} /></button>
+        <button type="button" disabled={props.interactionLocked} onClick={() => props.setQuantity((value) => value + 1)} aria-label="Tăng số lượng"><Plus size={14} /></button>
       </div>
       <div className="display-hamper__add-control">
         <button
