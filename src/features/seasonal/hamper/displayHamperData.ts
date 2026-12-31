@@ -15,12 +15,13 @@ export type { DisplayPrice } from './displayPriceParser';
 
 export const DISPLAY_CATALOG_UPDATED_EVENT = 'retailos:hamper-display-catalog-updated';
 const DATABASE_NAME = 'retailos-hamper-display-cache';
-const DATABASE_VERSION = 3;
+const DATABASE_VERSION = 4;
 const META_STORE = 'meta';
 const PRODUCT_STORE = 'products';
 const LEGACY_WORKING_STORE = 'working';
 const ACTIVE_WORKING_STORE = 'working-active';
 const WORKING_SESSIONS_STORE = 'working-sessions';
+const PICKED_CONTEXT_STORE = 'picked-contexts';
 
 export type DisplayProduct = {
   rowId: string;
@@ -104,6 +105,23 @@ export type DisplayWorkingState = {
 
 export type DisplayWorkingSession = DisplayWorkingState & {
   retainedAt: string;
+};
+
+export type DisplayPickedContextCacheRecord<T = unknown> = {
+  contextId: string;
+  revision: number;
+  updatedAt: string;
+  value: T;
+};
+
+type DisplayPickedContextCacheRow<T = unknown> = DisplayPickedContextCacheRecord<T> & {
+  userId: string;
+};
+
+type DisplayPickedContextCacheMeta = {
+  id: string;
+  verifiedAt: string;
+  contextCount: number;
 };
 
 function textAt(row: SeasonalProductRow, index: number): string {
@@ -213,6 +231,10 @@ function openDatabase(): Promise<IDBDatabase> {
         const sessions = db.createObjectStore(WORKING_SESSIONS_STORE, { keyPath: ['userId', 'sessionId'] });
         sessions.createIndex('by-user', 'userId', { unique: false });
       }
+      if (!db.objectStoreNames.contains(PICKED_CONTEXT_STORE)) {
+        const pickedContexts = db.createObjectStore(PICKED_CONTEXT_STORE, { keyPath: ['userId', 'contextId'] });
+        pickedContexts.createIndex('by-user', 'userId', { unique: false });
+      }
 
       if (event.oldVersion < 2 && db.objectStoreNames.contains(LEGACY_WORKING_STORE)) {
         const legacyStore = transaction.objectStore(LEGACY_WORKING_STORE);
@@ -303,6 +325,108 @@ function openDatabase(): Promise<IDBDatabase> {
     request.onerror = () => reject(request.error ?? new Error('Không thể mở Display Hamper cache.'));
     request.onblocked = () => reject(new Error('Display Hamper cache đang được nâng cấp ở tab khác.'));
   });
+}
+
+export async function readDisplayPickedContextCache<T = unknown>(
+  userId: string,
+): Promise<{ records: DisplayPickedContextCacheRecord<T>[]; verifiedAt: string | null }> {
+  if (!userId.trim()) throw new Error('Thiếu tài khoản để đọc Picked Hamper cache.');
+  const db = await openDatabase();
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction([PICKED_CONTEXT_STORE, META_STORE], 'readonly');
+      const rowsRequest = tx.objectStore(PICKED_CONTEXT_STORE).index('by-user').getAll(userId);
+      const metaRequest = tx.objectStore(META_STORE).get('picked-list:' + userId);
+      let rows: DisplayPickedContextCacheRow<T>[] = [];
+      let meta: DisplayPickedContextCacheMeta | undefined;
+      let loaded = 0;
+      const finish = () => {
+        if (++loaded !== 2) return;
+        if (!meta) {
+          if (rows.length > 0) { reject(new Error('Picked Hamper cache thiếu mốc xác minh.')); return; }
+          resolve({ records: [], verifiedAt: null });
+          return;
+        }
+        if (!Number.isSafeInteger(meta.contextCount) || meta.contextCount !== rows.length
+          || typeof meta.verifiedAt !== 'string' || !Number.isFinite(Date.parse(meta.verifiedAt))
+          || rows.some((row) => row.userId !== userId || typeof row.contextId !== 'string'
+            || !row.contextId || !Number.isSafeInteger(row.revision) || row.revision < 1
+            || typeof row.updatedAt !== 'string' || !row.value || typeof row.value !== 'object')) {
+          reject(new Error('Picked Hamper cache không toàn vẹn; cần tải lại từ dữ liệu chung.'));
+          return;
+        }
+        resolve({ records: rows.map(({ userId: _userId, ...record }) => record), verifiedAt: meta.verifiedAt });
+      };
+      rowsRequest.onsuccess = () => { rows = Array.isArray(rowsRequest.result) ? rowsRequest.result as DisplayPickedContextCacheRow<T>[] : []; finish(); };
+      metaRequest.onsuccess = () => { meta = metaRequest.result as DisplayPickedContextCacheMeta | undefined; finish(); };
+      rowsRequest.onerror = () => reject(rowsRequest.error ?? new Error('Không thể đọc Picked Hamper cache.'));
+      metaRequest.onerror = () => reject(metaRequest.error ?? new Error('Không thể đọc mốc xác minh Picked Hamper.'));
+      tx.onerror = () => reject(tx.error ?? new Error('Picked Hamper cache read failed.'));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+/** Replace one account's committed projection atomically, then verify the full read-back. */
+export async function replaceDisplayPickedContextCache<T = unknown>(
+  userId: string,
+  records: readonly DisplayPickedContextCacheRecord<T>[],
+): Promise<string> {
+  if (!userId.trim()) throw new Error('Thiếu tài khoản để cập nhật Picked Hamper cache.');
+  const ids = new Set<string>();
+  for (const record of records) {
+    if (!record.contextId.trim() || !Number.isSafeInteger(record.revision) || record.revision < 1
+      || !record.updatedAt || !record.value || typeof record.value !== 'object' || ids.has(record.contextId)) {
+      throw new Error('Dữ liệu Picked Hamper trả về không hợp lệ hoặc trùng Context.');
+    }
+    ids.add(record.contextId);
+  }
+  const verifiedAt = new Date().toISOString();
+  const db = await openDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction([PICKED_CONTEXT_STORE, META_STORE], 'readwrite');
+      const store = tx.objectStore(PICKED_CONTEXT_STORE);
+      const cursor = store.index('by-user').openKeyCursor(IDBKeyRange.only(userId));
+      let verificationError: Error | null = null;
+      cursor.onerror = () => { try { tx.abort(); } catch {} };
+      cursor.onsuccess = () => {
+        const current = cursor.result;
+        if (current) {
+          store.delete(current.primaryKey);
+          current.continue();
+          return;
+        }
+        for (const record of records) store.put({ ...record, userId } satisfies DisplayPickedContextCacheRow<T>);
+        tx.objectStore(META_STORE).put({
+          id: 'picked-list:' + userId,
+          verifiedAt,
+          contextCount: records.length,
+        } satisfies DisplayPickedContextCacheMeta);
+        const readBack = store.index('by-user').getAll(userId);
+        readBack.onerror = () => { try { tx.abort(); } catch {} };
+        readBack.onsuccess = () => {
+          const rows = readBack.result as DisplayPickedContextCacheRow<T>[];
+          const actual = new Map(rows.map((row) => [row.contextId, row]));
+          if (actual.size !== records.length || records.some((expected) => {
+            const found = actual.get(expected.contextId);
+            return !found || found.revision !== expected.revision || found.updatedAt !== expected.updatedAt
+              || JSON.stringify(found.value) !== JSON.stringify(expected.value);
+          })) {
+            verificationError = new Error('Picked Hamper cache không khớp sau khi ghi.');
+            try { tx.abort(); } catch {}
+          }
+        };
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(verificationError ?? tx.error ?? new Error('Không thể cập nhật Picked Hamper cache.'));
+      tx.onabort = () => reject(verificationError ?? tx.error ?? new Error('Picked Hamper cache transaction aborted.'));
+    });
+    return verifiedAt;
+  } finally {
+    db.close();
+  }
 }
 
 function computeProjectionFingerprint(rows: readonly DisplayProduct[]): string {
