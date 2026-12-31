@@ -75,6 +75,9 @@ assert.match(reviewPresentation, /onReviewCustomerSelectionChange/);
 assert.match(commitGateway, /get_hamper_mutation_result/);
 assert.match(commitGateway, /customerSelection\.kind === 'existing'/);
 assert.match(commitGateway, /customerSelection\.kind === 'new'/);
+assert.match(commitGateway, /matchesSupplementStockEvidence/);
+assert.match(commitGateway, /operation !== 'supplement'[\s\S]*?sameNullableInteger\(context\.requestedHamperQuantity/);
+assert.match(customerMigration, /v_merged_evidence[\s\S]*?v_context\.stock_evidence->'assessments'[\s\S]*?v_evidence->'assessments'/);
 assert.match(displayWorkspace, /kiểm tra lại bằng đúng yêu cầu cũ, không tạo bản ghi mới/);
 assert.match(reviewPresentation, /commitState\.status !== 'unknown'/);
 
