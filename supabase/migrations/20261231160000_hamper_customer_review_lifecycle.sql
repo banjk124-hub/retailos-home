@@ -708,3 +708,63 @@ $function$;
 revoke all on function public.get_hamper_mutation_result(uuid) from public, anon, authenticated;
 grant execute on function public.get_hamper_mutation_result(uuid) to authenticated;
 
+
+-- Picked List needs only an association flag. Customer IDs and PII are excluded
+-- from the shared list projection; the explicit Context detail RPC is used on Edit.
+create or replace function public.get_hamper_picked_list()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+declare
+  v_result jsonb;
+begin
+  if auth.uid() is null or not (select private.retailos_can_access_operational_data()) then
+    raise exception 'Operational employee session required.' using errcode = '42501';
+  end if;
+  select coalesce(
+    pg_catalog.jsonb_agg(
+      pg_catalog.jsonb_build_object(
+        'contextId', c.id,
+        'contextLabel', (
+          select gs.name
+          from public.hamper_gift_sets gs
+          where gs.context_id = c.id
+          order by gs.sort_order, gs.created_at, gs.id
+          limit 1
+        ),
+        'customerAssociation', case when c.customer_id is null then 'none' else 'associated' end,
+        'requestedHamperQuantity', c.requested_hamper_quantity,
+        'budgetPerHamper', c.budget_per_hamper,
+        'giftSetCount', (
+          select count(*) from public.hamper_gift_sets gs where gs.context_id = c.id
+        ),
+        'physicalHamperCount', (
+          select coalesce(sum(gs.physical_quantity),0)
+          from public.hamper_gift_sets gs where gs.context_id = c.id
+        ),
+        'productLineCount', (
+          select count(*)
+          from public.hamper_product_lines pl
+          join public.hamper_gift_sets gs on gs.id = pl.gift_set_id
+          where gs.context_id = c.id
+        ),
+        'revision', c.revision,
+        'createdAt', c.created_at,
+        'updatedAt', c.updated_at,
+        'context', private.hamper_context_json(c.id) - 'customerId'
+      )
+      order by c.updated_at desc
+    ),
+    '[]'::jsonb
+  )
+  into v_result
+  from public.hamper_contexts c;
+
+  return pg_catalog.jsonb_build_object('contexts', coalesce(v_result,'[]'::jsonb));
+end;
+$function$;
+revoke all on function public.get_hamper_picked_list() from public, anon, authenticated;
+grant execute on function public.get_hamper_picked_list() to authenticated;
