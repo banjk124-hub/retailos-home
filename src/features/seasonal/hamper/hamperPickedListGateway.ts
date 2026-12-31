@@ -122,7 +122,7 @@ export async function fetchHamperPickedList(): Promise<HamperPickedListResult> {
         throw new Error('Picked Hamper cache không khớp với mốc xác minh.');
       }
       return parsed;
-    });
+    }).sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
     return { entries, source: 'cache', verifiedAt: cached.verifiedAt, refreshError };
   } catch (cacheError) {
     throw new Error(refreshError + ' ' + (cacheError instanceof Error ? cacheError.message : 'Không thể đọc bản đã lưu trên thiết bị.'));
