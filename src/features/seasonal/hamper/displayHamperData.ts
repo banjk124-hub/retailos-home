@@ -487,7 +487,7 @@ export async function readDisplayPendingCommitIntent<T = unknown>(
         if (row.userId !== userId || row.sessionId !== sessionId
           || typeof row.requestId !== 'string' || !row.requestId
           || typeof row.createdAt !== 'string' || !Number.isFinite(Date.parse(row.createdAt))
-          || !row.payload || typeof row.payload !== 'object') {
+          || !row.payload || typeof row.payload !== 'object' || Array.isArray(row.payload)) {
           reject(new Error('Yêu cầu Save đang chờ trên thiết bị không toàn vẹn.'));
           return;
         }
