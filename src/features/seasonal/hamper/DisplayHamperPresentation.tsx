@@ -15,6 +15,7 @@ import type { ContextReviewProjection } from './contextReviewModel';
 import type { DisplayContextWorkingState, DisplayGiftSetWorkingState } from './contextWorkingModel';
 import type { ContextStockReview } from './contextStockReviewModel';
 import type { HamperCommitReceipt } from './hamperCommitGateway';
+import type { ContextMergeConflict } from './contextThreeWayMerge';
 import { createNoCustomerReviewRoutingState, getReviewRoutingReadiness } from './contextReviewRoutingModel';
 import type {
   DisplayProduct,
@@ -86,10 +87,19 @@ export interface DisplayHamperPresentationProps {
   stockReview: ContextStockReview;
   onAcknowledgeStockException: (assessmentKey: string, acknowledged: boolean) => void;
   commitState: {
-    status: 'idle' | 'saving' | 'rejected' | 'unknown' | 'success';
+    status: 'idle' | 'saving' | 'rejected' | 'unknown' | 'success' | 'conflict';
     message: string;
     receipt: HamperCommitReceipt | null;
   };
+  mergeReview: {
+    context: DisplayContextWorkingState;
+    conflicts: ContextMergeConflict[];
+    remoteRevision: number;
+    resolutions: Record<string, 'local' | 'remote'>;
+  } | null;
+  editLoading: boolean;
+  onResolveMergeConflict: (conflictId: string, choice: 'local' | 'remote') => void;
+  onRetryEditConflict: () => void | Promise<void>;
   onCommit: () => void | Promise<void>;
   onFinishCommit: () => void | Promise<void>;
   closeReview: () => void | Promise<void>;
@@ -104,6 +114,25 @@ export interface DisplayHamperPresentationProps {
 }
 
 type PresentationRootProps = DisplayHamperPresentationProps & { platform: RetailPlatform };
+
+function mergeConflictValueLabel(value: unknown): string {
+  if (value === null || value === undefined) return 'Đã xóa / không đặt';
+  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') return String(value);
+  if (Array.isArray(value)) return value.length + ' mục';
+  if (typeof value === 'object') {
+    const record = value as Record<string, unknown>;
+    const name = record.name ?? record.productName ?? record.label;
+    const quantity = record.physicalQuantity ?? record.quantity;
+    const lines = Array.isArray(record.lines) ? record.lines.length : null;
+    const parts = [
+      typeof name === 'string' ? name : 'Nội dung cấu hình',
+      typeof quantity === 'number' ? quantity + ' Hamper' : '',
+      lines !== null ? lines + ' dòng hàng' : '',
+    ].filter(Boolean);
+    return parts.join(' · ');
+  }
+  return 'Không có dữ liệu';
+}
 
 function money(value: number): string {
   return new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(value) + ' ₫';
@@ -132,7 +161,8 @@ function DisplayHamperExperienceView({
   resumeSavedSession, discardInterruptedWorking, deleteSavedSession, deleteAllSavedSessions,
   detail, detailBackdropRef, detailDialogRef, closeProductDetail, detailQuantity,
   setDetailQuantity, addButtonRef, addAccepted, detailUnavailable, addToHamper,
-  reviewOpen, reviewProjection, stockReview, onAcknowledgeStockException, commitState, onCommit, onFinishCommit, closeReview, exitPrompt, exitPromptMode, scopeId, resolveExitPrompt,
+  reviewOpen, reviewProjection, stockReview, onAcknowledgeStockException, commitState, mergeReview, editLoading,
+  onResolveMergeConflict, onRetryEditConflict, onCommit, onFinishCommit, closeReview, exitPrompt, exitPromptMode, scopeId, resolveExitPrompt,
   scannerOpen, cameraLeaseRequest, handleScannerDetected, closeScanner,
 }: DisplayHamperPresentationProps) {
   // Every Detail exit trigger delegates to the Workspace lifecycle coordinator.
@@ -423,7 +453,9 @@ function DisplayHamperExperienceView({
 
       {reviewOpen && <DisplayHamperDecisionPresentation platform={platform} kind="review" dialogRef={reviewDialogRef} labelledBy="display-review-title" onBackdropDismiss={() => void closeReview()}>
           <button type="button" className="display-hamper__sheet-close" onClick={() => void closeReview()} aria-label="Đóng rà soát"><X size={18} /></button>
-          <span>CONTEXT · REVIEW</span><h2 id="display-review-title">Rà soát Giỏ Hamper</h2>
+          <span>{context?.edit ? 'CONTEXT · EDIT · REVISION ' + context.edit.baseRevision : 'CONTEXT · REVIEW'}</span>
+          <h2 id="display-review-title">{context?.edit ? 'Rà soát cập nhật Context' : 'Rà soát Giỏ Hamper'}</h2>
+          {editLoading && <p role="status">Đang tải bản Context đã lưu…</p>}
           <p>{reviewProjection.summary.giftSetCount} cấu hình · {reviewProjection.summary.physicalHamperCount} Hamper · {reviewProjection.summary.itemCount} đơn vị · {reviewProjection.summary.total === null ? 'Tổng chưa thể xác định' : money(reviewProjection.summary.total)}.</p>
           {reviewProjection.summary.requestedHamperQuantity !== null && reviewProjection.summary.quantityVariance !== null && <p>
             Yêu cầu {reviewProjection.summary.requestedHamperQuantity} Hamper · Đang cấu hình {reviewProjection.summary.physicalHamperCount} · {reviewProjection.summary.quantityVariance < 0 ? 'Thiếu ' + Math.abs(reviewProjection.summary.quantityVariance) : reviewProjection.summary.quantityVariance > 0 ? 'Vượt ' + reviewProjection.summary.quantityVariance : 'Đúng số lượng yêu cầu'}.
@@ -494,7 +526,7 @@ function DisplayHamperExperienceView({
                           <input
                             type="checkbox"
                             checked={entry.acknowledged}
-                            disabled={commitState.status === 'saving' || commitState.status === 'unknown' || commitState.status === 'success'}
+                            disabled={commitState.status === 'saving' || commitState.status === 'unknown' || commitState.status === 'success' || commitState.status === 'conflict'}
                             onChange={(event) => onAcknowledgeStockException(entry.assessmentKey!, event.currentTarget.checked)}
                           />
                           <span>Tôi đã xem và chấp nhận ngoại lệ tồn cho sản phẩm này.</span>
@@ -512,6 +544,36 @@ function DisplayHamperExperienceView({
             {stockReview.acknowledgementMissingCount > 0
               && <p className="display-hamper__stock-review-guidance">Cần xác nhận riêng từng ngoại lệ trước khi Review có thể thông qua phần kiểm tra tồn.</p>}
           </section>
+          {mergeReview && (
+            <section className="display-hamper__merge-review" aria-labelledby="display-merge-review-title">
+              <header>
+                <span>REVISION {mergeReview.remoteRevision}</span>
+                <h3 id="display-merge-review-title">Đối chiếu thay đổi trên các thiết bị</h3>
+                <p>Các trường không bị sửa chồng lấn đã được hợp nhất tự động. Với từng trường dưới đây, chọn giá trị muốn giữ trước khi lưu revision mới.</p>
+              </header>
+              <div className="display-hamper__merge-conflicts">
+                {mergeReview.conflicts.map((entry) => (
+                  <article className="display-hamper__merge-conflict" key={entry.id}>
+                    <strong>{entry.label}</strong>
+                    <div className="display-hamper__merge-values">
+                      <div><span>BẢN GỐC</span><p>{mergeConflictValueLabel(entry.baseValue)}</p></div>
+                      <div><span>THIẾT BỊ NÀY</span><p>{mergeConflictValueLabel(entry.localValue)}</p></div>
+                      <div><span>DỮ LIỆU CHUNG</span><p>{mergeConflictValueLabel(entry.remoteValue)}</p></div>
+                    </div>
+                    <div className="display-hamper__merge-actions">
+                      <button type="button" onClick={() => onResolveMergeConflict(entry.id, 'local')}>
+                        Giữ bản đang sửa
+                      </button>
+                      <button type="button" onClick={() => onResolveMergeConflict(entry.id, 'remote')}>
+                        Dùng bản chung
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+              <small>Còn {mergeReview.conflicts.length} trường cần lựa chọn. Không có thay đổi nào được ghi lên máy chủ trong bước đối chiếu.</small>
+            </section>
+          )}
           {reviewProjection.issues.length > 0 && <div className="display-hamper__review-issues" aria-label="Kết quả kiểm tra">
             {reviewProjection.issues.map((entry, index) => <p key={entry.code + ':' + (entry.giftSetId ?? 'context') + ':' + (entry.rowId ?? 'composition') + ':' + index} data-review-severity={entry.severity}>
               <strong>{entry.severity === 'blocking' ? 'Cần xử lý' : entry.severity === 'warning' ? 'Cảnh báo' : 'Thông tin'}</strong>
@@ -540,6 +602,8 @@ function DisplayHamperExperienceView({
                 className="display-hamper__commit"
                 disabled={
                   commitState.status === 'saving'
+                  || commitState.status === 'conflict'
+                  || Boolean(mergeReview)
                   || (commitState.status !== 'unknown'
                     && (!reviewProjection.isLocallyReviewable
                       || !stockReview.canProceed
@@ -551,13 +615,18 @@ function DisplayHamperExperienceView({
                 {commitState.status === 'saving' ? 'Đang lưu Context…'
                   : commitState.status === 'unknown' ? 'Xác minh kết quả lưu'
                     : commitState.status === 'rejected' ? 'Thử lưu lại'
-                      : 'Lưu Hamper'}
+                      : context?.edit ? 'Lưu cập nhật' : 'Lưu Hamper'}
               </button>
+              {commitState.status === 'conflict' && !mergeReview && context?.edit && (
+                <button type="button" className="display-hamper__secondary" onClick={() => void onRetryEditConflict()}>
+                  Đối chiếu lại dữ liệu chung
+                </button>
+              )}
               <button
                 type="button"
                 className="display-hamper__secondary"
                 onClick={() => void closeReview()}
-                disabled={commitState.status === 'saving' || commitState.status === 'unknown'}
+                disabled={commitState.status === 'saving' || commitState.status === 'unknown' || commitState.status === 'conflict' || Boolean(mergeReview)}
               >
                 Quay lại Giỏ Hamper
               </button>
