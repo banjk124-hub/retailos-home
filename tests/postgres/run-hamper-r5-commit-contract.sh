@@ -806,6 +806,11 @@ begin
     or (v_context->>'budgetPerHamper')::bigint <> 50000 then
     raise exception 'Supplement must preserve the existing Context request quantity and common budget';
   end if;
+  if jsonb_array_length(v_context->'stockEvidence'->'assessments') <> 2
+    or v_context->'stockEvidence'->'assessments'->0->>'rowId' <> 'row-customer-40'
+    or v_context->'stockEvidence'->'assessments'->1->>'rowId' <> 'row-customer-supplement-40' then
+    raise exception 'Supplement must preserve prior stock assessments and append new evidence';
+  end if;
   if jsonb_array_length(v_context->'giftSets') <> 2
     or (v_context->'giftSets'->0->>'id')::uuid <> v_original_gift_set_id
     or (v_context->'giftSets'->1->>'id')::uuid <> v_supplement_gift_set_id
