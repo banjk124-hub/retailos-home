@@ -44,8 +44,8 @@ grep -q "hamper_customer_deletions" "$tmp_dir/deletion-ledger.list" || {
   echo "Deletion-ledger backup misses its replay table." >&2
   exit 1
 }
-pg_restore --data-only --inserts --no-owner --no-acl --exit-on-error --file="$restore_sql" "$dump"
-pg_restore --data-only --inserts --no-owner --no-acl --exit-on-error --file="$ledger_sql" "$ledger_dump"
+pg_restore --data-only --no-owner --no-acl --exit-on-error --file="$restore_sql" "$dump"
+pg_restore --data-only --no-owner --no-acl --exit-on-error --file="$ledger_sql" "$ledger_dump"
 
 {
   cat <<'SQL'
