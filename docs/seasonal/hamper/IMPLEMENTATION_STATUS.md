@@ -1300,3 +1300,30 @@ This release remains the R4B-approved no-Customer/no-PII slice. Customer associa
 - Physical iOS Safari, Android Chrome, low/medium device, real network reconnect and multi-device staff acceptance remain outstanding.
 
 The Customer Lifecycle migration `20261231160000_hamper_customer_review_lifecycle.sql` remains source-only. The linked Supabase project migration history does not yet include it. No live DEV schema changes or Production changes have been made. Do not merge or apply this migration until the gates above are closed and exact-final-head CI is green.
+
+## 2027-01-01 — PR #443 final-state sync and release-preparation audit
+
+**Status:** Runtime source was audited against the owner-confirmed frontend-first contract and corrected on `fix/hamper-vertical-reconstruction-20261231`. The branch is still not merged or device-accepted. The Customer lifecycle migration remains source-only pending exact-head verification and explicit DEV rollout.
+
+### Confirmed business/runtime boundaries
+
+- Create/Edit/Supplement remain local Working State until the final Review/Save action. Product Line and Gift Set content micro-edits inside Edit are part of that one aggregate Commit.
+- Picked List lifecycle actions have separate Commit boundaries: deleting one Gift Set, detaching a Customer, and cascade-deleting a Customer are individually confirmed server transactions with expected-scope/revision and idempotency protection.
+- The frontend owns composition, calculations, local validation, unsaved intent, conflict presentation and IndexedDB cache. Supabase owns authorization, atomic Commit, revision/idempotency and authoritative final state.
+- Realtime is invalidation-only. Devices fetch the latest authoritative projection on invalidation, app open, foreground return and reconnect. Missed notifications collapse into the latest snapshot; there is no event replay, persistent change-feed cursor or continuous polling.
+- A stale editor compares its base, local intent and latest server state. Non-conflicting changes merge; conflicting edit/delete changes remain visible for explicit employee choice. A remote Customer detach is now reflected in the active Review selection and is surfaced to the employee.
+- After successful Save, the committed Context ID is carried back to Picked List; the list waits for a server snapshot, expands that exact row, scrolls it into view and restores keyboard focus.
+- A multi-day offline device does not need intermediate operations or a deletion archive. On reconnect, the current authoritative snapshot replaces its committed cache; deleted objects are absent, and an old Edit cannot recreate them.
+
+### Backup scope removed
+
+- The scheduled DEV R2/AGE backup workflow, backup/restore scripts, backup-specific documentation and encrypted restore contract were removed from this PR.
+- The backup-only `private.hamper_customer_deletions` replay ledger was removed from the Customer lifecycle migration. Normal mutation idempotency and audit metadata remain; neither is a recoverable copy of deleted business data.
+- R2 remains part of the existing RetailOS snapshot distribution architecture where applicable; it is not a Hamper business backup dependency or gate.
+
+### Remaining verification
+
+- Run and inspect exact-head RetailOS CI, R4 PostgreSQL proof and R5/R6/R7 PostgreSQL lifecycle contract after the final source changes.
+- Apply the final R6 migration to the linked DEV Supabase project only after those checks; verify migration history, permissions, RLS, advisors and committed invalidation/catch-up. Production is excluded.
+- Verify the Supabase project-level private-channel setting before staff use. The available project metadata does not expose that dashboard setting.
+- Physical iOS Safari, Android Chrome, Tablet portrait/landscape, desktop and real two-device concurrency/reconnect remain acceptance tests. CI or PostgreSQL fixtures must not be represented as physical-device acceptance.
