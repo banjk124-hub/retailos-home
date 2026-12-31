@@ -1298,7 +1298,7 @@ test('Hamper Review defaults to a valid no-Customer Context without requiring Cu
   await expect(routing).toContainText('Chưa gắn khách hàng');
   await expect(routing).toContainText('Context hiện tại chưa gắn Customer');
   await expect(routing).toContainText('Không tạo hồ sơ khách hàng trống');
-  await expect(review.getByRole('button', { name: 'Lưu Hamper' })).toBeDisabled();
+  await expect(review.getByRole('button', { name: 'Lưu Hamper' })).toBeEnabled();
 });
 
 test('Hamper Review binds shortage acknowledgement to the exact Seasonal snapshot on Desktop', async ({ page }) => {
@@ -1332,7 +1332,7 @@ test('Hamper Review binds shortage acknowledgement to the exact Seasonal snapsho
   await expect(acknowledgement).not.toBeChecked();
   await acknowledgement.check();
   await expect(acknowledgement).toBeChecked();
-  await expect(review.getByRole('button', { name: 'Lưu Hamper' })).toBeDisabled();
+  await expect(review.getByRole('button', { name: 'Lưu Hamper' })).toBeEnabled();
   await expect(review).toContainText('chưa được lưu thành bằng chứng của Context');
 
   await page.evaluate(async () => {
@@ -1461,7 +1461,7 @@ test('Hamper Review exposes shortage acknowledgement on Mobile', async ({ page }
   await expect(acknowledgement).not.toBeChecked();
   await acknowledgement.check();
   await expect(acknowledgement).toBeChecked();
-  await expect(review.getByRole('button', { name: 'Lưu Hamper' })).toBeDisabled();
+  await expect(review.getByRole('button', { name: 'Lưu Hamper' })).toBeEnabled();
 });
 
 test('Hamper Mobile Detail separates a never-started session from an active Basket session', async ({ page }) => {
