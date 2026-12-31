@@ -102,7 +102,7 @@ create index hamper_product_lines_gift_set_idx
 create table private.hamper_mutations (
   actor_user_id uuid not null references auth.users(id),
   request_id uuid not null,
-  operation text not null check (operation in ('create','supplement','edit')),
+  operation text not null check (operation in ('create','supplement','edit','delete_gift_set')),
   payload_hash text not null check (payload_hash ~ '^[0-9a-f]{64}$'),
   result jsonb,
   created_at timestamptz not null default now(),
@@ -165,6 +165,64 @@ create policy hamper_gift_sets_read_operational
       select 1 from public.hamper_contexts c where c.id = context_id
     )
   );
+-- R6: private store-scoped invalidation only. Never broadcast business rows or Customer PII.
+create or replace function private.broadcast_hamper_context_invalidation()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_context_id uuid;
+  v_revision bigint;
+  v_action text;
+begin
+  if tg_op = 'DELETE' then
+    v_context_id := old.id;
+    v_revision := old.revision + 1;
+    v_action := 'deleted';
+  else
+    v_context_id := new.id;
+    v_revision := new.revision;
+    v_action := case when tg_op = 'INSERT' then 'created' else 'updated' end;
+  end if;
+
+  perform realtime.send(
+    pg_catalog.jsonb_build_object(
+      'event_type', 'context.changed',
+      'event_id', gen_random_uuid(),
+      'context_id', v_context_id,
+      'revision', v_revision,
+      'action', v_action
+    ),
+    'context.changed',
+    'retailos:hamper:store:v1',
+    true
+  );
+
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
+end;
+$function$;
+revoke all on function private.broadcast_hamper_context_invalidation()
+  from public, anon, authenticated;
+
+drop trigger if exists hamper_context_invalidation_after_commit on public.hamper_contexts;
+create trigger hamper_context_invalidation_after_commit
+  after insert or update or delete on public.hamper_contexts
+  for each row execute function private.broadcast_hamper_context_invalidation();
+
+-- Only active operational employees may receive the one store-level invalidation channel.
+grant select on table realtime.messages to authenticated;
+create policy hamper_receive_private_broadcast
+  on realtime.messages
+  for select to authenticated
+  using (
+    (select private.retailos_can_access_operational_data())
+    and extension = 'broadcast'
+    and topic = 'retailos:hamper:store:v1'
+  );
+
 create policy hamper_product_lines_read_operational
   on public.hamper_product_lines for select to authenticated
   using (
@@ -720,3 +778,169 @@ $function$;
 revoke all on function public.get_hamper_picked_list()
   from public, anon, authenticated;
 grant execute on function public.get_hamper_picked_list() to authenticated;
+
+ 
+-- R7: delete one committed Hamper configuration (Gift Set) as an immediate,
+-- explicitly confirmed operation. The parent Context revision advances once.
+-- Deleting its final Gift Set deletes the now-empty Context.
+create or replace function private.delete_hamper_gift_set_impl(
+  p_request_id uuid,
+  p_context_id uuid,
+  p_gift_set_id uuid,
+  p_expected_revision bigint
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_actor_id uuid;
+  v_context public.hamper_contexts%rowtype;
+  v_existing_hash text;
+  v_existing_result jsonb;
+  v_payload_hash text;
+  v_claimed integer;
+  v_gift_set_count integer;
+  v_before_revision bigint;
+  v_after_revision bigint;
+  v_context_deleted boolean := false;
+  v_result jsonb;
+begin
+  v_actor_id := (select auth.uid());
+  if v_actor_id is null or not (select private.retailos_can_access_operational_data()) then
+    raise exception 'Operational employee session required.' using errcode = '42501';
+  end if;
+  if p_request_id is null or p_context_id is null or p_gift_set_id is null
+    or p_expected_revision is null or p_expected_revision < 1 then
+    raise exception 'DELETE_GIFT_SET_ARGUMENTS_REQUIRED' using errcode = '22023';
+  end if;
+
+  v_payload_hash := pg_catalog.encode(
+    extensions.digest(
+      pg_catalog.convert_to(
+        pg_catalog.jsonb_build_object(
+          'operation', 'delete_gift_set',
+          'contextId', p_context_id,
+          'giftSetId', p_gift_set_id,
+          'expectedRevision', p_expected_revision
+        )::text,
+        'UTF8'
+      ),
+      'sha256'
+    ),
+    'hex'
+  );
+
+  insert into private.hamper_mutations (
+    actor_user_id, request_id, operation, payload_hash
+  ) values (
+    v_actor_id, p_request_id, 'delete_gift_set', v_payload_hash
+  )
+  on conflict (actor_user_id, request_id) do nothing;
+  get diagnostics v_claimed = row_count;
+
+  if v_claimed = 0 then
+    select m.payload_hash, m.result
+      into v_existing_hash, v_existing_result
+    from private.hamper_mutations m
+    where m.actor_user_id = v_actor_id and m.request_id = p_request_id
+    for update;
+    if v_existing_hash is distinct from v_payload_hash then
+      raise exception 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD' using errcode = '22000';
+    end if;
+    if v_existing_result is null then
+      raise exception 'IDEMPOTENCY_RESULT_PENDING' using errcode = '40001';
+    end if;
+    return v_existing_result || pg_catalog.jsonb_build_object('replayed', true);
+  end if;
+
+  select * into v_context
+  from public.hamper_contexts c
+  where c.id = p_context_id
+  for update;
+  if not found then
+    raise exception 'CONTEXT_NOT_FOUND' using errcode = 'P0002';
+  end if;
+  if v_context.revision <> p_expected_revision then
+    raise exception 'STALE_CONTEXT_REVISION' using errcode = '40001';
+  end if;
+  if not exists (
+    select 1 from public.hamper_gift_sets gs
+    where gs.id = p_gift_set_id and gs.context_id = p_context_id
+    for update
+  ) then
+    raise exception 'GIFT_SET_NOT_FOUND' using errcode = 'P0002';
+  end if;
+
+  v_before_revision := v_context.revision;
+  select count(*) into v_gift_set_count
+  from public.hamper_gift_sets gs
+  where gs.context_id = p_context_id;
+
+  delete from public.hamper_gift_sets
+  where id = p_gift_set_id and context_id = p_context_id;
+
+  if v_gift_set_count = 1 then
+    delete from public.hamper_contexts where id = p_context_id;
+    v_after_revision := v_before_revision + 1;
+    v_context_deleted := true;
+  else
+    update public.hamper_contexts
+    set revision = revision + 1,
+        updated_by = v_actor_id,
+        updated_at = now()
+    where id = p_context_id
+      and revision = p_expected_revision
+    returning revision into v_after_revision;
+    if not found then
+      raise exception 'STALE_CONTEXT_REVISION' using errcode = '40001';
+    end if;
+  end if;
+
+  insert into private.hamper_audit_log (
+    actor_user_id, operation, aggregate_type, aggregate_id,
+    before_revision, after_revision, request_id
+  ) values (
+    v_actor_id, 'delete-gift-set', 'context', p_context_id,
+    v_before_revision, v_after_revision, p_request_id
+  );
+
+  v_result := pg_catalog.jsonb_build_object(
+    'contextId', p_context_id,
+    'giftSetId', p_gift_set_id,
+    'revision', v_after_revision,
+    'contextDeleted', v_context_deleted,
+    'operation', 'delete_gift_set',
+    'requestId', p_request_id,
+    'committedAt', now(),
+    'replayed', false
+  );
+  update private.hamper_mutations
+  set result = v_result
+  where actor_user_id = v_actor_id and request_id = p_request_id;
+  return v_result;
+end;
+$function$;
+revoke all on function private.delete_hamper_gift_set_impl(uuid,uuid,uuid,bigint)
+  from public, anon, authenticated;
+
+create or replace function public.delete_hamper_gift_set(
+  p_request_id uuid,
+  p_context_id uuid,
+  p_gift_set_id uuid,
+  p_expected_revision bigint
+)
+returns jsonb
+language sql
+security definer
+set search_path = ''
+as $function$
+  select private.delete_hamper_gift_set_impl(
+    p_request_id, p_context_id, p_gift_set_id, p_expected_revision
+  );
+$function$;
+revoke all on function public.delete_hamper_gift_set(uuid,uuid,uuid,bigint)
+  from public, anon, authenticated;
+grant execute on function public.delete_hamper_gift_set(uuid,uuid,uuid,bigint)
+  to authenticated;
