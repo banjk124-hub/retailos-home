@@ -517,10 +517,17 @@ export async function saveDisplayPendingCommitIntent<T = unknown>(
       const tx = db.transaction(PENDING_COMMIT_STORE, 'readwrite');
       const store = tx.objectStore(PENDING_COMMIT_STORE);
       let validationError: Error | null = null;
-      const current = store.get([userId, sessionId]);
+      const current = store.getAll();
       current.onerror = () => { try { tx.abort(); } catch {} };
       current.onsuccess = () => {
-        const existing = current.result as DisplayPendingCommitIntentRow<T> | undefined;
+        const rows = current.result as DisplayPendingCommitIntentRow<T>[];
+        const otherSessionIntent = rows.find((row) => row.userId === userId && row.sessionId !== sessionId);
+        if (otherSessionIntent) {
+          validationError = new Error('Một phiên làm việc khác đang có yêu cầu Save chưa được xác minh. Hãy quay lại phiên đó trước khi lưu phiên mới.');
+          try { tx.abort(); } catch {}
+          return;
+        }
+        const existing = rows.find((row) => row.userId === userId && row.sessionId === sessionId);
         if (existing && (existing.requestId !== intent.requestId
           || JSON.stringify(existing.payload) !== JSON.stringify(intent.payload))) {
           validationError = new Error('Phiên này đã có yêu cầu Save chưa được giải quyết. Không được tạo yêu cầu mới.');
