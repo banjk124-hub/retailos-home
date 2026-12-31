@@ -172,10 +172,10 @@ export function HamperReviewCustomerSection({ selection, onChange, locked = fals
                 </button>
                 <button
                   type="button"
-                  className={selection.destination?.kind === 'supplement' ? 'is-selected' : ''}
-                  aria-pressed={selection.destination?.kind === 'supplement'}
+                  className={selection.destination?.kind === 'supplement-select' || selection.destination?.kind === 'supplement' ? 'is-selected' : ''}
+                  aria-pressed={selection.destination?.kind === 'supplement-select' || selection.destination?.kind === 'supplement'}
                   disabled={disabled}
-                  onClick={() => onChange({ ...selection, destination: null })}
+                  onClick={() => onChange({ ...selection, destination: { kind: 'supplement-select' } })}
                 >
                   <strong>Bổ sung đơn hiện có</strong>
                   <small>Thêm cấu hình Hamper mới; không sửa các cấu hình cũ.</small>
@@ -186,7 +186,7 @@ export function HamperReviewCustomerSection({ selection, onChange, locked = fals
                   Đang chọn: {selection.destination.context.contextLabel || 'Đơn Hamper'}
                 </p>
               )}
-              {!selection.destination && (
+              {selection.destination?.kind === 'supplement-select' && (
                 <div className="display-hamper__review-contexts">
                   {contextsLoading && <p role="status">Đang tải các đơn đủ điều kiện…</p>}
                   {contextsError && (
@@ -217,7 +217,7 @@ export function HamperReviewCustomerSection({ selection, onChange, locked = fals
                   )}
                 </div>
               )}
-              {!selection.destination && !contextsLoading && !contextsError && contexts.length > 0 && (
+              {selection.destination?.kind === 'supplement-select' && !contextsLoading && !contextsError && contexts.length > 0 && (
                 <small className="display-hamper__review-destination-hint">Chọn một đơn bên dưới hoặc chọn “Tạo đơn mới” để tiếp tục.</small>
               )}
             </div>
