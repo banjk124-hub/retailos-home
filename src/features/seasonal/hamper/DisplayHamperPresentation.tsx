@@ -457,14 +457,14 @@ function DisplayHamperExperienceView({
 
       {reviewOpen && <DisplayHamperDecisionPresentation platform={platform} kind="review" dialogRef={reviewDialogRef} labelledBy="display-review-title" onBackdropDismiss={() => void closeReview()}>
           <button type="button" className="display-hamper__sheet-close" onClick={() => void closeReview()} aria-label="Đóng rà soát"><X size={18} /></button>
-          <span>{context?.edit ? 'CONTEXT · EDIT · REVISION ' + context.edit.baseRevision : 'CONTEXT · REVIEW'}</span>
-          <h2 id="display-review-title">{context?.edit ? 'Rà soát cập nhật Context' : 'Rà soát Giỏ Hamper'}</h2>
+          <span className="display-hamper__review-eyebrow">{context?.edit ? 'CONTEXT · EDIT · REVISION ' + context.edit.baseRevision : 'CONTEXT · REVIEW'}</span>
+          <h2 className="display-hamper__review-title" id="display-review-title">{context?.edit ? 'Rà soát cập nhật Context' : 'Rà soát Giỏ Hamper'}</h2>
           {editLoading && <p role="status">Đang tải bản Context đã lưu…</p>}
-          <p>{reviewProjection.summary.giftSetCount} cấu hình · {reviewProjection.summary.physicalHamperCount} Hamper · {reviewProjection.summary.itemCount} đơn vị · {reviewProjection.summary.total === null ? 'Tổng chưa thể xác định' : money(reviewProjection.summary.total)}.</p>
-          {reviewProjection.summary.requestedHamperQuantity !== null && reviewProjection.summary.quantityVariance !== null && <p>
+          <p className="display-hamper__review-summary">{reviewProjection.summary.giftSetCount} cấu hình · {reviewProjection.summary.physicalHamperCount} Hamper · {reviewProjection.summary.itemCount} đơn vị · {reviewProjection.summary.total === null ? 'Tổng chưa thể xác định' : money(reviewProjection.summary.total)}.</p>
+          {reviewProjection.summary.requestedHamperQuantity !== null && reviewProjection.summary.quantityVariance !== null && <p className="display-hamper__review-quantity">
             Yêu cầu {reviewProjection.summary.requestedHamperQuantity} Hamper · Đang cấu hình {reviewProjection.summary.physicalHamperCount} · {reviewProjection.summary.quantityVariance < 0 ? 'Thiếu ' + Math.abs(reviewProjection.summary.quantityVariance) : reviewProjection.summary.quantityVariance > 0 ? 'Vượt ' + reviewProjection.summary.quantityVariance : 'Đúng số lượng yêu cầu'}.
           </p>}
-          <p>{reviewProjection.blockingCount} vấn đề cấu hình · {reviewProjection.warningCount} cảnh báo · {stockReview.acknowledgementMissingCount} ngoại lệ tồn chưa xác nhận.</p>
+          <p className="display-hamper__review-validation-summary">{reviewProjection.blockingCount} vấn đề cấu hình · {reviewProjection.warningCount} cảnh báo · {stockReview.acknowledgementMissingCount} ngoại lệ tồn chưa xác nhận.</p>
           <HamperReviewCustomerSection
             selection={reviewCustomerSelection}
             onChange={onReviewCustomerSelectionChange}
