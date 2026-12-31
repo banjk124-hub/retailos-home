@@ -170,7 +170,7 @@ export async function saveHamperContext(
 
   const receipt = saveResult as Partial<HamperCommitReceipt> | null;
   if (!receipt || typeof receipt.contextId !== 'string' || !receipt.contextId
-    || !Number.isSafeInteger(receipt.revision) || (receipt.revision ?? 0) < 1
+    || typeof receipt.revision !== 'number' || !Number.isSafeInteger(receipt.revision) || receipt.revision < 1
     || receipt.operation !== 'create' || receipt.requestId !== requestId
     || typeof receipt.committedAt !== 'string' || !receipt.committedAt
     || typeof receipt.replayed !== 'boolean') {
