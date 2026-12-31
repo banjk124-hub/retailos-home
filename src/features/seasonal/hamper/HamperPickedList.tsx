@@ -345,6 +345,10 @@ export function HamperPickedList({
         </div>
       </div>
 
+      {customerActionError && !customerAction && (
+        <p className="hamper-picked-list__state is-error" role="alert">{customerActionError}</p>
+      )}
+
       {loading && !result && (
         <div className="hamper-picked-list__loading" role="status">
           <small>Chưa có bản danh sách trên thiết bị. Đang kiểm tra các đơn đã lưu…</small>

@@ -61,7 +61,17 @@ assert.match(commitGateway, /payload\.customerId \?\? null\) !== selectedCustome
 assert.match(commitGateway, /SUPPLEMENT_DESTINATION_MISMATCH/);
 assert.match(commitGateway, /const rejectedCodes = new Set\(\['22003'/);
 assert.match(displayWorkspace, /Keep the same idempotency key/);
-assert.doesNotMatch(reviewPresentation, /destination\?\.kind === 'supplement'|Bổ sung vào đơn/);
+assert.match(reviewPresentation, /context\?\.supplement/);
+assert.match(reviewPresentation, /Bổ sung vào đơn/);
+assert.match(reviewPresentation, /Bộ mới được thêm riêng/);
+assert.match(displayWorkspace, /initialSupplementContextId/);
+assert.match(displayWorkspace, /operation: 'supplement'/);
+assert.match(displayWorkspace, /destination: \{ kind: 'supplement'/);
+assert.match(displayWorkspace, /onRetrySupplementConflict/);
+assert.match(workspace, /onSupplement=\{\(contextId\) => openDisplay\(undefined, contextId\)\}/);
+assert.match(presentation, /Bổ sung bộ mới/);
+assert.match(presentation, /Gỡ khách hàng/);
+assert.match(presentation, /Xóa khách hàng/);
 assert.match(reviewPresentation, /: 'Lưu Hamper'/);
 assert.match(reviewPresentation, /Kiểm tra lần lưu trước/);
 assert.match(customerGateway, /never in IndexedDB/);
@@ -126,7 +136,10 @@ assert.match(customerMigration, /create or replace function public\.get_hamper_c
 assert.match(customerMigration, /create or replace function public\.get_hamper_mutation_result/);
 assert.match(customerMigration, /'customerAssociation', case when c\.customer_id is null then 'none' else 'associated' end/);
 assert.match(customerMigration, /private\.hamper_context_json\(c\.id\) - 'customerId'/);
-assert.doesNotMatch(customerMigration.slice(customerMigration.indexOf('create or replace function public.get_hamper_picked_list()')), /'customerName'/);
+const pickedListProjection = customerMigration.slice(customerMigration.indexOf('create or replace function public.get_hamper_picked_list()'));
+assert.match(pickedListProjection, /'customerName', customer\\.customer_name/);
+assert.match(pickedListProjection, /'customerPhone', customer\\.customer_phone/);
+assert.doesNotMatch(pickedListProjection, /'companyName'|'taxId'/);
 
 assert.match(visual, /@media\(max-width:900px\)/);
 assert.match(visual, /prefers-reduced-motion:reduce/);

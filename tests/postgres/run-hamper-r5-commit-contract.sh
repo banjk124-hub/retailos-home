@@ -898,6 +898,9 @@ begin
   -- Reattach through a fresh Context and verify Customer deletion cascades only that Customer's data.
   v_payload := jsonb_set(v_payload,'{customerId}',to_jsonb(v_customer_id::text));
   v_payload := v_payload - 'customer';
+  v_gift_set_id := '40000000-0000-4000-8000-000000000044';
+  v_payload := jsonb_set(v_payload,'{giftSets,0,id}',to_jsonb(v_gift_set_id::text));
+  v_payload := jsonb_set(v_payload,'{stockEvidence,assessments,0,giftSetIds,0}',to_jsonb(v_gift_set_id::text));
   v_replay := public.save_hamper_context(
     '30000000-0000-4000-8000-000000000044','create',null,null,v_payload
   );
