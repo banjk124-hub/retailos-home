@@ -63,6 +63,35 @@ type MergeReviewState = {
   remoteRevision: number;
   resolutions: Record<string, 'local' | 'remote'>;
 };
+
+function normalizeFrozenHamperCommit(value: unknown): FrozenHamperCommit | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const record = value as Record<string, unknown>;
+  if (record.payload && typeof record.payload === 'object' && !Array.isArray(record.payload)
+    && record.command && typeof record.command === 'object' && !Array.isArray(record.command)) {
+    const command = record.command as Record<string, unknown>;
+    if ((command.operation === 'create'
+        && command.contextId === null && command.expectedRevision === null)
+      || (command.operation === 'edit'
+        && typeof command.contextId === 'string' && command.contextId.length > 0
+        && typeof command.expectedRevision === 'number' && Number.isSafeInteger(command.expectedRevision)
+        && command.expectedRevision > 0)) {
+      return { payload: record.payload as ReturnType<typeof buildHamperCommitPayload>, command: command as HamperCommitCommand };
+    }
+    return null;
+  }
+
+  // Compatibility with the earlier R5 create-only intent format. Reuse the
+  // exact payload and request ID; never mint a new idempotency key on recovery.
+  if (Array.isArray(record.giftSets) && record.stockEvidence
+    && typeof record.stockEvidence === 'object' && 'requestedHamperQuantity' in record) {
+    return {
+      payload: record as ReturnType<typeof buildHamperCommitPayload>,
+      command: { operation: 'create', contextId: null, expectedRevision: null },
+    };
+  }
+  return null;
+}
 type ExitPromptMode = 'exit' | 'switch';
 type SessionCandidate = DisplayWorkingState | DisplayWorkingSession;
 
@@ -1229,6 +1258,10 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
     try {
       const latest = await getHamperContext(localContext.edit.contextId);
       if (!latest) {
+        lastRemoteRevisionRef.current = Math.max(
+          lastRemoteRevisionRef.current,
+          contextInvalidations[localContext.edit.contextId]?.revision ?? localContext.edit.baseRevision,
+        );
         setMergeReview(null);
         const message = 'Context này đã bị xóa trên máy chủ. Working State cục bộ vẫn được giữ; hệ thống không tự tạo Context khác hoặc ghi đè bản đã xóa.';
         setWorkingStateError(message);
@@ -1330,9 +1363,17 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
         throw new HamperCommitError('Working Session chưa có định danh cục bộ để bảo vệ yêu cầu Save.', 'rejected', 'WORKING_SESSION_REQUIRED');
       }
       if (!pendingCommitRef.current) {
-        const persisted = await readDisplayPendingCommitIntent<FrozenHamperCommit>(scopeId, sessionId);
+        const persisted = await readDisplayPendingCommitIntent<unknown>(scopeId, sessionId);
         if (persisted) {
-          pendingCommitRef.current = { requestId: persisted.requestId, payload: persisted.payload };
+          const frozen = normalizeFrozenHamperCommit(persisted.payload);
+          if (!frozen) {
+            throw new HamperCommitError(
+              'Yêu cầu Save đang chờ không thể giải mã an toàn. Hệ thống giữ nguyên khóa idempotency và không tạo giao dịch mới.',
+              'unknown',
+              'PENDING_COMMIT_FORMAT_UNSUPPORTED',
+            );
+          }
+          pendingCommitRef.current = { requestId: persisted.requestId, payload: frozen };
         }
       }
       if (!pendingCommitRef.current) {
@@ -1475,9 +1516,17 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
     const sessionId = sessionIdRef.current;
     if (scopeId && sessionId) {
       try {
-        const pending = await readDisplayPendingCommitIntent<FrozenHamperCommit>(scopeId, sessionId);
+        const pending = await readDisplayPendingCommitIntent<unknown>(scopeId, sessionId);
         if (pending) {
-          pendingCommitRef.current = { requestId: pending.requestId, payload: pending.payload };
+          const frozen = normalizeFrozenHamperCommit(pending.payload);
+          if (!frozen) {
+            throw new HamperCommitError(
+              'Yêu cầu Save cũ trên thiết bị không đúng cấu trúc. Hệ thống giữ nguyên khóa idempotency và không tạo giao dịch thay thế.',
+              'unknown',
+              'PENDING_COMMIT_FORMAT_UNSUPPORTED',
+            );
+          }
+          pendingCommitRef.current = { requestId: pending.requestId, payload: frozen };
           setCommitState({
             status: 'unknown',
             message: 'Tìm thấy yêu cầu Save đã gửi trước đó nhưng chưa được xác minh đến cùng. Hệ thống sẽ kiểm tra lại bằng đúng yêu cầu cũ, không tạo bản ghi mới.',
