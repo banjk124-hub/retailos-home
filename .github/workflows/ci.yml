@@ -60,6 +60,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: hamper-phase2b-geometry
+          retention-days: 7
           path: |
             test-results/**/hamper-phase2b/**
             test-results/**/*-basket-*.png
@@ -73,6 +74,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: retailos-ui-runtime-evidence
+          retention-days: 2
           path: |
             test-results/**/*.png
             test-results/**/*.json

@@ -56,6 +56,7 @@ insert into auth.users(id) values ('10000000-0000-4000-8000-000000000001');
 SQL
 
 psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261231095357_hamper_r5_context_commit.sql
+psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261231160000_hamper_customer_review_lifecycle.sql
 
 psql -v ON_ERROR_STOP=1 <<'SQL'
 insert into public.hamper_customers (
@@ -562,6 +563,427 @@ begin
 end
 $$;
 
+-- Optional Customer Review: Customer and Context commit in one transaction.
+do $$
+declare
+  v_request_id uuid := '30000000-0000-4000-8000-000000000040';
+  v_gift_set_id uuid := '40000000-0000-4000-8000-000000000040';
+  v_receipt jsonb;
+  v_replay jsonb;
+  v_context jsonb;
+  v_list jsonb;
+  v_search jsonb;
+  v_customer jsonb;
+  v_payload jsonb;
+  v_bad_payload jsonb;
+  v_supplement_payload jsonb;
+  v_targets jsonb;
+  v_original_gift_set_id uuid := '40000000-0000-4000-8000-000000000040';
+  v_supplement_gift_set_id uuid := '40000000-0000-4000-8000-000000000042';
+  v_original_line_id uuid;
+  v_customer_id uuid;
+  v_context_id uuid;
+  v_events_before bigint;
+begin
+  v_payload := jsonb_build_object(
+    'customerId', null,
+    'customer', jsonb_build_object(
+      'customerName', 'Review Customer 40',
+      'customerPhone', '0912345678'
+    ),
+    'requestedHamperQuantity', 1,
+    'budgetPerHamper', 50000,
+    'stockEvidence', jsonb_build_object(
+      'snapshotReleaseId', 'release-2026-12-31',
+      'snapshotDate', '2026-12-31',
+      'snapshotCommitId', 'snapshot-commit-1',
+      'sourceSchemaVersion', '1',
+      'sourceProcessorVersion', 1,
+      'sourceRowSetFingerprint', 'source-rows-fingerprint',
+      'parserVersion', 7,
+      'processedAt', '2026-12-31T05:00:00.000Z',
+      'projectionFingerprint', 'projection-fingerprint',
+      'assessments', jsonb_build_array(jsonb_build_object(
+        'rowId', 'row-customer-40',
+        'name', 'Customer Fixture Product',
+        'sourceFingerprint', 'customer-source-fingerprint-40',
+        'snapshotReleaseId', 'release-2026-12-31',
+        'snapshotDate', '2026-12-31',
+        'snapshotSourceFingerprint', 'customer-source-fingerprint-40',
+        'state', 'sufficient',
+        'requiredQuantity', 1,
+        'availableStock', 5,
+        'shortageQuantity', null,
+        'acknowledged', false,
+        'giftSetIds', jsonb_build_array(v_gift_set_id::text)
+      ))
+    ),
+    'giftSets', jsonb_build_array(jsonb_build_object(
+      'id', v_gift_set_id,
+      'name', 'Customer Review Set',
+      'physicalQuantity', 1,
+      'budgetOverridePerHamper', null,
+      'sortOrder', 0,
+      'lines', jsonb_build_array(jsonb_build_object(
+        'catalogRowId', 'row-customer-40',
+        'sourceFingerprint', 'customer-source-fingerprint-40',
+        'goldcode', '000040',
+        'barcode', '8930000000040',
+        'productName', 'Customer Fixture Product',
+        'quantityPerHamper', 1,
+        'appliedUnitPrice', 50000,
+        'regularUnitPrice', null,
+        'discountPercentage', null,
+        'rawDisplayPrice', '50000',
+        'promotionNote', null,
+        'pricePresentation', 'single'
+      ))
+    ))
+  );
+
+  select count(*) into v_events_before
+  from realtime.messages
+  where topic = 'retailos:hamper:store:v1';
+
+  v_receipt := public.save_hamper_context(
+    v_request_id, 'create', null, null, v_payload
+  );
+  v_context_id := (v_receipt->>'contextId')::uuid;
+  v_customer_id := (v_receipt->>'customerId')::uuid;
+
+  if v_customer_id is null or v_receipt->>'replayed' <> 'false' then
+    raise exception 'Customer Review Save did not return a new associated Context receipt';
+  end if;
+  v_context := public.get_hamper_context(v_context_id);
+  if (v_context->>'customerId')::uuid <> v_customer_id then
+    raise exception 'Customer identity was not linked to the committed Context';
+  end if;
+  v_customer := public.get_hamper_customer(v_customer_id);
+  if v_customer->>'customerName' <> 'Review Customer 40'
+    or v_customer->>'customerPhone' <> '0912345678' then
+    raise exception 'New Customer was not persisted with the Context transaction';
+  end if;
+  -- Private audit rows are verified after RESET ROLE below.
+
+  v_search := public.search_hamper_customers('0912345678');
+  if jsonb_array_length(v_search->'customers') <> 1
+    or (v_search->'customers'->0->>'id')::uuid <> v_customer_id then
+    raise exception 'Targeted Customer phone search failed';
+  end if;
+  v_search := public.search_hamper_customers('Review Customer 40');
+  if jsonb_array_length(v_search->'customers') <> 1 then
+    raise exception 'Targeted Customer name-prefix search failed';
+  end if;
+  if v_customer->>'customerName' <> 'Review Customer 40'
+    or v_customer->>'customerPhone' <> '0912345678' then
+    raise exception 'Targeted Customer detail read failed';
+  end if;
+  v_targets := public.get_hamper_customer_contexts(v_customer_id);
+  if jsonb_array_length(v_targets->'contexts') <> 1
+    or (v_targets->'contexts'->0->>'contextId')::uuid <> v_context_id then
+    raise exception 'Customer-scoped supplement candidate list failed';
+  end if;
+
+  v_list := public.get_hamper_picked_list();
+  if not exists (
+    select 1
+    from pg_catalog.jsonb_array_elements(v_list->'contexts') entry(value)
+    where (entry.value->>'contextId')::uuid = v_context_id
+      and entry.value->>'customerAssociation' = 'associated'
+      and not (entry.value->'context' ? 'customerId')
+  ) then
+    raise exception 'Picked List must expose only Customer association state, not Customer ID';
+  end if;
+  if not exists (
+    select 1
+    from pg_catalog.jsonb_array_elements(v_list->'contexts') entry(value)
+    where (entry.value->>'contextId')::uuid = v_context_id
+      and entry.value->'customer'->>'id' = v_customer_id::text
+      and entry.value->'customer'->>'customerName' = 'Review Customer 40'
+      and entry.value->'customer'->>'customerPhone' = '0912345678'
+  ) then
+    raise exception 'Picked List must expose the Customer name/phone to employees inside Hamper';
+  end if;
+  if v_list::text like '%taxId%' or v_list::text like '%companyName%' then
+    raise exception 'Picked List must not expose unused company/MST fields';
+  end if;
+  if exists (
+    select 1 from realtime.messages
+    where topic = 'retailos:hamper:store:v1'
+      and (payload::text like '%Review Customer 40%' or payload::text like '%0912345678%')
+  ) then
+    raise exception 'Realtime invalidation must never contain Customer PII';
+  end if;
+  if (select count(*) from realtime.messages where topic = 'retailos:hamper:store:v1')
+    <> v_events_before + 1 then
+    raise exception 'Customer + Context commit must emit only one Context invalidation';
+  end if;
+
+  -- The same request key replays the receipt without retaining Customer PII
+  -- in the mutation ledger; only Customer-draft presence is fingerprinted.
+  v_bad_payload := jsonb_set(
+    jsonb_set(v_payload, '{customer,customerName}', to_jsonb('Different Retry Name'::text)),
+    '{customer,customerPhone}', to_jsonb('0999999999'::text)
+  );
+  v_replay := public.save_hamper_context(v_request_id, 'create', null, null, v_bad_payload);
+  if v_replay->>'replayed' <> 'true'
+    or (v_replay->>'contextId')::uuid <> v_context_id
+    or (v_replay->>'customerId')::uuid <> v_customer_id then
+    raise exception 'Customer commit idempotency did not replay the original receipt';
+  end if;
+  v_search := public.search_hamper_customers('0912345678');
+  if jsonb_array_length(v_search->'customers') <> 1
+    or (v_search->'customers'->0->>'id')::uuid <> v_customer_id then
+    raise exception 'Idempotent Customer retry created a duplicate Customer';
+  end if;
+  v_search := public.search_hamper_customers('0999999999');
+  if jsonb_array_length(v_search->'customers') <> 0 then
+    raise exception 'Customer retry unexpectedly changed the committed profile';
+  end if;
+
+  -- Supplement appends a new configuration and preserves every prior child ID.
+  select (line.value->>'id')::uuid into v_original_line_id
+  from pg_catalog.jsonb_array_elements(
+    public.get_hamper_context(v_context_id)->'giftSets'->0->'lines'
+  ) line(value)
+  limit 1;
+
+  v_supplement_payload := jsonb_build_object(
+    'customerId', v_customer_id,
+    -- Deliberately different Context-level values prove supplement cannot
+    -- overwrite the existing request quantity or common budget.
+    'requestedHamperQuantity', 9,
+    'budgetPerHamper', 999000,
+    'stockEvidence', jsonb_build_object(
+      'snapshotReleaseId', 'release-2026-12-31',
+      'snapshotDate', '2026-12-31',
+      'snapshotCommitId', 'snapshot-commit-supplement-1',
+      'sourceSchemaVersion', '1',
+      'sourceProcessorVersion', 1,
+      'sourceRowSetFingerprint', 'source-rows-supplement',
+      'parserVersion', 7,
+      'processedAt', '2026-12-31T05:10:00.000Z',
+      'projectionFingerprint', 'projection-supplement',
+      'assessments', jsonb_build_array(jsonb_build_object(
+        'rowId', 'row-customer-supplement-40',
+        'name', 'Supplement Fixture Product',
+        'sourceFingerprint', 'supplement-source-fingerprint-40',
+        'snapshotReleaseId', 'release-2026-12-31',
+        'snapshotDate', '2026-12-31',
+        'snapshotSourceFingerprint', 'supplement-source-fingerprint-40',
+        'state', 'sufficient',
+        'requiredQuantity', 1,
+        'availableStock', 7,
+        'shortageQuantity', null,
+        'acknowledged', false,
+        'giftSetIds', jsonb_build_array(v_supplement_gift_set_id::text)
+      ))
+    ),
+    'giftSets', jsonb_build_array(jsonb_build_object(
+      'id', v_supplement_gift_set_id,
+      'name', 'Supplement Set 42',
+      'physicalQuantity', 1,
+      'budgetOverridePerHamper', null,
+      'sortOrder', 0,
+      'lines', jsonb_build_array(jsonb_build_object(
+        'catalogRowId', 'row-customer-supplement-40',
+        'sourceFingerprint', 'supplement-source-fingerprint-40',
+        'goldcode', '000042',
+        'barcode', '8930000000042',
+        'productName', 'Supplement Fixture Product',
+        'quantityPerHamper', 1,
+        'appliedUnitPrice', 42000,
+        'regularUnitPrice', null,
+        'discountPercentage', null,
+        'rawDisplayPrice', '42000',
+        'promotionNote', null,
+        'pricePresentation', 'single'
+      ))
+    ))
+  );
+
+  v_events_before := (select count(*) from realtime.messages where topic = 'retailos:hamper:store:v1');
+  v_replay := public.save_hamper_context(
+    '30000000-0000-4000-8000-000000000042',
+    'supplement',
+    v_context_id,
+    (v_receipt->>'revision')::bigint,
+    v_supplement_payload
+  );
+  if v_replay->>'operation' <> 'supplement'
+    or (v_replay->>'contextId')::uuid <> v_context_id
+    or (v_replay->>'revision')::bigint <> (v_receipt->>'revision')::bigint + 1 then
+    raise exception 'Supplement did not advance the target Context revision';
+  end if;
+  v_context := public.get_hamper_context(v_context_id);
+  if (v_context->>'requestedHamperQuantity')::integer <> 1
+    or (v_context->>'budgetPerHamper')::bigint <> 50000 then
+    raise exception 'Supplement must preserve the existing Context request quantity and common budget';
+  end if;
+  if jsonb_array_length(v_context->'stockEvidence'->'assessments') <> 2
+    or v_context->'stockEvidence'->'assessments'->0->>'rowId' <> 'row-customer-40'
+    or v_context->'stockEvidence'->'assessments'->1->>'rowId' <> 'row-customer-supplement-40' then
+    raise exception 'Supplement must preserve prior stock assessments and append new evidence';
+  end if;
+  if jsonb_array_length(v_context->'giftSets') <> 2
+    or (v_context->'giftSets'->0->>'id')::uuid <> v_original_gift_set_id
+    or (v_context->'giftSets'->1->>'id')::uuid <> v_supplement_gift_set_id
+    or (v_context->'giftSets'->0->'lines'->0->>'id')::uuid <> v_original_line_id
+    or (v_context->'giftSets'->1->>'sortOrder')::integer <= (v_context->'giftSets'->0->>'sortOrder')::integer then
+    raise exception 'Supplement must append a new Gift Set and preserve original Gift Set/Product Line identity';
+  end if;
+  if (select count(*) from realtime.messages where topic = 'retailos:hamper:store:v1') <> v_events_before+1 then
+    raise exception 'One supplement transaction must emit one final-state invalidation';
+  end if;
+  v_replay := public.save_hamper_context(
+    '30000000-0000-4000-8000-000000000042',
+    'supplement',
+    v_context_id,
+    (v_receipt->>'revision')::bigint,
+    v_supplement_payload
+  );
+  if v_replay->>'replayed' <> 'true'
+    or jsonb_array_length(public.get_hamper_context(v_context_id)->'giftSets') <> 2 then
+    raise exception 'Supplement idempotency replay duplicated a Gift Set';
+  end if;
+
+  v_replay := public.get_hamper_mutation_result(v_request_id);
+  if (v_replay->>'customerId')::uuid <> v_customer_id
+    or v_replay ? 'customerName' or v_replay ? 'customerPhone' then
+    raise exception 'Idempotency recovery must return the PII-free Customer receipt';
+  end if;
+
+  -- A failed Context validation after Customer insertion must roll the
+  -- Customer back too; no orphan profile may survive an invalid aggregate.
+  v_bad_payload := jsonb_set(v_payload, '{customer,customerName}', to_jsonb('Atomic Rollback Customer'::text));
+  v_bad_payload := jsonb_set(v_bad_payload, '{stockEvidence,snapshotCommitId}', to_jsonb(''::text));
+  begin
+    perform public.save_hamper_context(
+      '30000000-0000-4000-8000-000000000041','create',null,null,v_bad_payload
+    );
+    raise exception 'expected invalid stock provenance rejection';
+  exception when sqlstate '22023' then
+    null;
+  end;
+  v_search := public.search_hamper_customers('Atomic Rollback Customer');
+  if jsonb_array_length(v_search->'customers') <> 0 then
+    raise exception 'Rejected aggregate leaked a partially created Customer';
+  end if;
+
+
+  -- Detach affects only the selected Context and preserves all Gift Sets/Product Lines.
+  v_events_before := (select count(*) from realtime.messages where topic='retailos:hamper:store:v1');
+  v_replay := public.detach_hamper_customer(
+    '30000000-0000-4000-8000-000000000043',v_context_id,
+    (public.get_hamper_context(v_context_id)->>'revision')::bigint
+  );
+  if v_replay->>'operation' <> 'detach_customer'
+    or (v_replay->>'revision')::bigint <> 3
+    or (public.get_hamper_context(v_context_id)->>'customerId') is not null then
+    raise exception 'Detach must clear only the Customer relationship and advance Context revision';
+  end if;
+  if jsonb_array_length(public.get_hamper_context(v_context_id)->'giftSets') <> 2 then
+    raise exception 'Detach must preserve all Hamper configurations';
+  end if;
+  v_list := public.get_hamper_picked_list();
+  if not exists (
+    select 1 from pg_catalog.jsonb_array_elements(v_list->'contexts') entry(value)
+    where (entry.value->>'contextId')::uuid=v_context_id
+      and entry.value->>'customerAssociation'='none'
+  ) then raise exception 'Detached Context must appear as an unassociated Picked entry'; end if;
+  if (select count(*) from realtime.messages where topic='retailos:hamper:store:v1') <> v_events_before+1 then
+    raise exception 'Detach must emit one Context invalidation';
+  end if;
+
+  -- Reattach through a fresh Context and verify Customer deletion cascades only that Customer's data.
+  v_payload := jsonb_set(v_payload,'{customerId}',to_jsonb(v_customer_id::text));
+  v_payload := v_payload - 'customer';
+  v_gift_set_id := '40000000-0000-4000-8000-000000000044';
+  v_payload := jsonb_set(v_payload,'{giftSets,0,id}',to_jsonb(v_gift_set_id::text));
+  v_payload := jsonb_set(v_payload,'{stockEvidence,assessments,0,giftSetIds,0}',to_jsonb(v_gift_set_id::text));
+  v_replay := public.save_hamper_context(
+    '30000000-0000-4000-8000-000000000044','create',null,null,v_payload
+  );
+  v_context_id := (v_replay->>'contextId')::uuid;
+  v_targets := public.get_hamper_customer_delete_preview(v_customer_id);
+  if (v_targets->>'contextCount')::integer <> 1
+    or (v_targets->>'giftSetCount')::integer <> 1
+    or (v_targets->>'productLineCount')::integer <> 1 then
+    raise exception 'Customer delete preview must report the exact cascade scope';
+  end if;
+  v_events_before := (select count(*) from realtime.messages where topic='retailos:hamper:store:v1');
+  v_replay := public.delete_hamper_customer(
+    '30000000-0000-4000-8000-000000000045',v_customer_id,1,1,1
+  );
+  if v_replay->>'operation' <> 'delete_customer'
+    or (v_replay->>'contextCount')::integer <> 1 then
+    raise exception 'Customer deletion receipt does not confirm the selected cascade scope';
+  end if;
+  v_customer := public.get_hamper_customer(v_customer_id);
+  if v_customer is not null then
+    raise exception 'Customer profile must be absent after the confirmed cascade';
+  end if;
+  v_list := public.get_hamper_picked_list();
+  if exists (
+    select 1
+    from pg_catalog.jsonb_array_elements(v_list->'contexts') entry(value)
+    where entry.value->>'contextId' = v_context_id::text
+  ) then
+    raise exception 'Deleted Context must be absent from the authoritative Picked List projection';
+  end if;
+  v_replay := public.delete_hamper_customer(
+    '30000000-0000-4000-8000-000000000045',v_customer_id,1,1,1
+  );
+  if v_replay->>'replayed' <> 'true' then raise exception 'Customer deletion retry must replay the same receipt'; end if;
+  if (select count(*) from realtime.messages where topic='retailos:hamper:store:v1') <> v_events_before+1 then
+    raise exception 'Customer cascade must invalidate the deleted Context once';
+  end if;
+
+  if has_table_privilege('authenticated','public.hamper_customers','select') then
+    raise exception 'Customer PII table must remain unavailable to direct authenticated queries';
+  end if;
+  if has_function_privilege('anon','public.search_hamper_customers(text)','execute')
+    or has_function_privilege('anon','public.get_hamper_customer(uuid)','execute')
+    or has_function_privilege('anon','public.get_hamper_mutation_result(uuid)','execute')
+    or has_function_privilege('anon','public.get_hamper_customer_contexts(uuid)','execute') then
+    raise exception 'Customer and idempotency lookup RPCs must not be executable by anon';
+  end if;
+end
+$$;
+
 reset role;
-select 'HMP-R5-01 aggregate, RLS, stock acknowledgement and idempotency tests passed.' as result;
+
+-- Inspect the private audit ledger as the migration owner, never as authenticated.
+do $$
+begin
+  if not exists (
+    select 1
+    from private.hamper_audit_log
+    where aggregate_type = 'customer'
+      and request_id = '30000000-0000-4000-8000-000000000040'
+  ) then
+    raise exception 'Customer creation audit was not recorded in the same transaction';
+  end if;
+end
+$$;
+
+do $$
+declare v_index_count integer;
+begin
+  select count(*) into v_index_count
+  from pg_catalog.pg_indexes
+  where schemaname='public'
+    and indexname = any(array[
+      'hamper_contexts_created_by_idx',
+      'hamper_contexts_updated_by_idx',
+      'hamper_customers_created_by_idx',
+      'hamper_customers_updated_by_idx'
+    ]);
+  if v_index_count <> 4 then
+    raise exception 'Expected all four Employee FK support indexes; found %', v_index_count;
+  end if;
+end
+$$;
+
+select 'HMP-R5/R6/R7 plus Customer Review lifecycle contract tests passed.' as result;
 SQL

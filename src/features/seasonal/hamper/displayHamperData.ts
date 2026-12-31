@@ -211,6 +211,14 @@ function isValidDisplayContext(value: unknown): value is DisplayContextWorkingSt
     || (context.activeGiftSetId !== null && !context.giftSets.some((giftSet) => giftSet.id === context.activeGiftSetId))) {
     return false;
   }
+  if (context.edit !== undefined && context.supplement !== undefined) return false;
+  if (context.supplement !== undefined) {
+    const supplement = context.supplement;
+    if (!supplement || typeof supplement.contextId !== 'string' || !supplement.contextId.trim()
+      || typeof supplement.customerId !== 'string' || !supplement.customerId.trim()
+      || !Number.isSafeInteger(supplement.baseRevision) || supplement.baseRevision < 1
+      || typeof supplement.contextLabel !== 'string' || !supplement.contextLabel.trim()) return false;
+  }
   if (context.edit !== undefined) {
     const edit = context.edit;
     if (!edit || edit.contextId !== context.id
@@ -487,7 +495,7 @@ export async function readDisplayPendingCommitIntent<T = unknown>(
         if (row.userId !== userId || row.sessionId !== sessionId
           || typeof row.requestId !== 'string' || !row.requestId
           || typeof row.createdAt !== 'string' || !Number.isFinite(Date.parse(row.createdAt))
-          || !row.payload || typeof row.payload !== 'object') {
+          || !row.payload || typeof row.payload !== 'object' || Array.isArray(row.payload)) {
           reject(new Error('Yêu cầu Save đang chờ trên thiết bị không toàn vẹn.'));
           return;
         }
@@ -495,6 +503,41 @@ export async function readDisplayPendingCommitIntent<T = unknown>(
       };
       request.onerror = () => reject(request.error ?? new Error('Không thể đọc yêu cầu Save đang chờ.'));
       tx.onerror = () => reject(tx.error ?? new Error('Pending Commit read failed.'));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+/** Read the account's unresolved Save intent without exposing it to another account. */
+export async function readDisplayPendingCommitIntentForUser<T = unknown>(
+  userId: string,
+): Promise<{ sessionId: string; requestId: string; createdAt: string; payload: T } | null> {
+  if (!userId.trim()) return null;
+  const db = await openDatabase();
+  try {
+    return await new Promise<{ sessionId: string; requestId: string; createdAt: string; payload: T } | null>((resolve, reject) => {
+      const tx = db.transaction(PENDING_COMMIT_STORE, 'readonly');
+      const request = tx.objectStore(PENDING_COMMIT_STORE).getAll();
+      request.onsuccess = () => {
+        const rows = (request.result as DisplayPendingCommitIntentRow<T>[]).filter((row) => row.userId === userId);
+        if (rows.length > 1) {
+          reject(new Error('Tài khoản có nhiều yêu cầu Save chưa xác minh ở các phiên khác nhau. Cần xử lý từng phiên trước khi tạo yêu cầu mới.'));
+          return;
+        }
+        const row = rows[0];
+        if (!row) { resolve(null); return; }
+        if (typeof row.sessionId !== 'string' || !row.sessionId
+          || typeof row.requestId !== 'string' || !row.requestId
+          || typeof row.createdAt !== 'string' || !Number.isFinite(Date.parse(row.createdAt))
+          || !row.payload || typeof row.payload !== 'object') {
+          reject(new Error('Yêu cầu Save đang chờ trên thiết bị không toàn vẹn.'));
+          return;
+        }
+        resolve({ sessionId: row.sessionId, requestId: row.requestId, createdAt: row.createdAt, payload: row.payload });
+      };
+      request.onerror = () => reject(request.error ?? new Error('Không thể đọc yêu cầu Save đang chờ.'));
+      tx.onerror = () => reject(tx.error ?? new Error('Pending Commit account read failed.'));
     });
   } finally {
     db.close();
@@ -517,10 +560,17 @@ export async function saveDisplayPendingCommitIntent<T = unknown>(
       const tx = db.transaction(PENDING_COMMIT_STORE, 'readwrite');
       const store = tx.objectStore(PENDING_COMMIT_STORE);
       let validationError: Error | null = null;
-      const current = store.get([userId, sessionId]);
+      const current = store.getAll();
       current.onerror = () => { try { tx.abort(); } catch {} };
       current.onsuccess = () => {
-        const existing = current.result as DisplayPendingCommitIntentRow<T> | undefined;
+        const rows = current.result as DisplayPendingCommitIntentRow<T>[];
+        const otherSessionIntent = rows.find((row) => row.userId === userId && row.sessionId !== sessionId);
+        if (otherSessionIntent) {
+          validationError = new Error('Một phiên làm việc khác đang có yêu cầu Save chưa được xác minh. Hãy quay lại phiên đó trước khi lưu phiên mới.');
+          try { tx.abort(); } catch {}
+          return;
+        }
+        const existing = rows.find((row) => row.userId === userId && row.sessionId === sessionId);
         if (existing && (existing.requestId !== intent.requestId
           || JSON.stringify(existing.payload) !== JSON.stringify(intent.payload))) {
           validationError = new Error('Phiên này đã có yêu cầu Save chưa được giải quyết. Không được tạo yêu cầu mới.');

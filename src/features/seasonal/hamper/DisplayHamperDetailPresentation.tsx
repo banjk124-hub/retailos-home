@@ -35,7 +35,7 @@ export function DisplayHamperDetailPresentation({
     ? 'display-hamper__detail-layout display-hamper__detail-layout--desktop' + (hasBasket ? ' has-basket' : ' is-basket-empty')
     : platform === 'mobile'
       ? 'display-hamper__detail-layout display-hamper__detail-layout--mobile' + (hasBasket ? ' has-basket' : ' is-basket-empty')
-      : 'display-hamper__detail-layout display-hamper__detail-layout--diagnostic' + (hasBasket ? ' has-basket' : ' is-basket-empty');
+      : 'display-hamper__detail-layout display-hamper__detail-layout--tablet' + (hasBasket ? ' has-basket' : ' is-basket-empty');
 
   return (
     <div

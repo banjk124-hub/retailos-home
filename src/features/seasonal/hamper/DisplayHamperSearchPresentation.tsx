@@ -4,6 +4,7 @@ import type { DisplayProduct } from './displayHamperData';
 import './display-commercial-shared.css';
 import './display-search-desktop.css';
 import './display-search-mobile.css';
+import './display-search-tablet.css';
 
 type Props = {
   product: DisplayProduct;
@@ -118,7 +119,7 @@ function QuickAdd({ product, inBasket, canAdd, onAdd }: Pick<Props, 'product' | 
   );
 }
 
-function ResultCard({ product, index, inBasket, canAdd, onOpen, onAdd, platform }: Props & { platform: 'desktop' | 'mobile' }) {
+function ResultCard({ product, index, inBasket, canAdd, onOpen, onAdd, platform }: Props & { platform: 'desktop' | 'mobile' | 'tablet' }) {
   return (
     <article
       className={'display-hamper__result display-search-result display-search-result--' + platform}
@@ -153,4 +154,9 @@ export function DisplaySearchDesktopResult(props: Props) {
 /** Mobile Search: touch-first single-column card with the same business actions. */
 export function DisplaySearchMobileResult(props: Props) {
   return <ResultCard {...props} platform="mobile" />;
+}
+
+/** Tablet Search: larger touch targets and denser two-column discovery cards. */
+export function DisplaySearchTabletResult(props: Props) {
+  return <ResultCard {...props} platform="tablet" />;
 }

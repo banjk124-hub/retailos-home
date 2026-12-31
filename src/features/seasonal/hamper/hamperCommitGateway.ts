@@ -1,7 +1,9 @@
 import { supabaseClient } from '../../auth/services/supabaseClient';
 import type { HamperCommitPayload } from './hamperCommitContract';
+import { getHamperCustomer, matchesHamperCustomerDraft } from './hamperCustomerGateway';
+import type { HamperReviewCustomerSelection } from './hamperCustomerGateway';
 
-export type HamperCommitOperation = 'create' | 'edit';
+export type HamperCommitOperation = 'create' | 'supplement' | 'edit';
 
 export type HamperCommitCommand = {
   operation: HamperCommitOperation;
@@ -16,6 +18,7 @@ export type HamperCommitReceipt = {
   requestId: string;
   committedAt: string;
   replayed: boolean;
+  customerId?: string | null;
 };
 
 export type HamperCommittedContext = {
@@ -67,6 +70,31 @@ export class HamperCommitError extends Error {
   }
 }
 
+/** Resolve a potentially unknown Save using the actor-scoped idempotency receipt. */
+export async function resolveHamperCommit(requestId: string): Promise<HamperCommitReceipt | null> {
+  if (!supabaseClient) throw new HamperCommitError('Chưa cấu hình kết nối dữ liệu Hamper.', 'rejected', 'SUPABASE_NOT_CONFIGURED');
+  if (!requestId.trim()) throw new HamperCommitError('Thiếu khóa xác minh yêu cầu Save.', 'rejected', 'REQUEST_ID_REQUIRED');
+  try {
+    const { data, error } = await supabaseClient.rpc('get_hamper_mutation_result', { p_request_id: requestId });
+    if (error) throw classifyRpcError(error);
+    if (data === null) return null;
+    const receipt = data as Partial<HamperCommitReceipt> | null;
+    if (!receipt || typeof receipt.contextId !== 'string' || !receipt.contextId
+      || typeof receipt.revision !== 'number' || !Number.isSafeInteger(receipt.revision) || receipt.revision < 1
+      || (receipt.operation !== 'create' && receipt.operation !== 'edit' && receipt.operation !== 'supplement')
+      || receipt.requestId !== requestId
+      || typeof receipt.committedAt !== 'string' || !receipt.committedAt
+      || typeof receipt.replayed !== 'boolean'
+      || (receipt.customerId !== undefined && receipt.customerId !== null && typeof receipt.customerId !== 'string')) {
+      throw new HamperCommitError('Biên nhận Save tra cứu được không hợp lệ.', 'unknown', 'INVALID_RESOLVED_RECEIPT');
+    }
+    return receipt as HamperCommitReceipt;
+  } catch (error) {
+    if (error instanceof HamperCommitError) throw error;
+    throw new HamperCommitError(error instanceof Error ? error.message : 'Không thể tra cứu kết quả Save.', 'unknown');
+  }
+}
+
 export type HamperGiftSetDeleteReceipt = {
   contextId: string;
   giftSetId: string;
@@ -81,7 +109,7 @@ export type HamperGiftSetDeleteReceipt = {
 function classifyRpcError(error: { code?: string; message?: string } | null | undefined): HamperCommitError {
   const code = typeof error?.code === 'string' ? error.code : null;
   const message = typeof error?.message === 'string' ? error.message : 'Không thể xác nhận kết quả lưu Hamper.';
-  const rejectedCodes = new Set(['22000', '22003', '22023', '22P02', '40001', '42501', 'P0002', '23514', '23505']);
+  const rejectedCodes = new Set(['22003', '22023', '22P02', '40001', '42501', 'P0002', '23514', '23505']);
   return new HamperCommitError(message, code && rejectedCodes.has(code) ? 'rejected' : 'unknown', code);
 }
 
@@ -98,6 +126,23 @@ function sameNullableInteger(actual: unknown, expected: number | null): boolean 
   return expected === null
     ? actual === null
     : typeof actual === 'number' && Number.isSafeInteger(actual) && actual === expected;
+}
+
+function matchesSupplementStockEvidence(actual: unknown, expected: unknown): boolean {
+  if (!actual || typeof actual !== 'object' || Array.isArray(actual)
+    || !expected || typeof expected !== 'object' || Array.isArray(expected)) return false;
+  const actualRecord = actual as Record<string, unknown>;
+  const expectedRecord = expected as Record<string, unknown>;
+  const actualAssessments = actualRecord.assessments;
+  const expectedAssessments = expectedRecord.assessments;
+  if (!Array.isArray(actualAssessments) || !Array.isArray(expectedAssessments)
+    || actualAssessments.length < expectedAssessments.length) return false;
+  const actualMetadata = { ...actualRecord };
+  const expectedMetadata = { ...expectedRecord };
+  delete actualMetadata.assessments;
+  delete expectedMetadata.assessments;
+  return canonicalJson(actualMetadata) === canonicalJson(expectedMetadata)
+    && canonicalJson(actualAssessments.slice(-expectedAssessments.length)) === canonicalJson(expectedAssessments);
 }
 
 function isCommittedContext(value: unknown): value is HamperCommittedContext {
@@ -124,23 +169,36 @@ function matchesCommittedPayload(
   payload: HamperCommitPayload,
   contextId: string,
   revision: number,
+  expectedCustomerId: string | null,
+  operation: HamperCommitOperation,
 ): boolean {
-  if (context.id !== contextId || context.revision !== revision || context.customerId !== null
-    || !sameNullableInteger(context.requestedHamperQuantity, payload.requestedHamperQuantity)
-    || !sameNullableInteger(context.budgetPerHamper, payload.budgetPerHamper)
-    || canonicalJson(context.stockEvidence) !== canonicalJson(payload.stockEvidence)
-    || !Array.isArray(context.giftSets) || context.giftSets.length !== payload.giftSets.length) {
+  if (context.id !== contextId || context.revision !== revision || context.customerId !== expectedCustomerId
+    || (operation !== 'supplement'
+      && (!sameNullableInteger(context.requestedHamperQuantity, payload.requestedHamperQuantity)
+        || !sameNullableInteger(context.budgetPerHamper, payload.budgetPerHamper)))
+    || (operation === 'supplement'
+      ? !matchesSupplementStockEvidence(context.stockEvidence, payload.stockEvidence)
+      : canonicalJson(context.stockEvidence) !== canonicalJson(payload.stockEvidence))
+    || !Array.isArray(context.giftSets)
+    || (operation === 'supplement'
+      ? context.giftSets.length < payload.giftSets.length
+      : context.giftSets.length !== payload.giftSets.length)) {
     return false;
   }
 
+  const appendedOffset = operation === 'supplement' ? context.giftSets.length - payload.giftSets.length : 0;
+  const sortOrderOffset = operation === 'supplement' && payload.giftSets.length > 0
+    ? context.giftSets[appendedOffset].sortOrder - payload.giftSets[0].sortOrder
+    : 0;
+
   for (let index = 0; index < payload.giftSets.length; index += 1) {
     const expectedSet = payload.giftSets[index];
-    const actualSet = context.giftSets[index];
+    const actualSet = context.giftSets[appendedOffset + index];
     if (!actualSet || (expectedSet.id && actualSet.id !== expectedSet.id)
       || actualSet.name !== expectedSet.name
       || actualSet.physicalQuantity !== expectedSet.physicalQuantity
       || !sameNullableInteger(actualSet.budgetOverridePerHamper, expectedSet.budgetOverridePerHamper)
-      || actualSet.sortOrder !== expectedSet.sortOrder
+      || actualSet.sortOrder !== expectedSet.sortOrder + sortOrderOffset
       || !Array.isArray(actualSet.lines) || actualSet.lines.length !== expectedSet.lines.length) {
       return false;
     }
@@ -202,6 +260,7 @@ export async function saveHamperContext(
   requestId: string,
   payload: HamperCommitPayload,
   command: HamperCommitCommand = { operation: 'create', contextId: null, expectedRevision: null },
+  customerSelection: HamperReviewCustomerSelection = { kind: 'none' },
 ): Promise<{
   receipt: HamperCommitReceipt;
   context: HamperCommittedContext | null;
@@ -210,12 +269,30 @@ export async function saveHamperContext(
   if (!supabaseClient) {
     throw new HamperCommitError('Chưa cấu hình kết nối dữ liệu Hamper.', 'rejected', 'SUPABASE_NOT_CONFIGURED');
   }
+  const selectedCustomerId = customerSelection.kind === 'existing' ? customerSelection.customer.id : null;
+  if ((payload.customerId ?? null) !== selectedCustomerId) {
+    throw new HamperCommitError(
+      'Customer đã chọn không khớp với tham chiếu được đóng băng trong yêu cầu Save.',
+      'unknown',
+      'CUSTOMER_INTENT_MISMATCH',
+    );
+  }
   if (command.operation === 'create') {
     if (command.contextId !== null || command.expectedRevision !== null) {
       throw new HamperCommitError('Lệnh tạo Context không được chứa target/revision.', 'rejected', 'INVALID_CREATE_COMMAND');
     }
+    if (customerSelection.kind === 'existing' && customerSelection.destination?.kind !== 'new-context') {
+      throw new HamperCommitError('Customer hiện có phải chọn rõ tạo Context mới hoặc bổ sung Context đích.', 'unknown', 'REVIEW_DESTINATION_REQUIRED');
+    }
   } else if (!command.contextId || !Number.isSafeInteger(command.expectedRevision) || (command.expectedRevision ?? 0) < 1) {
-    throw new HamperCommitError('Lệnh chỉnh sửa cần Context ID và revision hiện tại.', 'rejected', 'EDIT_TARGET_REQUIRED');
+    throw new HamperCommitError('Lệnh cập nhật/bổ sung cần Context ID và revision hiện tại.', 'rejected', 'CONTEXT_TARGET_REQUIRED');
+  }
+  if (command.operation === 'supplement') {
+    if (customerSelection.kind !== 'existing'
+      || customerSelection.destination?.kind !== 'supplement'
+      || customerSelection.destination.context.contextId !== command.contextId) {
+      throw new HamperCommitError('Customer hoặc Context đích của lệnh bổ sung không khớp với yêu cầu Save đang chờ.', 'unknown', 'SUPPLEMENT_DESTINATION_MISMATCH');
+    }
   }
 
   let saveResult: unknown;
@@ -225,7 +302,16 @@ export async function saveHamperContext(
       p_operation: command.operation,
       p_context_id: command.contextId,
       p_expected_revision: command.expectedRevision,
-      p_payload: payload,
+      p_payload: {
+        ...payload,
+        customerId: customerSelection.kind === 'existing' ? customerSelection.customer.id : null,
+        ...(customerSelection.kind === 'new' ? {
+          customer: {
+            customerName: customerSelection.customerName.trim(),
+            customerPhone: customerSelection.customerPhone.trim() || null,
+          },
+        } : {}),
+      },
     });
     if (error) throw classifyRpcError(error);
     saveResult = data;
@@ -243,11 +329,42 @@ export async function saveHamperContext(
     || receipt.operation !== command.operation || receipt.requestId !== requestId
     || typeof receipt.committedAt !== 'string' || !receipt.committedAt
     || typeof receipt.replayed !== 'boolean'
+    || (receipt.customerId !== undefined && receipt.customerId !== null && typeof receipt.customerId !== 'string')
     || (command.contextId !== null && receipt.contextId !== command.contextId)) {
     throw new HamperCommitError(
       'Máy chủ đã phản hồi nhưng biên nhận chưa đầy đủ. Hãy xác minh lại bằng chính yêu cầu lưu này.',
       'unknown',
     );
+  }
+
+  if (customerSelection.kind === 'new') {
+    if (typeof receipt.customerId !== 'string' || !receipt.customerId) {
+      throw new HamperCommitError(
+        'Máy chủ chưa trả về mã khách hàng để kiểm tra kết quả lưu. Giữ nguyên nội dung và xác minh lại.',
+        'unknown',
+        'CUSTOMER_RECEIPT_ID_MISSING',
+      );
+    }
+    let savedCustomer;
+    try {
+      savedCustomer = await getHamperCustomer(receipt.customerId);
+    } catch {
+      throw new HamperCommitError(
+        'Đơn đã được ghi nhận, nhưng chưa thể kiểm tra lại thông tin khách hàng. Hãy kiểm tra kết nối rồi xác minh lại; không tạo đơn mới.',
+        'unknown',
+        'CUSTOMER_READ_BACK_UNAVAILABLE',
+      );
+    }
+    if (!matchesHamperCustomerDraft(savedCustomer, {
+      customerName: customerSelection.customerName,
+      customerPhone: customerSelection.customerPhone || null,
+    })) {
+      throw new HamperCommitError(
+        'Lần lưu trước đã gắn đơn với thông tin khách hàng khác. Đơn đã lưu vẫn được giữ nguyên; hãy mở danh sách để kiểm tra, không lưu lại.',
+        'unknown',
+        'CUSTOMER_REPLAY_IDENTITY_MISMATCH',
+      );
+    }
   }
 
   const context = await getHamperContext(receipt.contextId);
@@ -264,7 +381,7 @@ export async function saveHamperContext(
   // do not turn a valid replay into an endless unknown state merely because the
   // authoritative Context has since advanced or was subsequently deleted.
   if (context && context.revision === receipt.revision
-    && !matchesCommittedPayload(context, payload, receipt.contextId, receipt.revision)) {
+    && !matchesCommittedPayload(context, payload, receipt.contextId, receipt.revision, receipt.customerId ?? null, command.operation)) {
     throw new HamperCommitError(
       'Read-back cùng revision không khớp đầy đủ với nội dung đã gửi. Giữ nguyên Working Session và xác minh lại.',
       'unknown',

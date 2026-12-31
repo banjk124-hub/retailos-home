@@ -26,6 +26,13 @@ export type DisplayContextEditMetadata = {
   base: DisplayContextWorkingSnapshot;
 };
 
+export type DisplayContextSupplementMetadata = {
+  contextId: string;
+  customerId: string;
+  baseRevision: number;
+  contextLabel: string;
+};
+
 export type DisplayContextWorkingState = {
   id: string;
   requestedHamperQuantity: number | null;
@@ -34,6 +41,8 @@ export type DisplayContextWorkingState = {
   giftSets: DisplayGiftSetWorkingState[];
   /** Present only while editing an already committed Context. It contains no Customer PII. */
   edit?: DisplayContextEditMetadata;
+  /** Explicit append target; the Customer ID is an opaque reference, not profile data. */
+  supplement?: DisplayContextSupplementMetadata;
 };
 
 export type ContextWorkingCommandResult =

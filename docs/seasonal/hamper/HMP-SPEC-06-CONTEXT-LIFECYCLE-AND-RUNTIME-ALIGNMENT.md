@@ -1,9 +1,9 @@
 # HMP-SPEC-06 — Context Lifecycle, Request Routing & Runtime Alignment
 
-**Status:** Owner-confirmed business and interaction rules for Context presentation, deletion, commit batching, conflict reconciliation and final-state synchronization. R4 provider/security/recovery proof remains in progress alongside DEV runtime and ED/PCR-01 refinement.  
-**Baseline:** DEV `main` for PR #438 is `1d659e0d8090d88b55eb66b3ad47940cdc22a0bf`; PR #438 is the active integrated workstream. Query exact PR head and CI live.  
-**Scope:** One internal store, one employee-led Hamper workflow, optional Customer association, Context lifecycle and routing, and current runtime alignment.  
-**Delivery boundary:** DEV runtime, specification, ED and PCR-01 progress together in dependency-ordered vertical slices on PR #438. Remote schema/RPC/RLS/Realtime and authoritative Save remain gated until R4 exit and explicit R5 authorization; Production remains out of scope.
+**Status:** Owner-confirmed business rules and target runtime contract. PR #443 now contains the Customer lifecycle, final Review/Save boundary, local Edit reconciliation, private Realtime invalidation and authoritative Picked List catch-up implementation. Its exact-head CI, live DEV schema/runtime verification and physical-device acceptance must be checked independently; source code alone is not operational acceptance.  
+**Baseline:** Active implementation branch is `fix/hamper-vertical-reconstruction-20261231` in PR #443. Query the PR head and exact-head CI live; earlier PR #438/#440 baselines are historical.  
+**Scope:** One internal store, frontend-first Hamper workflow, optional Customer association, Context lifecycle, differentiated Commit boundaries and final-state synchronization.  
+**Delivery boundary:** Frontend owns working state, composition, calculation, validation, conflict presentation and local cache. Supabase owns authorization, transaction Commit, revision/idempotency and authoritative state; private Realtime carries only invalidation hints. No event replay, continuous polling, R2/AGE backup or backup gate is required for this workflow. DEV only; Production remains out of scope.
 
 ## 1. Purpose and authority
 
@@ -250,6 +250,17 @@ A fully skipped Customer is valid. Partial or ambiguous identity is not a no-Cus
 Do not invent a third-party Customer source or import path. Verify phone normalization, duplicate resolution and privacy/access behavior against the actual in-app Customer records and current source code before implementation. Do not expose Customer PII in Realtime payloads, broad list summaries, logs or diagnostics.
 
 The Review selection must survive navigation within the active Review flow. Whether an opaque Customer reference may be persisted across device restart/session recovery requires a specific privacy and shared-device analysis. Do not persist phone/MST in local Working State. If an opaque reference is persisted, define account-switch cleanup, retention, access isolation and at-rest handling first.
+### 7.1 PR #443 — pending Customer intent privacy analysis (source-only proposal)
+
+The Customer Review implementation on branch `fix/hamper-vertical-reconstruction-20261231` proposes one narrowly scoped opaque-reference exception for unknown-outcome recovery:
+
+- Customer name, phone and other Customer fields remain in transient Review React state and the Save RPC only. They are not written to Working Session records, catalog cache, picked-list cache, Realtime payloads or logs.
+- When an existing Customer is selected, only its opaque UUID is included in the separate `pending-commits` IndexedDB record so the exact idempotent request can be retried after a lost response. The record is keyed by authenticated user ID and Working Session ID; the store enforces at most one unresolved pending Save per account.
+- The UUID is not encrypted at rest by the application. It is not sufficient to read Customer data: every Customer RPC still requires an authenticated active operational employee. The record remains until the exact request is authoritatively resolved or terminally rejected; an unresolved intent is never discarded merely because a lookup returned no receipt.
+- A new Customer's name/phone are not persisted locally. After reload, the employee re-enters the draft and retries the same request ID; the server's idempotency record excludes the Customer JSON and stores only whether a draft was present.
+
+This is an engineering proposal for PR #443, not an approval to deploy Customer PII or to close R4B. Owner acceptance of the opaque-reference storage boundary, Customer detach/delete audit lifecycle, and R4E backup-retention/deletion-replay policy is still required before the Customer migration is applied to live DEV.
+
 ## 8. DEV runtime audit — verified AS-IS
 
 The following source files were inspected on DEV `main`:
@@ -446,3 +457,16 @@ This does not supersede R4B's gated Customer lifecycle. Customer identity, desti
 Realtime is invalidation-only. Private Broadcast carries exactly four non-PII fields; clients fetch the full committed projection and reconcile the IndexedDB replica atomically. A previously verified cache may be shown while offline, but must never be labeled current. The project-level Supabase setting Allow public access to channels must be Disabled before real private-channel acceptance.
 
 The source branch and isolated PostgreSQL fixture do not constitute a live Supabase deployment or physical-device acceptance. Those checks follow merge and DEV-only migration application.
+
+## Owner correction — a Customer can own many independent Hamper orders (2026-12-31)
+
+The owner clarified the operational distinction between reusing a Customer and modifying an existing order:
+
+- During a fresh Hamper tự chọn pick, selecting an existing Customer attaches that Customer to the new pick only. The transaction is always `create` and allocates a new Context/order identity.
+- Fresh Review must not retrieve or display the Customer's previous orders and must not expose a supplement destination.
+- Several orders may belong to one Customer. Each order keeps its own pick time, Gift Sets, Product Lines, quantity, budget, revision, audit and lifecycle; Picked Hamper List displays each as a separate entry.
+- An employee edits an existing order only by opening that exact order from Picked Hamper List. That path starts Edit Working State, retains the existing Customer association, applies the existing concurrency/revision checks and explicitly saves the same order.
+- Customer selection remains optional; a pick without a Customer is a valid standalone order and must not create an empty Customer record.
+- This owner correction supersedes the earlier fresh-Review option to select and supplement a Customer's existing Context. A low-level supplement command may remain only for frozen legacy/recovery compatibility; it is not a user action for a fresh pick.
+
+The opaque Customer UUID pending-save exception remains approved only within the previously stated userId + sessionId scope. No Customer PII is persisted by this exception. This correction does not approve migration or close R4B/R4E.

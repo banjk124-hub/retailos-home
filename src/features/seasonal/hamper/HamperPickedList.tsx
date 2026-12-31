@@ -1,17 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertCircle, ChevronDown, ChevronRight, CloudOff, PackageCheck,
-  RefreshCw, Pencil, Trash2, Wifi, WifiOff,
+  RefreshCw, Pencil, Trash2, WifiOff, UserRound, UserMinus, UserX, Plus,
 } from 'lucide-react';
-import { fetchHamperPickedList, type HamperPickedListEntry, type HamperPickedListResult } from './hamperPickedListGateway';
+import { fetchHamperPickedList, readCachedHamperPickedList, type HamperPickedListEntry, type HamperPickedListResult } from './hamperPickedListGateway';
 import { subscribeHamperContextInvalidations, type HamperContextInvalidation, type HamperRealtimeStatus } from './hamperRealtime';
+import type { HamperCustomerDeletePreview } from './hamperCustomerGateway';
 import './HamperPickedList.css';
 
 type Props = {
   refreshToken: number;
   onEdit: (contextId: string) => void;
   onDeleteGiftSet: (contextId: string, giftSetId: string) => Promise<void>;
+  onSupplement: (contextId: string) => void;
+  onGetCustomerDeletePreview: (customerId: string) => Promise<HamperCustomerDeletePreview>;
+  onDetachCustomer: (contextId: string, expectedRevision: number) => Promise<void>;
+  onDeleteCustomer: (preview: HamperCustomerDeletePreview) => Promise<void>;
   onInvalidation?: (event: HamperContextInvalidation | null) => void;
+  focusContextId?: string | null;
+  onFocusHandled?: () => void;
 };
 
 function money(value: number): string {
@@ -43,8 +50,8 @@ function GiftSetDetail({
           <section className="hamper-picked-list__gift-set" key={giftSet.id}>
             <header>
               <div>
-                <span>GIFT SET</span>
-                <h4>{giftSet.name || 'Cấu hình Hamper'}</h4>
+                <span>BỘ HAMPER</span>
+                <h4>{giftSet.name || 'Bộ Hamper'}</h4>
               </div>
               <div className="hamper-picked-list__gift-set-total">
                 <strong>{giftSet.physicalQuantity} Hamper</strong>
@@ -86,48 +93,100 @@ function GiftSetDetail({
   );
 }
 
-export function HamperPickedList({ refreshToken, onEdit, onDeleteGiftSet, onInvalidation }: Props) {
+export function HamperPickedList({
+  refreshToken, onEdit, onDeleteGiftSet, onSupplement,
+  onGetCustomerDeletePreview, onDetachCustomer, onDeleteCustomer, onInvalidation,
+  focusContextId = null, onFocusHandled,
+}: Props) {
   const [result, setResult] = useState<HamperPickedListResult | null>(null);
   const [loading, setLoading] = useState(true);
-  const [catchingUp, setCatchingUp] = useState(false);
   const [error, setError] = useState('');
   const [expandedIds, setExpandedIds] = useState<string[]>([]);
   const [realtimeStatus, setRealtimeStatus] = useState<HamperRealtimeStatus>('connecting');
   const [pendingDelete, setPendingDelete] = useState<{ contextId: string; giftSetId: string } | null>(null);
   const [deletingGiftSetId, setDeletingGiftSetId] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState('');
+  const [customerAction, setCustomerAction] = useState<
+    | { kind: 'detach'; entry: HamperPickedListEntry }
+    | { kind: 'delete'; entry: HamperPickedListEntry; preview: HamperCustomerDeletePreview }
+    | null
+  >(null);
+  const [customerActionBusy, setCustomerActionBusy] = useState(false);
+  const [customerActionError, setCustomerActionError] = useState('');
+  const [customerPreviewLoading, setCustomerPreviewLoading] = useState(false);
+  const customerDialogRef = useRef<HTMLDivElement | null>(null);
   const catchUpTimerRef = useRef<number | null>(null);
   const deleteDialogRef = useRef<HTMLDivElement | null>(null);
   const inFlightRef = useRef<Promise<void> | null>(null);
   const queuedCatchUpRef = useRef(false);
   const mountedRef = useRef(true);
   const resultRef = useRef<HamperPickedListResult | null>(null);
+  const entriesRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => { resultRef.current = result; }, [result]);
 
-  const load = useCallback((): Promise<void> => {
+  // Review/Save returns to the exact committed Context. Only an authoritative
+  // server snapshot may confirm and focus the row; cached data is not enough.
+  useEffect(() => {
+    if (!focusContextId || !result || result.source !== 'server') return;
+    if (!result.entries.some((entry) => entry.contextId === focusContextId)) {
+      onFocusHandled?.();
+      return;
+    }
+    setExpandedIds((current) => current.includes(focusContextId)
+      ? current
+      : [...current, focusContextId]);
+  }, [focusContextId, result, onFocusHandled]);
+
+  useEffect(() => {
+    if (!focusContextId || !result || result.source !== 'server' || !expandedIds.includes(focusContextId)) return;
+    const entry = Array.from(entriesRef.current?.querySelectorAll<HTMLElement>('[data-context-id]') ?? [])
+      .find((element) => element.dataset.contextId === focusContextId);
+    if (!entry) return;
+    entry.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    entry.querySelector<HTMLButtonElement>('.hamper-picked-list__entry-trigger')
+      ?.focus({ preventScroll: true });
+    onFocusHandled?.();
+  }, [focusContextId, result, expandedIds, onFocusHandled]);
+
+  const load = useCallback((silent = false): Promise<void> => {
     if (inFlightRef.current) {
       queuedCatchUpRef.current = true;
       return inFlightRef.current;
     }
-    setLoading(true);
-    setCatchingUp(Boolean(resultRef.current));
+    if (!silent || !resultRef.current) setLoading(true);
     setError('');
     const task = (async () => {
       try {
-        const next = await fetchHamperPickedList();
-        if (!mountedRef.current) return;
-        setResult(next);
-        setExpandedIds((current) => current.filter((id) => next.entries.some((entry) => entry.contextId === id)));
-        setDeleteError('');
-      } catch (caught) {
-        if (!mountedRef.current) return;
-        setError(caught instanceof Error ? caught.message : 'Không thể tải Danh sách Hamper đã pick.');
-      } finally {
-        if (mountedRef.current) {
-          setLoading(false);
-          setCatchingUp(false);
+        // Keep the last verified list visible while the authoritative refresh runs behind it.
+        if (!resultRef.current) {
+          try {
+            const cached = await readCachedHamperPickedList();
+            if (cached && mountedRef.current) {
+              resultRef.current = cached;
+              setResult(cached);
+              setLoading(false);
+            }
+          } catch (cacheError) {
+            // A damaged local copy must not prevent an authoritative server read.
+            console.warn('[Hamper Picked List] Cached copy could not be read.', cacheError);
+          }
         }
+        const fresh = await fetchHamperPickedList();
+        if (!mountedRef.current) return;
+        resultRef.current = fresh;
+        setResult(fresh);
+        setExpandedIds((current) => current.filter((id) => fresh.entries.some((entry) => entry.contextId === id)));
+        setDeleteError('');
+      } catch {
+        if (!mountedRef.current) return;
+        setError(resultRef.current
+          ? 'Chưa kiểm tra được thay đổi mới. Danh sách đang xem là bản đã xác nhận gần nhất.'
+          : (navigator.onLine
+            ? 'Chưa thể tải danh sách lúc này. Hãy thử lại.'
+            : 'Thiết bị đang ngoại tuyến và chưa có danh sách đã lưu trên thiết bị.'));
+      } finally {
+        if (mountedRef.current) setLoading(false);
       }
     })();
     inFlightRef.current = task;
@@ -135,7 +194,7 @@ export function HamperPickedList({ refreshToken, onEdit, onDeleteGiftSet, onInva
       inFlightRef.current = null;
       if (queuedCatchUpRef.current && mountedRef.current) {
         queuedCatchUpRef.current = false;
-        void load();
+        void load(true);
       }
     });
     return task;
@@ -145,7 +204,7 @@ export function HamperPickedList({ refreshToken, onEdit, onDeleteGiftSet, onInva
     if (catchUpTimerRef.current !== null) window.clearTimeout(catchUpTimerRef.current);
     catchUpTimerRef.current = window.setTimeout(() => {
       catchUpTimerRef.current = null;
-      void load();
+      void load(true);
     }, 100);
   }, [load]);
 
@@ -204,9 +263,43 @@ export function HamperPickedList({ refreshToken, onEdit, onDeleteGiftSet, onInva
       setPendingDelete(null);
       scheduleCatchUp();
     } catch (caught) {
-      setDeleteError(caught instanceof Error ? caught.message : 'Không thể xóa Gift Set.');
+      console.warn('[Hamper Picked List] Gift Set delete failed.', caught);
+      setDeleteError('Chưa thể xóa bộ Hamper lúc này. Những nội dung còn lại vẫn được giữ. Hãy thử lại.');
     } finally {
       setDeletingGiftSetId(null);
+    }
+  };
+
+  const openCustomerDelete = async (entry: HamperPickedListEntry) => {
+    if (!entry.customer || customerPreviewLoading || customerActionBusy) return;
+    setCustomerActionError('');
+    setCustomerPreviewLoading(true);
+    try {
+      const preview = await onGetCustomerDeletePreview(entry.customer.id);
+      setCustomerAction({ kind: 'delete', entry, preview });
+    } catch {
+      setCustomerActionError('Chưa thể kiểm tra phạm vi xóa khách hàng. Danh sách chưa bị thay đổi.');
+    } finally {
+      setCustomerPreviewLoading(false);
+    }
+  };
+
+  const confirmCustomerAction = async () => {
+    if (!customerAction || customerActionBusy) return;
+    setCustomerActionBusy(true);
+    setCustomerActionError('');
+    try {
+      if (customerAction.kind === 'detach') {
+        await onDetachCustomer(customerAction.entry.contextId, customerAction.entry.revision);
+      } else {
+        await onDeleteCustomer(customerAction.preview);
+      }
+      setCustomerAction(null);
+      scheduleCatchUp();
+    } catch {
+      setCustomerActionError('Thao tác chưa được xác nhận hoàn tất. Danh sách vẫn được giữ; hãy làm mới rồi thử lại.');
+    } finally {
+      setCustomerActionBusy(false);
     }
   };
 
@@ -214,6 +307,23 @@ export function HamperPickedList({ refreshToken, onEdit, onDeleteGiftSet, onInva
     ? result?.entries.find((entry) => entry.contextId === pendingDelete.contextId) ?? null
     : null;
   const pendingGiftSet = pendingEntry?.context.giftSets.find((giftSet) => giftSet.id === pendingDelete?.giftSetId) ?? null;
+
+  useEffect(() => {
+    if (!customerAction) return;
+    const dialog = customerDialogRef.current;
+    if (!dialog) return;
+    const first = dialog.querySelector<HTMLButtonElement>('button:not([disabled])');
+    first?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !customerActionBusy) {
+        event.preventDefault();
+        setCustomerAction(null);
+        setCustomerActionError('');
+      }
+    };
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => document.removeEventListener('keydown', onKeyDown, true);
+  }, [customerAction, customerActionBusy]);
 
   useEffect(() => {
     if (!pendingDelete) return;
@@ -247,44 +357,36 @@ export function HamperPickedList({ refreshToken, onEdit, onDeleteGiftSet, onInva
   }, [pendingDelete, deletingGiftSetId]);
 
   return (
-    <div className="hamper-picked-list" aria-live="polite">
+    <div className="hamper-picked-list">
       <div className="hamper-picked-list__toolbar">
-        <p>Chỉ hiển thị Hamper đã được lưu và xác minh từ dữ liệu chung.</p>
+        <p>Các đơn Hamper đã lưu</p>
         <div className="hamper-picked-list__toolbar-actions">
-          <span className={'hamper-picked-list__realtime-state is-' + realtimeStatus}>
-            {realtimeStatus === 'connected'
-              ? <><Wifi size={13} /> Đồng bộ sự kiện</>
-              : realtimeStatus === 'offline'
-                ? <><WifiOff size={13} /> Ngoại tuyến</>
-                : realtimeStatus === 'unavailable'
-                  ? <><CloudOff size={13} /> Chưa kết nối</>
-                  : <><RefreshCw size={12} className="is-spinning" /> Đang kết nối</>}
-          </span>
-          <button type="button" onClick={scheduleCatchUp} disabled={loading} aria-label="Làm mới danh sách Hamper">
+          {(realtimeStatus === 'offline' || realtimeStatus === 'unavailable') && (
+            <span className={'hamper-picked-list__realtime-state is-' + realtimeStatus}>
+              {realtimeStatus === 'offline' ? <><WifiOff size={13} /> Đang ngoại tuyến</> : <><CloudOff size={13} /> Chưa thể kết nối</>}
+            </span>
+          )}
+          <button type="button" onClick={() => void load(false)} disabled={loading} aria-label="Làm mới danh sách Hamper">
             <RefreshCw size={15} className={loading ? 'is-spinning' : ''} />
-            <span>{loading ? 'Đang cập nhật' : 'Làm mới'}</span>
+            <span>{loading ? 'Đang kiểm tra' : 'Làm mới'}</span>
           </button>
         </div>
       </div>
 
-      {catchingUp && result && (
-        <div className="hamper-picked-list__sync-note" role="status">
-          <RefreshCw size={14} className="is-spinning" />
-          <span>Đang đối chiếu lại bản ghi với dữ liệu chung. Nội dung đang xem là bản xác minh gần nhất.</span>
-        </div>
+      {customerActionError && !customerAction && (
+        <p className="hamper-picked-list__state is-error" role="alert">{customerActionError}</p>
       )}
 
       {loading && !result && (
         <div className="hamper-picked-list__loading" role="status">
-          <span /><span /><span />
-          <small>Đang đọc danh sách đã xác nhận…</small>
+          <small>Chưa có bản danh sách trên thiết bị. Đang kiểm tra các đơn đã lưu…</small>
         </div>
       )}
 
       {!loading && !result && (
         <div className="hamper-picked-list__state is-error" role="alert">
           <AlertCircle size={20} />
-          <div><strong>Chưa thể tải danh sách</strong><p>{error || 'Không có dữ liệu đã xác minh trên thiết bị.'}</p></div>
+          <div><strong>Chưa thể tải danh sách</strong><p>{error || 'Chưa có bản danh sách đã lưu trên thiết bị.'}</p></div>
           <button type="button" onClick={scheduleCatchUp}>Thử lại</button>
         </div>
       )}
@@ -292,7 +394,7 @@ export function HamperPickedList({ refreshToken, onEdit, onDeleteGiftSet, onInva
       {result && result.source === 'cache' && (
         <div className="hamper-picked-list__sync-note" role="status">
           <CloudOff size={15} />
-          <span>Đang hiển thị bản đã xác minh lần cuối · {formatDate(result.verifiedAt)}. {result.refreshError || 'Chưa làm mới được từ máy chủ.'}</span>
+          <span>Đang xem danh sách gần nhất · {formatDate(result.verifiedAt)}. Chưa thể kiểm tra thay đổi mới; danh sách sẽ được thử cập nhật lại.</span>
         </div>
       )}
 
@@ -305,17 +407,17 @@ export function HamperPickedList({ refreshToken, onEdit, onDeleteGiftSet, onInva
       {result && result.entries.length === 0 && (
         <div className="hamper-picked-list__state is-empty">
           <span className="hamper-picked-list__empty-icon"><PackageCheck size={21} /></span>
-          <div><strong>Chưa có Hamper nào được xác nhận</strong><p>Hamper chỉ xuất hiện ở đây sau khi nhân viên chủ động Lưu và hệ thống đọc xác minh thành công.</p></div>
+          <div><strong>Chưa có đơn Hamper nào</strong><p>Các đơn sẽ xuất hiện ở đây sau khi bạn nhấn Lưu thành công.</p></div>
         </div>
       )}
 
       {result && result.entries.length > 0 && (
         <>
-          <div className="hamper-picked-list__entries">
+          <div className="hamper-picked-list__entries" ref={entriesRef}>
             {result.entries.map((entry) => {
               const expanded = expandedIds.includes(entry.contextId);
               return (
-                <article className={'hamper-picked-list__entry' + (expanded ? ' is-expanded' : '')} key={entry.contextId}>
+                <article data-context-id={entry.contextId} className={'hamper-picked-list__entry' + (expanded ? ' is-expanded' : '')} key={entry.contextId}>
                   <button
                     type="button"
                     className="hamper-picked-list__entry-trigger"
@@ -325,9 +427,18 @@ export function HamperPickedList({ refreshToken, onEdit, onDeleteGiftSet, onInva
                   >
                     <span className="hamper-picked-list__entry-icon"><PackageCheck size={19} /></span>
                     <span className="hamper-picked-list__entry-copy">
-                      <strong>{entry.contextLabel?.trim() || 'Hamper đã pick'}</strong>
-                      <small>{entry.physicalHamperCount} Hamper · {entry.productLineCount} dòng sản phẩm · {entry.giftSetCount} cấu hình</small>
-                      <small>Cập nhật {formatDate(entry.updatedAt)}</small>
+                      <strong>{entry.contextLabel?.trim() || 'Đơn Hamper'}</strong>
+                      <small>{entry.physicalHamperCount} Hamper · {entry.productLineCount} sản phẩm · {entry.giftSetCount} bộ Hamper</small>
+                      {entry.customerAssociation === 'associated' && (
+                        <span className="hamper-picked-list__customer" data-customer-summary>
+                          <UserRound size={13} />
+                          <span><b>{entry.customer?.customerName?.trim() || 'Khách hàng chưa có tên'}</b>
+                            {entry.customer?.customerPhone && <small>{entry.customer.customerPhone}</small>}
+                          </span>
+                        </span>
+                      )}
+                      {entry.customerAssociation === 'none' && <small>Không gắn khách hàng</small>}
+                      <small>Ngày tạo {formatDate(entry.createdAt)} · Cập nhật {formatDate(entry.updatedAt)}</small>
                     </span>
                     <span className="hamper-picked-list__entry-state">Đã lưu</span>
                     {expanded ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
@@ -336,8 +447,21 @@ export function HamperPickedList({ refreshToken, onEdit, onDeleteGiftSet, onInva
                     <div id={'hamper-picked-detail-' + entry.contextId} className="hamper-picked-list__entry-panel">
                       <div className="hamper-picked-list__entry-actions">
                         <button type="button" onClick={() => onEdit(entry.contextId)} disabled={Boolean(deletingGiftSetId)}>
-                          <Pencil size={14} /> Chỉnh sửa toàn bộ Context
+                          <Pencil size={14} /> Chỉnh sửa đơn
                         </button>
+                        {entry.customerAssociation === 'associated' && entry.customer && (
+                          <>
+                            <button type="button" onClick={() => onSupplement(entry.contextId)} disabled={Boolean(deletingGiftSetId)}>
+                              <Plus size={14} /> Bổ sung bộ mới
+                            </button>
+                            <button type="button" onClick={() => { setCustomerActionError(''); setCustomerAction({ kind: 'detach', entry }); }} disabled={Boolean(deletingGiftSetId) || customerActionBusy}>
+                              <UserMinus size={14} /> Gỡ khách hàng
+                            </button>
+                            <button type="button" onClick={() => void openCustomerDelete(entry)} disabled={Boolean(deletingGiftSetId) || customerPreviewLoading || customerActionBusy}>
+                              <UserX size={14} /> {customerPreviewLoading ? 'Đang kiểm tra…' : 'Xóa khách hàng'}
+                            </button>
+                          </>
+                        )}
                       </div>
                       <GiftSetDetail
                         entry={entry}
@@ -351,27 +475,60 @@ export function HamperPickedList({ refreshToken, onEdit, onDeleteGiftSet, onInva
             })}
           </div>
           <div className="hamper-picked-list__footer">
-            {result.source === 'server' ? 'Đã xác minh với dữ liệu chung' : 'Bản lưu cục bộ đã xác minh trước đó'}
-            <span>{result.entries.length} bản ghi</span>
+            {result.source === 'server' ? 'Đơn đã được kiểm tra' : 'Bản đã lưu gần nhất'}
+            <span>{result.entries.length} đơn</span>
           </div>
         </>
+      )}
+
+      {customerAction && (
+        <div ref={customerDialogRef} className="hamper-picked-list__delete-confirm" role="alertdialog" aria-modal="true" aria-labelledby="hamper-customer-action-title" aria-describedby="hamper-customer-action-description" tabIndex={-1}>
+          <div className="hamper-picked-list__delete-card">
+            <div>
+              <span>{customerAction.kind === 'detach' ? 'GỠ LIÊN KẾT CUSTOMER' : 'XÓA CUSTOMER VÀ TOÀN BỘ ĐƠN'}</span>
+              <strong id="hamper-customer-action-title">
+                {customerAction.kind === 'detach' ? 'Gỡ khách hàng khỏi đơn này?' : 'Xóa khách hàng này?'}
+              </strong>
+              <p id="hamper-customer-action-description">
+                {customerAction.kind === 'detach'
+                  ? 'Chỉ gỡ liên kết khỏi đơn Hamper đang chọn. Tất cả bộ Hamper và sản phẩm của đơn này vẫn được giữ nguyên và chuyển thành đơn không gắn khách hàng.'
+                  : 'Thao tác này xóa hồ sơ khách hàng và toàn bộ đơn Hamper liên quan. Các đơn và sản phẩm bên dưới sẽ không thể khôi phục.'}
+              </p>
+              {customerAction.kind === 'delete' && (
+                <dl className="hamper-picked-list__customer-delete-scope">
+                  <div><dt>Khách hàng</dt><dd>{customerAction.preview.customerName || 'Chưa có tên'}{customerAction.preview.customerPhone ? ' · ' + customerAction.preview.customerPhone : ''}</dd></div>
+                  <div><dt>Đơn Hamper</dt><dd>{customerAction.preview.contextCount}</dd></div>
+                  <div><dt>Bộ Hamper</dt><dd>{customerAction.preview.giftSetCount}</dd></div>
+                  <div><dt>Dòng sản phẩm</dt><dd>{customerAction.preview.productLineCount}</dd></div>
+                </dl>
+              )}
+              {customerActionError && <small role="alert">{customerActionError}</small>}
+            </div>
+            <div>
+              <button type="button" onClick={() => { setCustomerAction(null); setCustomerActionError(''); }} disabled={customerActionBusy}>Hủy</button>
+              <button type="button" onClick={() => void confirmCustomerAction()} disabled={customerActionBusy}>
+                {customerActionBusy ? 'Đang xử lý…' : customerAction.kind === 'detach' ? 'Gỡ khách hàng' : 'Xóa khách hàng và đơn'}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {pendingDelete && pendingEntry && (
         <div ref={deleteDialogRef} className="hamper-picked-list__delete-confirm" role="alertdialog" aria-modal="true" aria-labelledby="hamper-picked-delete-title" aria-describedby="hamper-picked-delete-description" tabIndex={-1}>
           <div className="hamper-picked-list__delete-card">
             <div>
-              <span>XÁC NHẬN XÓA DỮ LIỆU CHUNG</span>
-              <strong id="hamper-picked-delete-title">Xóa “{pendingGiftSet?.name || 'Gift Set'}”?</strong>
+              <span>XÁC NHẬN XÓA BỘ HAMPER</span>
+              <strong id="hamper-picked-delete-title">Xóa “{pendingGiftSet?.name || 'Bộ Hamper'}”?</strong>
               <p id="hamper-picked-delete-description">{pendingEntry.giftSetCount === 1
-                ? 'Đây là Gift Set cuối cùng. Xóa cấu hình này sẽ xóa toàn bộ Context khỏi Picked List.'
-                : 'Chỉ Gift Set được chọn và các Product Line thuộc nó bị xóa. Những Gift Set còn lại được giữ nguyên.'}</p>
+                ? 'Đây là bộ Hamper cuối cùng. Xóa bộ này sẽ xóa cả đơn Hamper khỏi danh sách.'
+                : 'Chỉ xóa bộ Hamper này và các sản phẩm bên trong. Những bộ còn lại vẫn được giữ.'}</p>
               {deleteError && <small role="alert">{deleteError}</small>}
             </div>
             <div>
               <button type="button" onClick={() => setPendingDelete(null)} disabled={Boolean(deletingGiftSetId)}>Giữ lại</button>
               <button type="button" onClick={() => void confirmDelete()} disabled={Boolean(deletingGiftSetId)}>
-                {deletingGiftSetId ? 'Đang xóa…' : 'Xác nhận xóa'}
+                {deletingGiftSetId ? 'Đang xóa…' : 'Xóa bộ Hamper'}
               </button>
             </div>
           </div>
