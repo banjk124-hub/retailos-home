@@ -42,7 +42,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
   const [displayPhase, setDisplayPhase] = useState<'closed' | 'opening' | 'open' | 'closing'>('closed');
   const [pickedListRefreshToken, setPickedListRefreshToken] = useState(0);
   const [pendingEditContextId, setPendingEditContextId] = useState<string | null>(null);
-  const [contextInvalidation, setContextInvalidation] = useState<HamperContextInvalidation | null>(null);
+  const [contextInvalidations, setContextInvalidations] = useState<Record<string, HamperContextInvalidation>>({});
   const displayCardRef = useRef<HTMLElement | null>(null);
   const displayOverlayRef = useRef<HTMLDivElement | null>(null);
   const displayOriginRef = useRef<DOMRect | null>(null);
@@ -251,18 +251,22 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
   }, []);
 
   const handleHamperInvalidation = useCallback((event: HamperContextInvalidation | null) => {
-    if (!event) {
-      setContextInvalidation(null);
-      return;
-    }
-    setContextInvalidation((current) => current?.contextId === event.contextId
-      && current.revision >= event.revision ? current : event);
+    if (!event) return;
+    setContextInvalidations((current) => {
+      const existing = current[event.contextId];
+      if (existing && existing.revision >= event.revision) return current;
+      const next = { ...current, [event.contextId]: event };
+      const keys = Object.keys(next);
+      if (keys.length > 128) {
+        for (const staleKey of keys.slice(0, keys.length - 128)) delete next[staleKey];
+      }
+      return next;
+    });
   }, []);
 
   const openDisplay = useCallback((editContextId?: string) => {
     if (displayPhase !== 'closed' || !displayCardRef.current) return;
     setPendingEditContextId(editContextId ?? null);
-    setContextInvalidation(null);
     displayOriginRef.current = displayOriginRef.current ?? displayCardRef.current.getBoundingClientRect();
     setDisplayPhase('opening');
   }, [displayPhase]);
@@ -508,7 +512,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
           <DisplayHamperWorkspace
             onBack={() => void closeDisplay()}
             initialEditContextId={pendingEditContextId}
-            contextInvalidation={contextInvalidation}
+            contextInvalidations={contextInvalidations}
           />
         </div>,
         document.body,
