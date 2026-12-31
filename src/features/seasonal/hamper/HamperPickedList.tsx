@@ -43,8 +43,8 @@ function GiftSetDetail({
           <section className="hamper-picked-list__gift-set" key={giftSet.id}>
             <header>
               <div>
-                <span>GIFT SET</span>
-                <h4>{giftSet.name || 'Cấu hình Hamper'}</h4>
+                <span>BỘ HAMPER</span>
+                <h4>{giftSet.name || 'Bộ Hamper'}</h4>
               </div>
               <div className="hamper-picked-list__gift-set-total">
                 <strong>{giftSet.physicalQuantity} Hamper</strong>

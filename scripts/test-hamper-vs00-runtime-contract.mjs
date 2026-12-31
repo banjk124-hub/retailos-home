@@ -68,9 +68,10 @@ assert.match(displayController, /<DisplayHamperPresentationRoot[\s\S]*platform=\
 assert.match(displayPresentation, /export function DisplayHamperDesktopPresentation/);
 assert.match(displayPresentation, /export function DisplayHamperMobilePresentation/);
 assert.match(displayPresentation, /DisplayHamperExperienceView/);
-assert.ok(displayView.includes('Đang kiểm tra phiên làm việc'));
-assert.ok(displayView.includes('Tiếp tục phiên này'));
-assert.ok(displayView.includes('Bắt đầu phiên mới'));
+assert.ok(displayView.includes('Đang chuẩn bị giỏ của bạn'));
+assert.ok(displayView.includes('Tiếp tục giỏ này'));
+assert.ok(displayView.includes('Tạo giỏ mới'));
+assert.ok(displayView.includes('Các giỏ đã cất'));
 assert.match(workspace, /displayCardRef\.current\.getBoundingClientRect\(\)/);
 assert.match(workspace, /is-display-source/);
 assert.doesNotMatch(workspace, /is-display-open/);

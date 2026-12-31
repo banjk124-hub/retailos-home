@@ -1102,7 +1102,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
   };
 
   const deleteAllSavedSessions = async () => {
-    if (!scopeId || savedSessions.length === 0 || !window.confirm('Xóa toàn bộ ' + savedSessions.length + ' phiên đã giữ? Phiên đang hoạt động và phiên gián đoạn không bị xóa.')) return;
+    if (!scopeId || savedSessions.length === 0 || !window.confirm('Xóa tất cả ' + savedSessions.length + ' giỏ đã cất? Giỏ đang làm dở sẽ không bị ảnh hưởng.')) return;
     try {
       const pending = await readDisplayPendingCommitIntentForUser(scopeId);
       if (pending) {

@@ -576,8 +576,8 @@ async function runHamperJourney(
       .toBeLessThanOrEqual(desktopResultGeometry.commercialClientWidth + 1);
   }
 
-  await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
-  const sessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
+  await page.getByRole('button', { name: 'Mở các giỏ đã cất' }).click();
+  const sessions = page.getByRole('dialog', { name: 'Các giỏ đã cất', exact: true });
   await expect(sessions).toBeVisible();
   await settleDialogMotion(page, sessions);
   if (platform === 'mobile') {
@@ -597,7 +597,7 @@ async function runHamperJourney(
   await expect(sessions).toHaveAttribute('data-session-platform', platform);
   await expect(sessions).toHaveClass(new RegExp('display-hamper__session-switcher--' + platform));
   expect(await sessions.evaluate((node) => node.tagName.toLowerCase())).toBe(platform === 'mobile' ? 'section' : 'aside');
-  await sessions.getByRole('button', { name: /Tiếp tục phiên này/ }).click();
+  await sessions.getByRole('button', { name: /Tiếp tục giỏ này/ }).click();
 
   const basket = page.locator('.display-hamper-basket');
   await expect(basket).toBeVisible();
@@ -815,8 +815,8 @@ async function runHamperJourney(
     await basket.locator('.display-hamper-basket__summary').click();
     await expect(basket.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'false');
     await page.setViewportSize({ width: 844, height: 390 });
-    await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
-    const landscapeExit = page.getByRole('dialog', { name: 'Đổi phiên làm việc?', exact: true });
+    await page.getByRole('button', { name: 'Mở các giỏ đã cất' }).click();
+    const landscapeExit = page.getByRole('dialog', { name: 'Chuyển sang giỏ khác?', exact: true });
     await expect(landscapeExit).toBeVisible();
     await expect(landscapeExit).toHaveAttribute('data-decision-platform', 'mobile');
     await settleDialogMotion(page, landscapeExit);
@@ -922,9 +922,9 @@ test('Hamper retained-session deletion is scoped and never removes the interrupt
   await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
   await page.locator('.hamper-capability--display').click();
   await expect(page.locator('.display-hamper')).toBeVisible();
-  await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
+  await page.getByRole('button', { name: 'Mở các giỏ đã cất' }).click();
 
-  const sessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
+  const sessions = page.getByRole('dialog', { name: 'Các giỏ đã cất', exact: true });
   await expect(sessions).toBeVisible();
   await expect(sessions.locator('.display-hamper__session-row-wrap')).toHaveCount(2);
 
@@ -950,7 +950,7 @@ test('Hamper retained-session deletion is scoped and never removes the interrupt
   expect(seededSessions.ids).toContain(afterSingleDelete[0]);
 
   // Bulk delete is limited to retained sessions; the interrupted active checkpoint is a separate store.
-  await sessions.getByRole('button', { name: 'Xóa tất cả phiên đã giữ' }).click();
+  await sessions.getByRole('button', { name: 'Xóa tất cả giỏ đã cất' }).click();
   await expect(sessions.locator('.display-hamper__session-row-wrap')).toHaveCount(0);
   const finalState = await page.evaluate(async (userId) => {
     const module = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
@@ -988,9 +988,9 @@ for (const platform of ['desktop', 'mobile'] as const) {
   await page.locator('.hamper-capability--display').click();
   await expect(page.locator('.display-hamper')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
-  const sessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
-  await sessions.getByRole('button', { name: /Tiếp tục phiên này/ }).click();
+  await page.getByRole('button', { name: 'Mở các giỏ đã cất' }).click();
+  const sessions = page.getByRole('dialog', { name: 'Các giỏ đã cất', exact: true });
+  await sessions.getByRole('button', { name: /Tiếp tục giỏ này/ }).click();
   const basket = page.locator('.display-hamper-basket');
   await expect(basket).toBeVisible();
   await basket.locator('.display-hamper-basket__summary').click();
@@ -1325,9 +1325,9 @@ test('Hamper Review defaults to a valid no-Customer Context without requiring Cu
   await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
   await page.locator('.hamper-capability--display').click();
   await expect(page.locator('.display-hamper')).toBeVisible();
-  await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
-  const sessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
-  await sessions.getByRole('button', { name: /Tiếp tục phiên này/ }).click();
+  await page.getByRole('button', { name: 'Mở các giỏ đã cất' }).click();
+  const sessions = page.getByRole('dialog', { name: 'Các giỏ đã cất', exact: true });
+  await sessions.getByRole('button', { name: /Tiếp tục giỏ này/ }).click();
 
   const basket = page.locator('.display-hamper-basket');
   await expect(basket).toBeVisible();
@@ -1406,9 +1406,9 @@ test('A fresh Hamper pick reuses an existing Customer without merging prior orde
   await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
   await page.locator('.hamper-capability--display').click();
   await expect(page.locator('.display-hamper')).toBeVisible();
-  await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
-  const sessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
-  await sessions.getByRole('button', { name: /Tiếp tục phiên này/ }).click();
+  await page.getByRole('button', { name: 'Mở các giỏ đã cất' }).click();
+  const sessions = page.getByRole('dialog', { name: 'Các giỏ đã cất', exact: true });
+  await sessions.getByRole('button', { name: /Tiếp tục giỏ này/ }).click();
 
   const basket = page.locator('.display-hamper-basket');
   await expect(basket).toBeVisible();
@@ -1454,9 +1454,9 @@ test('Hamper Review binds shortage acknowledgement to the exact Seasonal snapsho
   await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
   await page.locator('.hamper-capability--display').click();
   await expect(page.locator('.display-hamper')).toBeVisible();
-  await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
-  const sessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
-  await sessions.getByRole('button', { name: /Tiếp tục phiên này/ }).click();
+  await page.getByRole('button', { name: 'Mở các giỏ đã cất' }).click();
+  const sessions = page.getByRole('dialog', { name: 'Các giỏ đã cất', exact: true });
+  await sessions.getByRole('button', { name: /Tiếp tục giỏ này/ }).click();
 
   const basket = page.locator('.display-hamper-basket');
   await expect(basket).toBeVisible();
@@ -1543,9 +1543,9 @@ test('Hamper Review allows explicit acknowledgement of identified unknown stock'
   await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
   await page.locator('.hamper-capability--display').click();
   await expect(page.locator('.display-hamper')).toBeVisible();
-  await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
-  const sessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
-  await sessions.getByRole('button', { name: /Tiếp tục phiên này/ }).click();
+  await page.getByRole('button', { name: 'Mở các giỏ đã cất' }).click();
+  const sessions = page.getByRole('dialog', { name: 'Các giỏ đã cất', exact: true });
+  await sessions.getByRole('button', { name: /Tiếp tục giỏ này/ }).click();
   const basket = page.locator('.display-hamper-basket');
   await expect(basket).toBeVisible();
   await basket.locator('.display-hamper-basket__summary').click();
@@ -1574,9 +1574,9 @@ test('Hamper Review exposes shortage acknowledgement on Mobile', async ({ page }
   await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
   await page.locator('.hamper-capability--display').click();
   await expect(page.locator('.display-hamper')).toBeVisible();
-  await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
-  const sessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
-  await sessions.getByRole('button', { name: /Tiếp tục phiên này/ }).click();
+  await page.getByRole('button', { name: 'Mở các giỏ đã cất' }).click();
+  const sessions = page.getByRole('dialog', { name: 'Các giỏ đã cất', exact: true });
+  await sessions.getByRole('button', { name: /Tiếp tục giỏ này/ }).click();
 
   const basket = page.locator('.display-hamper-basket');
   await expect(basket).toBeVisible();
@@ -1775,9 +1775,9 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
   await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
   await page.locator('.hamper-capability--display').click();
   await expect(page.locator('.display-hamper')).toBeVisible();
-  await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
-  const sessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
-  await sessions.getByRole('button', { name: /Tiếp tục phiên này/ }).click();
+  await page.getByRole('button', { name: 'Mở các giỏ đã cất' }).click();
+  const sessions = page.getByRole('dialog', { name: 'Các giỏ đã cất', exact: true });
+  await sessions.getByRole('button', { name: /Tiếp tục giỏ này/ }).click();
 
   const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
   await search.fill('HMP PHASE 2B PRODUCT');
@@ -2985,10 +2985,10 @@ for (const platform of ['desktop', 'mobile'] as const) {
     const result = page.locator('.display-hamper__result[data-display-result-id="gold:00012346"]');
     await expect(result).toBeVisible();
 
-    await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
-    const sessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
+    await page.getByRole('button', { name: 'Mở các giỏ đã cất' }).click();
+    const sessions = page.getByRole('dialog', { name: 'Các giỏ đã cất', exact: true });
     await expect(sessions).toBeVisible();
-    await sessions.getByRole('button', { name: /Tiếp tục phiên này/ }).click();
+    await sessions.getByRole('button', { name: /Tiếp tục giỏ này/ }).click();
     const basket = page.locator('.display-hamper-basket');
     await expect(basket).toBeVisible();
     await expect(basket).toContainText('1 mặt hàng · 1 đơn vị');
@@ -3210,7 +3210,7 @@ test('Hamper Gift Sets stay in one Session and scope Basket to the selected Gift
   await expect(first).toContainText('1 dòng sản phẩm · 1 đơn vị / Hamper');
   await expect(basket).toContainText('HMP PHASE 2B PRODUCT');
   await expect(basket).not.toContainText('HMP PHASE 2B SECOND PRODUCT');
-  await expect(page.getByRole('button', { name: 'Mở các phiên làm việc' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Mở các giỏ đã cất' })).toBeVisible();
 
   // Both Gift Sets belonged to one local session; deleting one must preserve
   // the remaining Gift Set's own product line in the active context.
@@ -3502,8 +3502,8 @@ test('Hamper explicitly resumes the complete multi-Gift-Set Context from a retai
   await expect(page.locator('.display-hamper')).toBeVisible();
   await expect(page.locator('.display-hamper__gift-card')).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
-  const sessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
+  await page.getByRole('button', { name: 'Mở các giỏ đã cất' }).click();
+  const sessions = page.getByRole('dialog', { name: 'Các giỏ đã cất', exact: true });
   await expect(sessions).toBeVisible();
   const retained = sessions.locator('.display-hamper__session-row').filter({ hasText: '2 Gift Set · 2 dòng sản phẩm' });
   await expect(retained).toBeVisible();
@@ -3563,10 +3563,10 @@ test('Hamper Session Switcher refuses to resume an interrupted checkpoint owned 
     await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
     await page.locator('.hamper-capability--display').click();
     await expect(page.locator('.display-hamper')).toBeVisible();
-    await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
-    const sessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
+    await page.getByRole('button', { name: 'Mở các giỏ đã cất' }).click();
+    const sessions = page.getByRole('dialog', { name: 'Các giỏ đã cất', exact: true });
     await expect(sessions).toBeVisible();
-    await sessions.getByRole('button', { name: /Tiếp tục phiên này/ }).click();
+    await sessions.getByRole('button', { name: /Tiếp tục giỏ này/ }).click();
 
     await expect(sessions).toBeVisible();
     await expect(page.locator('.display-hamper__gift-card')).toHaveCount(0);
@@ -3599,9 +3599,9 @@ test('Hamper same-tab reload retains writer identity and can resume its own acti
     await expect(page.locator('.display-hamper')).toBeVisible();
   };
   await openDisplay();
-  await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
-  const firstSessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
-  await firstSessions.getByRole('button', { name: /Tiếp tục phiên này/ }).click();
+  await page.getByRole('button', { name: 'Mở các giỏ đã cất' }).click();
+  const firstSessions = page.getByRole('dialog', { name: 'Các giỏ đã cất', exact: true });
+  await firstSessions.getByRole('button', { name: /Tiếp tục giỏ này/ }).click();
   await expect(page.locator('.display-hamper__gift-card')).toHaveCount(1);
 
   const firstOwner = await page.evaluate(async (userId) => {
@@ -3614,9 +3614,9 @@ test('Hamper same-tab reload retains writer identity and can resume its own acti
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.locator('.home-main')).toBeVisible();
   await openDisplay();
-  await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
-  const resumedSessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
-  await resumedSessions.getByRole('button', { name: /Tiếp tục phiên này/ }).click();
+  await page.getByRole('button', { name: 'Mở các giỏ đã cất' }).click();
+  const resumedSessions = page.getByRole('dialog', { name: 'Các giỏ đã cất', exact: true });
+  await resumedSessions.getByRole('button', { name: /Tiếp tục giỏ này/ }).click();
   await expect(resumedSessions).toHaveCount(0);
   await expect(page.locator('.display-hamper__gift-card')).toHaveCount(1);
   await expect(page.locator('.display-hamper__notice[role="alert"]')).toHaveCount(0);

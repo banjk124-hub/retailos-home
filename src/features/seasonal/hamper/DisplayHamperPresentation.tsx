@@ -327,7 +327,7 @@ function DisplayHamperExperienceView({
           <div>
             <span>CÁC BỘ HAMPER</span>
             <h2>Các bộ Hamper đang làm</h2>
-            <p>Mỗi Bộ Hamper là một bộ Hamper riêng. Chọn bộ đang thao tác để thêm sản phẩm vào đúng nội dung.</p>
+            <p>Mỗi bộ Hamper có danh sách sản phẩm riêng. Chọn bộ muốn thêm sản phẩm.</p>
           </div>
           <button type="button" className="display-hamper__composition-add" onClick={onCreateGiftSet}>
             <Plus size={16} /> Thêm Bộ Hamper
@@ -410,7 +410,7 @@ function DisplayHamperExperienceView({
               <div className="display-hamper__session-group-heading"><strong>Phần đang làm dở</strong><small>Chưa được cất lại trước khi rời đi</small></div>
               <button type="button" className="display-hamper__session-row is-interrupted" onClick={() => resumeSavedSession(interruptedWorking)}>
                 <span><b>{describeSession(interruptedWorking)}</b><small>{interruptedWorking.context?.giftSets.length ?? 1} Bộ Hamper · {interruptedWorking.context ? interruptedWorking.context.giftSets.reduce((sum, giftSet) => sum + giftSet.lines.length, 0) : interruptedWorking.lines.length} sản phẩm · cập nhật {describeUpdatedAt(interruptedWorking.updatedAt)}</small></span>
-                <strong>Tiếp tục phần này</strong>
+                <strong>Tiếp tục giỏ này</strong>
               </button>
               <button type="button" className="display-hamper__session-discard" onClick={() => void discardInterruptedWorking()}>Bỏ phần đang làm dở</button>
               <p className="display-hamper__session-hint">Hoàn tất hoặc bỏ phần đang làm dở trước khi mở phần đã cất khác.</p>
@@ -440,7 +440,7 @@ function DisplayHamperExperienceView({
 
           <footer className="display-hamper__session-footer">
             <button type="button" className="display-hamper__secondary" onClick={() => void closeSessionSwitcher()}>Đóng</button>
-            <button type="button" className="display-hamper__session-delete-all" disabled={savedSessions.length === 0} onClick={() => void deleteAllSavedSessions()}>Xóa tất cả phần đã cất</button>
+            <button type="button" className="display-hamper__session-delete-all" disabled={savedSessions.length === 0} onClick={() => void deleteAllSavedSessions()}>Xóa tất cả giỏ đã cất</button>
             <button type="button" className="display-hamper__primary" disabled={Boolean(interruptedWorking)} onClick={() => void closeSessionSwitcher()}>Tạo giỏ mới</button>
           </footer>
         </DisplayHamperSessionPresentation>}
@@ -458,7 +458,7 @@ function DisplayHamperExperienceView({
       {reviewOpen && <DisplayHamperDecisionPresentation platform={platform} kind="review" dialogRef={reviewDialogRef} labelledBy="display-review-title" onBackdropDismiss={() => void closeReview()}>
           <button type="button" className="display-hamper__sheet-close" onClick={() => void closeReview()} aria-label="Đóng rà soát"><X size={18} /></button>
           <span className="display-hamper__review-eyebrow">{context?.edit ? 'ĐANG CHỈNH SỬA ĐƠN' : 'ĐƠN HAMPER MỚI'}</span>
-          <h2 className="display-hamper__review-title" id="display-review-title">{context?.edit ? 'Rà soát thay đổi' : 'Rà soát Giỏ Hamper'}</h2>
+          <h2 className="display-hamper__review-title" id="display-review-title">{context?.edit ? 'Rà soát thay đổi' : 'Rà soát giỏ Hamper'}</h2>
           {editLoading && <p role="status">Đang mở đơn đã lưu…</p>}
           <p className="display-hamper__review-summary">{reviewProjection.summary.giftSetCount} bộ Hamper · {reviewProjection.summary.physicalHamperCount} Hamper · {reviewProjection.summary.itemCount} món hàng · {reviewProjection.summary.total === null ? 'Chưa tính được tổng' : money(reviewProjection.summary.total)}.</p>
           {reviewProjection.summary.requestedHamperQuantity !== null && reviewProjection.summary.quantityVariance !== null && <p className="display-hamper__review-quantity">
@@ -620,7 +620,7 @@ function DisplayHamperExperienceView({
                   : commitState.status === 'unknown' ? 'Kiểm tra lần lưu trước'
                     : commitState.status === 'rejected' ? 'Thử lưu lại'
                       : context?.edit ? 'Lưu cập nhật'
-                        : context?.edit ? 'Lưu thay đổi' : 'Lưu Hamper'}
+                        : 'Lưu Hamper'}
               </button>
               {commitState.status === 'conflict' && !mergeReview && context?.edit && (
                 <button type="button" className="display-hamper__secondary" onClick={() => void onRetryEditConflict()}>
