@@ -967,7 +967,7 @@ begin
 end
 $$;
 
-do $
+do $$
 declare v_index_count integer;
 begin
   select count(*) into v_index_count
@@ -983,7 +983,7 @@ begin
     raise exception 'Expected all four Employee FK support indexes; found %', v_index_count;
   end if;
 end
-$;
+$$;
 
 select 'HMP-R5/R6/R7 plus Customer Review lifecycle contract tests passed.' as result;
 SQL
