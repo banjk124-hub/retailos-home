@@ -213,7 +213,7 @@ assert.match(displayData, /sourceRowSetFingerprint/);
 assert.match(displayData, /projectionFingerprint/);
 assert.match(displayData, /readDisplayWorkingState/);
 assert.match(displayData, /saveDisplayWorkingState/);
-assert.match(displayData, /const DATABASE_VERSION = 3/);
+assert.match(displayData, /const DATABASE_VERSION = 5/);
 assert.match(displayData, /if \(event\.oldVersion < 3\)/);
 assert.match(displayData, /createDisplayContextFromLines/);
 assert.match(displayData, /workingStateSignature\(verified\) !== workingStateSignature\(migrated\)/);
