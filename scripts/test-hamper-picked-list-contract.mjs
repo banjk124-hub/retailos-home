@@ -43,6 +43,8 @@ assert.match(customerPresentation, /Tên khách hàng/);
 assert.match(customerPresentation, /Số điện thoại/);
 assert.match(customerGateway, /rpc\('search_hamper_customers'/);
 assert.match(customerGateway, /rpc\('get_hamper_customer'/);
+assert.match(customerGateway, /kind: 'supplement-select'/);
+assert.match(customerPresentation, /destination: \{ kind: 'supplement-select' \}/);
 assert.match(customerGateway, /never in IndexedDB/);
 assert.match(gateway, /context\.giftSets\.length !== entry\.giftSetCount/);
 
