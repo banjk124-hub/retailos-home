@@ -351,7 +351,11 @@ begin
       or pg_catalog.jsonb_typeof(assessment.value->'acknowledged') is distinct from 'boolean'
       or (
         assessment.value->>'state' in ('shortage','unknown')
-        and coalesce((assessment.value->>'acknowledged')::boolean, false) = false
+        and case
+          when pg_catalog.jsonb_typeof(assessment.value->'acknowledged') = 'boolean'
+            then (assessment.value->>'acknowledged')::boolean
+          else false
+        end = false
       )
   ) then
     raise exception 'STOCK_EXCEPTION_ACKNOWLEDGEMENT_REQUIRED' using errcode = '22023';
@@ -411,11 +415,15 @@ begin
       or trunc((product_line.value->>'quantityPerHamper')::numeric) <> (product_line.value->>'quantityPerHamper')::numeric
       or (product_line.value->>'appliedUnitPrice')::numeric < 0
       or (product_line.value->>'appliedUnitPrice')::numeric > 9007199254740991
+      or trunc((product_line.value->>'appliedUnitPrice')::numeric)
+        <> (product_line.value->>'appliedUnitPrice')::numeric
       or (
         nullif(product_line.value->>'regularUnitPrice','') is not null
         and (
           (product_line.value->>'regularUnitPrice')::numeric < (product_line.value->>'appliedUnitPrice')::numeric
           or (product_line.value->>'regularUnitPrice')::numeric > 9007199254740991
+          or trunc((product_line.value->>'regularUnitPrice')::numeric)
+            <> (product_line.value->>'regularUnitPrice')::numeric
         )
       )
   ) then
@@ -428,6 +436,17 @@ begin
     where pg_catalog.jsonb_typeof(assessment.value->'requiredQuantity') is distinct from 'number'
   ) then
     raise exception 'INVALID_STOCK_ASSESSMENT_QUANTITY' using errcode = '22023';
+  end if;
+
+  if exists (
+    select 1
+    from pg_catalog.jsonb_array_elements(v_evidence->'assessments') as assessment(value)
+    where (assessment.value->>'requiredQuantity')::numeric <= 0
+      or (assessment.value->>'requiredQuantity')::numeric > 9007199254740991
+      or trunc((assessment.value->>'requiredQuantity')::numeric)
+        <> (assessment.value->>'requiredQuantity')::numeric
+  ) then
+    raise exception 'UNSAFE_STOCK_ASSESSMENT_QUANTITY' using errcode = '22023';
   end if;
 
   if exists (
@@ -456,6 +475,7 @@ begin
     full outer join assessment using (row_id)
     where demand.row_id is null
       or assessment.row_id is null
+      or demand.required_quantity > 9007199254740991
       or demand.source_fingerprint_min is distinct from demand.source_fingerprint_max
       or assessment.source_fingerprint is distinct from demand.source_fingerprint_min
       or assessment.required_quantity is distinct from demand.required_quantity
