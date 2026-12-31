@@ -108,7 +108,7 @@ export type HamperGiftSetDeleteReceipt = {
 function classifyRpcError(error: { code?: string; message?: string } | null | undefined): HamperCommitError {
   const code = typeof error?.code === 'string' ? error.code : null;
   const message = typeof error?.message === 'string' ? error.message : 'Không thể xác nhận kết quả lưu Hamper.';
-  const rejectedCodes = new Set(['22000', '22003', '22023', '22P02', '40001', '42501', 'P0002', '23514', '23505']);
+  const rejectedCodes = new Set(['22003', '22023', '22P02', '40001', '42501', 'P0002', '23514', '23505']);
   return new HamperCommitError(message, code && rejectedCodes.has(code) ? 'rejected' : 'unknown', code);
 }
 
@@ -268,12 +268,20 @@ export async function saveHamperContext(
   if (!supabaseClient) {
     throw new HamperCommitError('Chưa cấu hình kết nối dữ liệu Hamper.', 'rejected', 'SUPABASE_NOT_CONFIGURED');
   }
+  const selectedCustomerId = customerSelection.kind === 'existing' ? customerSelection.customer.id : null;
+  if ((payload.customerId ?? null) !== selectedCustomerId) {
+    throw new HamperCommitError(
+      'Customer đã chọn không khớp với tham chiếu được đóng băng trong yêu cầu Save.',
+      'unknown',
+      'CUSTOMER_INTENT_MISMATCH',
+    );
+  }
   if (command.operation === 'create') {
     if (command.contextId !== null || command.expectedRevision !== null) {
       throw new HamperCommitError('Lệnh tạo Context không được chứa target/revision.', 'rejected', 'INVALID_CREATE_COMMAND');
     }
     if (customerSelection.kind === 'existing' && customerSelection.destination?.kind !== 'new-context') {
-      throw new HamperCommitError('Customer hiện có phải chọn rõ tạo Context mới hoặc bổ sung Context đích.', 'rejected', 'REVIEW_DESTINATION_REQUIRED');
+      throw new HamperCommitError('Customer hiện có phải chọn rõ tạo Context mới hoặc bổ sung Context đích.', 'unknown', 'REVIEW_DESTINATION_REQUIRED');
     }
   } else if (!command.contextId || !Number.isSafeInteger(command.expectedRevision) || (command.expectedRevision ?? 0) < 1) {
     throw new HamperCommitError('Lệnh cập nhật/bổ sung cần Context ID và revision hiện tại.', 'rejected', 'CONTEXT_TARGET_REQUIRED');
@@ -281,9 +289,8 @@ export async function saveHamperContext(
   if (command.operation === 'supplement') {
     if (customerSelection.kind !== 'existing'
       || customerSelection.destination?.kind !== 'supplement'
-      || customerSelection.destination.context.contextId !== command.contextId
-      || customerSelection.destination.context.revision !== command.expectedRevision) {
-      throw new HamperCommitError('Customer hoặc Context đích của lệnh bổ sung không khớp với lựa chọn Review.', 'rejected', 'SUPPLEMENT_DESTINATION_MISMATCH');
+      || customerSelection.destination.context.contextId !== command.contextId) {
+      throw new HamperCommitError('Customer hoặc Context đích của lệnh bổ sung không khớp với yêu cầu Save đang chờ.', 'unknown', 'SUPPLEMENT_DESTINATION_MISMATCH');
     }
   }
 
