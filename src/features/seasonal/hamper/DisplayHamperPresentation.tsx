@@ -16,7 +16,8 @@ import type { DisplayContextWorkingState, DisplayGiftSetWorkingState } from './c
 import type { ContextStockReview } from './contextStockReviewModel';
 import type { HamperCommitReceipt } from './hamperCommitGateway';
 import type { ContextMergeConflict } from './contextThreeWayMerge';
-import { createNoCustomerReviewRoutingState, getReviewRoutingReadiness } from './contextReviewRoutingModel';
+import { HamperReviewCustomerSection } from './HamperReviewCustomerSection';
+import type { HamperReviewCustomerSelection } from './hamperCustomerGateway';
 import type {
   DisplayProduct,
   DisplayWorkingLine,
@@ -102,6 +103,9 @@ export interface DisplayHamperPresentationProps {
   onRetryEditConflict: () => void | Promise<void>;
   onCommit: () => void | Promise<void>;
   onFinishCommit: () => void | Promise<void>;
+  reviewCustomerSelection: HamperReviewCustomerSelection;
+  onReviewCustomerSelectionChange: (selection: HamperReviewCustomerSelection) => void;
+  reviewCustomerLocked: boolean;
   closeReview: () => void | Promise<void>;
   exitPrompt: boolean;
   exitPromptMode: 'exit' | 'switch';
@@ -162,7 +166,7 @@ function DisplayHamperExperienceView({
   detail, detailBackdropRef, detailDialogRef, closeProductDetail, detailQuantity,
   setDetailQuantity, addButtonRef, addAccepted, detailUnavailable, addToHamper,
   reviewOpen, reviewProjection, stockReview, onAcknowledgeStockException, commitState, mergeReview, editLoading,
-  onResolveMergeConflict, onRetryEditConflict, onCommit, onFinishCommit, closeReview, exitPrompt, exitPromptMode, scopeId, resolveExitPrompt,
+  onResolveMergeConflict, onRetryEditConflict, onCommit, onFinishCommit, reviewCustomerSelection, onReviewCustomerSelectionChange, reviewCustomerLocked, closeReview, exitPrompt, exitPromptMode, scopeId, resolveExitPrompt,
   scannerOpen, cameraLeaseRequest, handleScannerDetected, closeScanner,
 }: DisplayHamperPresentationProps) {
   // Every Detail exit trigger delegates to the Workspace lifecycle coordinator.
@@ -461,14 +465,12 @@ function DisplayHamperExperienceView({
             Yêu cầu {reviewProjection.summary.requestedHamperQuantity} Hamper · Đang cấu hình {reviewProjection.summary.physicalHamperCount} · {reviewProjection.summary.quantityVariance < 0 ? 'Thiếu ' + Math.abs(reviewProjection.summary.quantityVariance) : reviewProjection.summary.quantityVariance > 0 ? 'Vượt ' + reviewProjection.summary.quantityVariance : 'Đúng số lượng yêu cầu'}.
           </p>}
           <p>{reviewProjection.blockingCount} vấn đề cấu hình · {reviewProjection.warningCount} cảnh báo · {stockReview.acknowledgementMissingCount} ngoại lệ tồn chưa xác nhận.</p>
-          {(() => {
-            const routing = getReviewRoutingReadiness(createNoCustomerReviewRoutingState());
-            return <section className="display-hamper__review-routing" data-review-customer-state="none" data-review-route={routing.ready ? routing.route : 'unresolved'} aria-labelledby="display-review-routing-title">
-              <header><h3 id="display-review-routing-title">Khách hàng & yêu cầu</h3><span>Tùy chọn</span></header>
-              <p><strong>Chưa gắn khách hàng</strong> · Context hiện tại chưa gắn Customer.</p>
-              <small>Không tạo hồ sơ khách hàng trống và không lưu thông tin cá nhân vào Working Session.</small>
-            </section>;
-          })()}
+          <HamperReviewCustomerSection
+            selection={reviewCustomerSelection}
+            onChange={onReviewCustomerSelectionChange}
+            locked={reviewCustomerLocked}
+            disabled={commitState.status === 'saving' || commitState.status === 'unknown' || commitState.status === 'success' || commitState.status === 'conflict'}
+          />
           <div className="display-hamper__review-lines">
             {reviewProjection.giftSets.map((giftSet) => <section className="display-hamper__review-gift-set" key={giftSet.id}>
               <header className="display-hamper__review-gift-set-heading">
