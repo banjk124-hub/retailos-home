@@ -79,6 +79,8 @@ export type DisplayWorkingLine = {
   rawDisplayPrice: string;
   promotionNote?: string | null;
   pricePresentation?: DisplayPrice['presentation'];
+  /** Stable Postgres Product Line identity; absent for an unsaved local line. */
+  committedLineId?: string;
   sourceFingerprint: string;
   stockAtSelection: number | null;
   /** @deprecated Legacy persisted field; current stock Review ignores it. Kept optional for old IndexedDB records. */
