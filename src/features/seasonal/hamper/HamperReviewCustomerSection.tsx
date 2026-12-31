@@ -13,11 +13,6 @@ type Props = {
   disabled?: boolean;
 };
 
-function describeCustomer(customer: HamperCustomerProfile): string {
-  return [customer.customerName || 'Chưa có tên', customer.customerPhone || 'Chưa có số điện thoại']
-    .filter(Boolean).join(' · ');
-}
-
 /**
  * Review-only Customer editor. Customer PII remains React memory and is sent
  * only with the final atomic Save; it is never written to Working State/cache.
