@@ -295,7 +295,7 @@ function DisplayHamperExperienceView({
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           disabled={commitLocked}
-          onFocus={() => {}
+          onFocus={() => {
             if (platform !== 'mobile') return;
             viewportHeightAtSearchFocusRef.current = window.visualViewport?.height ?? window.innerHeight;
             setMobileCompositionExpanded(false);
