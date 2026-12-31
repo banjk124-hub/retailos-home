@@ -70,7 +70,18 @@ begin
           -- Keep Customer PII out of the idempotency ledger. The key still binds
           -- the business payload, existing identity, and whether this command creates a Customer.
           'payload', p_payload - 'customer',
-          'customerDraftPresent', (p_payload ? 'customer')
+          -- Bind an idempotent retry to the exact Customer draft without
+          -- retaining name/phone in the mutation ledger.
+          'customerDraftHash', case when p_payload ? 'customer'
+            then pg_catalog.encode(
+              extensions.digest(
+                pg_catalog.convert_to((p_payload->'customer')::text, 'UTF8'),
+                'sha256'
+              ),
+              'hex'
+            )
+            else null
+          end
         )::text,
         'UTF8'
       ),
