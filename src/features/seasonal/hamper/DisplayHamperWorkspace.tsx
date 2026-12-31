@@ -1521,7 +1521,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, in
           throw new Error('The latest Customer association could not be verified.');
         }
         setReviewCustomerSelection(latestCustomer
-          ? { kind: 'existing', customer: latestCustomer }
+          ? { kind: 'existing', customer: latestCustomer, destination: null }
           : { kind: 'none' });
         setReviewCustomerLocked(true);
         customerNotice = latestCustomer
