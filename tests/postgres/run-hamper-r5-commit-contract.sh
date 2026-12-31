@@ -860,7 +860,7 @@ $$;
 reset role;
 
 -- Inspect the private audit ledger as the migration owner, never as authenticated.
-do $
+do $$
 begin
   if not exists (
     select 1
@@ -871,7 +871,7 @@ begin
     raise exception 'Customer creation audit was not recorded in the same transaction';
   end if;
 end
-$;
+$$;
 
 select 'HMP-R5/R6/R7 plus optional Customer Review lifecycle contract tests passed.' as result;
 SQL
