@@ -74,12 +74,21 @@ export function buildHamperCommitPayload(
   if (!context.id.trim() || context.giftSets.length === 0) {
     throw new Error('Context chưa có cấu hình Hamper hợp lệ.');
   }
-  if (!stockReview.canProceed || stockReview.blockingCount > 0) {
+  const safeNonNegativeInteger = (value: number | null): boolean =>
+    value === null || (Number.isSafeInteger(value) && value >= 0);
+  if ((context.requestedHamperQuantity !== null
+      && (!Number.isSafeInteger(context.requestedHamperQuantity) || context.requestedHamperQuantity <= 0))
+    || !safeNonNegativeInteger(context.budgetPerHamper)) {
+    throw new Error('Số lượng yêu cầu hoặc ngân sách Context không phải số nguyên an toàn.');
+  }
+  if (!stockReview.canProceed || stockReview.blockingCount > 0 || stockReview.assessments.length === 0) {
     throw new Error('Cần xử lý hoặc xác nhận đầy đủ ngoại lệ tồn trước khi lưu.');
   }
   if (!snapshot.sourceReleaseId.trim() || !snapshot.sourceSnapshotDate.trim()
     || !snapshot.sourceCommitId.trim() || !snapshot.sourceRowSetFingerprint.trim()
-    || !snapshot.processedAt.trim() || !snapshot.projectionFingerprint.trim()) {
+    || !snapshot.processedAt.trim() || !snapshot.projectionFingerprint.trim()
+    || !Number.isSafeInteger(snapshot.sourceProcessorVersion) || snapshot.sourceProcessorVersion <= 0
+    || !Number.isSafeInteger(snapshot.parserVersion) || snapshot.parserVersion <= 0) {
     throw new Error('Snapshot Seasonal chưa có đủ provenance để xác nhận.');
   }
 
@@ -87,7 +96,13 @@ export function buildHamperCommitPayload(
     customerId: null,
     requestedHamperQuantity: context.requestedHamperQuantity,
     budgetPerHamper: context.budgetPerHamper,
-    giftSets: context.giftSets.map((giftSet, sortOrder) => ({
+    giftSets: context.giftSets.map((giftSet, sortOrder) => {
+      if (!giftSet.name.trim() || !Number.isSafeInteger(giftSet.physicalQuantity)
+        || giftSet.physicalQuantity <= 0 || !safeNonNegativeInteger(giftSet.budgetOverridePerHamper)
+        || giftSet.lines.length === 0) {
+        throw new Error('Gift Set phải có tên, số lượng và ngân sách hợp lệ cùng ít nhất một Product Line.');
+      }
+      return {
       ...(optionalUuid(giftSet.id) ? { id: giftSet.id } : {}),
       name: giftSet.name.trim(),
       physicalQuantity: giftSet.physicalQuantity,
@@ -96,8 +111,13 @@ export function buildHamperCommitPayload(
       lines: giftSet.lines.map((line) => {
         if (!Number.isSafeInteger(line.quantity) || line.quantity <= 0
           || line.appliedUnitPrice === null || !Number.isSafeInteger(line.appliedUnitPrice)
-          || line.appliedUnitPrice < 0 || !line.rowId.trim() || !line.sourceFingerprint.trim()) {
-          throw new Error('Có Product Line chưa đủ định danh, số lượng hoặc đơn giá an toàn.');
+          || line.appliedUnitPrice < 0 || !line.rowId.trim() || !line.sourceFingerprint.trim()
+          || !line.name.trim() || !line.rawDisplayPrice.trim()
+          || !safeNonNegativeInteger(line.regularUnitPrice ?? null)
+          || (line.regularUnitPrice != null && line.regularUnitPrice < line.appliedUnitPrice)
+          || (line.discountPercentage != null && (!Number.isFinite(line.discountPercentage)
+            || line.discountPercentage < 0 || line.discountPercentage > 100))) {
+          throw new Error('Có Product Line chưa đủ định danh, số lượng, đơn giá hoặc dữ liệu giá hợp lệ.');
         }
         return {
           catalogRowId: line.rowId,
@@ -114,7 +134,8 @@ export function buildHamperCommitPayload(
           pricePresentation: line.pricePresentation ?? 'single',
         };
       }),
-    })),
+    };
+    }),
     stockEvidence: {
       snapshotReleaseId: snapshot.sourceReleaseId,
       snapshotDate: snapshot.sourceSnapshotDate,
@@ -125,20 +146,30 @@ export function buildHamperCommitPayload(
       parserVersion: snapshot.parserVersion,
       processedAt: snapshot.processedAt,
       projectionFingerprint: snapshot.projectionFingerprint,
-      assessments: stockReview.assessments.map((entry) => ({
-        rowId: entry.rowId,
-        name: entry.name,
-        requiredQuantity: entry.requiredQuantity,
-        availableStock: entry.availableStock,
-        shortageQuantity: entry.shortageQuantity,
-        state: entry.state,
-        snapshotReleaseId: entry.snapshotReleaseId,
-        snapshotDate: entry.snapshotDate,
-        sourceFingerprint: entry.sourceFingerprint,
-        snapshotSourceFingerprint: entry.snapshotSourceFingerprint,
-        acknowledged: entry.acknowledged,
-        giftSetIds: [...entry.giftSetIds],
-      })),
+      assessments: stockReview.assessments.map((entry) => {
+        if (!entry.rowId.trim() || !entry.sourceFingerprint.trim()
+          || !Number.isSafeInteger(entry.requiredQuantity) || (entry.requiredQuantity ?? 0) <= 0
+          || entry.snapshotReleaseId !== snapshot.sourceReleaseId
+          || entry.snapshotDate !== snapshot.sourceSnapshotDate
+          || entry.state === 'not-attributable'
+          || ((entry.state === 'shortage' || entry.state === 'unknown') && !entry.acknowledged)) {
+          throw new Error('Stock assessment chưa khớp snapshot hoặc chưa đủ điều kiện xác nhận.');
+        }
+        return {
+          rowId: entry.rowId,
+          name: entry.name,
+          requiredQuantity: entry.requiredQuantity,
+          availableStock: entry.availableStock,
+          shortageQuantity: entry.shortageQuantity,
+          state: entry.state,
+          snapshotReleaseId: entry.snapshotReleaseId,
+          snapshotDate: entry.snapshotDate,
+          sourceFingerprint: entry.sourceFingerprint,
+          snapshotSourceFingerprint: entry.snapshotSourceFingerprint,
+          acknowledged: entry.acknowledged,
+          giftSetIds: [...entry.giftSetIds],
+        };
+      }),
     },
   };
 }
