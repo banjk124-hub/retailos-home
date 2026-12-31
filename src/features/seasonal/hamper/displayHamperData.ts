@@ -188,16 +188,41 @@ function isValidDisplayContext(value: unknown): value is DisplayContextWorkingSt
   if (!value || typeof value !== 'object') return false;
   const context = value as DisplayContextWorkingState;
   if (typeof context.id !== 'string' || !context.id.trim() || !Array.isArray(context.giftSets)) return false;
-  const ids = new Set<string>();
-  for (const giftSet of context.giftSets) {
-    if (!giftSet || typeof giftSet.id !== 'string' || !giftSet.id.trim() || ids.has(giftSet.id)
-      || typeof giftSet.name !== 'string' || !giftSet.name.trim()
-      || !Number.isSafeInteger(giftSet.physicalQuantity) || giftSet.physicalQuantity <= 0
-      || !Array.isArray(giftSet.lines)) return false;
-    ids.add(giftSet.id);
+  const isValidGiftSets = (giftSets: unknown): giftSets is DisplayContextWorkingState['giftSets'] => {
+    if (!Array.isArray(giftSets) || giftSets.length === 0) return false;
+    const ids = new Set<string>();
+    for (const giftSet of giftSets) {
+      if (!giftSet || typeof giftSet.id !== 'string' || !giftSet.id.trim() || ids.has(giftSet.id)
+        || typeof giftSet.name !== 'string' || !giftSet.name.trim()
+        || !Number.isSafeInteger(giftSet.physicalQuantity) || giftSet.physicalQuantity <= 0
+        || !Array.isArray(giftSet.lines)) return false;
+      const lineIds = new Set<string>();
+      for (const line of giftSet.lines) {
+        if (!line || typeof line.rowId !== 'string' || !line.rowId.trim() || lineIds.has(line.rowId)
+          || (line.committedLineId !== undefined && (typeof line.committedLineId !== 'string' || !line.committedLineId.trim()))
+          || !Number.isSafeInteger(line.quantity) || line.quantity <= 0) return false;
+        lineIds.add(line.rowId);
+      }
+      ids.add(giftSet.id);
+    }
+    return true;
+  };
+  if (!isValidGiftSets(context.giftSets)
+    || (context.activeGiftSetId !== null && !context.giftSets.some((giftSet) => giftSet.id === context.activeGiftSetId))) {
+    return false;
   }
-  return context.giftSets.length > 0
-    && (context.activeGiftSetId === null || ids.has(context.activeGiftSetId));
+  if (context.edit !== undefined) {
+    const edit = context.edit;
+    if (!edit || edit.contextId !== context.id
+      || !Number.isSafeInteger(edit.baseRevision) || edit.baseRevision < 1
+      || !edit.base
+      || (edit.base.requestedHamperQuantity !== null
+        && (!Number.isSafeInteger(edit.base.requestedHamperQuantity) || edit.base.requestedHamperQuantity <= 0))
+      || (edit.base.budgetPerHamper !== null
+        && (!Number.isSafeInteger(edit.base.budgetPerHamper) || edit.base.budgetPerHamper < 0))
+      || !isValidGiftSets(edit.base.giftSets)) return false;
+  }
+  return true;
 }
 
 export function canWriteDisplayActiveState(current: DisplayWorkingState | undefined, writerId: string | undefined, now = Date.now()): boolean {
