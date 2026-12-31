@@ -36,7 +36,8 @@ import type { DisplayContextWorkingState } from './contextWorkingModel';
 import { claimDisplayTabWriterIdentity } from './displayTabWriterIdentity';
 import { assessContextStock, type ContextStockSnapshot } from './contextStockReviewModel';
 import { buildHamperCommitPayload } from './hamperCommitContract';
-import { HamperCommitError, getHamperContext, saveHamperContext, type HamperCommitCommand, type HamperCommitReceipt } from './hamperCommitGateway';
+import { HamperCommitError, getHamperContext, getHamperCustomer, resolveHamperCommit, saveHamperContext, type HamperCommitCommand, type HamperCommitReceipt } from './hamperCommitGateway';
+import type { HamperReviewCustomerSelection } from './hamperCustomerGateway';
 import { toDisplayContextEditState } from './hamperEditAdapter';
 import { applyContextMergeConflictChoice, mergeCommittedContextThreeWay, type ContextMergeConflict } from './contextThreeWayMerge';
 import type { HamperContextInvalidation } from './hamperRealtime';
@@ -56,6 +57,8 @@ type Props = {
 type FrozenHamperCommit = {
   payload: ReturnType<typeof buildHamperCommitPayload>;
   command: HamperCommitCommand;
+  /** Non-PII recovery marker only; Customer IDs and fields never enter IndexedDB. */
+  customerAction: 'none' | 'existing' | 'new';
 };
 type MergeReviewState = {
   context: DisplayContextWorkingState;
@@ -76,7 +79,8 @@ function normalizeFrozenHamperCommit(value: unknown): FrozenHamperCommit | null 
         && typeof command.contextId === 'string' && command.contextId.length > 0
         && typeof command.expectedRevision === 'number' && Number.isSafeInteger(command.expectedRevision)
         && command.expectedRevision > 0)) {
-      return { payload: record.payload as ReturnType<typeof buildHamperCommitPayload>, command: command as HamperCommitCommand };
+      const customerAction = record.customerAction === 'existing' || record.customerAction === 'new' ? record.customerAction : 'none';
+      return { payload: record.payload as ReturnType<typeof buildHamperCommitPayload>, command: command as HamperCommitCommand, customerAction };
     }
     return null;
   }
@@ -88,6 +92,7 @@ function normalizeFrozenHamperCommit(value: unknown): FrozenHamperCommit | null 
     return {
       payload: record as ReturnType<typeof buildHamperCommitPayload>,
       command: { operation: 'create', contextId: null, expectedRevision: null },
+      customerAction: 'none',
     };
   }
   return null;
@@ -128,6 +133,8 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
   const [exitPrompt, setExitPrompt] = useState(false);
   const [exitPromptMode, setExitPromptMode] = useState<ExitPromptMode>('exit');
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [reviewCustomerSelection, setReviewCustomerSelection] = useState<HamperReviewCustomerSelection>({ kind: 'none' });
+  const [reviewCustomerLocked, setReviewCustomerLocked] = useState(false);
   const [mergeReview, setMergeReview] = useState<MergeReviewState | null>(null);
   const [editLoading, setEditLoading] = useState(false);
   const [stockAcknowledgementKeys, setStockAcknowledgementKeys] = useState<string[]>([]);
@@ -301,10 +308,15 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
     let completed = false;
     setEditLoading(true);
     setWorkingStateError('Đang tải Context đã lưu và xác lập phiên chỉnh sửa cục bộ…');
-    void getHamperContext(initialEditContextId).then((committed) => {
+    void getHamperContext(initialEditContextId).then(async (committed) => {
       if (cancelled) return;
       if (!committed) throw new Error('Context này đã bị xóa trên máy chủ. Danh sách sẽ được đồng bộ lại.');
       const baseContext = toDisplayContextEditState(committed);
+      const linkedCustomer = committed.customerId ? await getHamperCustomer(committed.customerId) : null;
+      setReviewCustomerSelection(committed.customerId
+        ? { kind: 'existing', customer: linkedCustomer ?? { id: committed.customerId, customerName: null, customerPhone: null } }
+        : { kind: 'none' });
+      setReviewCustomerLocked(true);
       const reconciled: DisplayContextWorkingState = {
         ...baseContext,
         giftSets: baseContext.giftSets.map((giftSet) => ({
@@ -1380,6 +1392,9 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
         if (typeof crypto === 'undefined' || typeof crypto.randomUUID !== 'function') {
           throw new HamperCommitError('Thiết bị chưa hỗ trợ tạo khóa giao dịch an toàn.', 'rejected', 'IDEMPOTENCY_KEY_UNAVAILABLE');
         }
+        if (reviewCustomerSelection.kind === 'new' && !reviewCustomerSelection.customerName.trim()) {
+          throw new HamperCommitError('Nhập tên khách hàng hoặc chọn Hamper đơn trước khi lưu.', 'rejected', 'CUSTOMER_NAME_REQUIRED');
+        }
         const payload = buildHamperCommitPayload(workingContext, stockReview, catalogSourceMeta);
         const command: HamperCommitCommand = workingContext.edit
           ? {
@@ -1388,7 +1403,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
             expectedRevision: workingContext.edit.baseRevision,
           }
           : { operation: 'create', contextId: null, expectedRevision: null };
-        const frozen: FrozenHamperCommit = { payload, command };
+        const frozen: FrozenHamperCommit = { payload, command, customerAction: reviewCustomerSelection.kind };
         const requestId = crypto.randomUUID();
         try {
           await saveDisplayPendingCommitIntent(scopeId, sessionId, {
@@ -1405,12 +1420,27 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
         }
         pendingCommitRef.current = { requestId, payload: frozen };
       }
-      setCommitState({ status: 'saving', message: '', receipt: null });
       const frozen = pendingCommitRef.current.payload;
+      if (frozen.customerAction !== 'none' && reviewCustomerSelection.kind === 'none') {
+        const resolved = await resolveHamperCommit(pendingCommitRef.current.requestId);
+        if (resolved) {
+          setCommitState({ status: 'success', message: 'Đã xác minh yêu cầu Save trước đó trên máy chủ. Không tạo thêm giao dịch.', receipt: resolved });
+          return;
+        }
+        await clearDisplayPendingCommitIntent(scopeId, sessionId, pendingCommitRef.current.requestId);
+        pendingCommitRef.current = null;
+        setCommitState({ status: 'idle', message: 'Máy chủ xác nhận yêu cầu trước chưa được ghi nhận. Hãy chọn lại hoặc nhập lại khách hàng rồi lưu; hệ thống không tự chuyển thành Hamper đơn.', receipt: null });
+        return;
+      }
+      if (frozen.customerAction !== reviewCustomerSelection.kind) {
+        throw new HamperCommitError('Lựa chọn khách hàng đã thay đổi so với yêu cầu Save đang chờ. Hãy xác minh yêu cầu cũ trước khi thay đổi.', 'unknown', 'CUSTOMER_INTENT_MISMATCH');
+      }
+      setCommitState({ status: 'saving', message: '', receipt: null });
       const result = await saveHamperContext(
         pendingCommitRef.current.requestId,
         frozen.payload,
         frozen.command,
+        reviewCustomerSelection,
       );
       setCommitState({
         status: 'success',
@@ -1470,6 +1500,8 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
     pendingCommitRef.current = null;
     setCommitState({ status: 'idle', message: '', receipt: null });
     setStockAcknowledgementKeys([]);
+    setReviewCustomerSelection({ kind: 'none' });
+    setReviewCustomerLocked(false);
     await closeDisplayOverlay('review', reviewDialogRef, () => setReviewOpen(false));
     onBack();
   };
@@ -1625,6 +1657,9 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
       commitState={commitState}
       onCommit={commitWorkingContext}
       onFinishCommit={finishCommittedWorkingContext}
+      reviewCustomerSelection={reviewCustomerSelection}
+      onReviewCustomerSelectionChange={setReviewCustomerSelection}
+      reviewCustomerLocked={reviewCustomerLocked}
       mergeReview={mergeReview}
       onResolveMergeConflict={resolveMergeConflict}
       onRetryEditConflict={() => { void reconcileEditWithLatest(workingContext); }}
