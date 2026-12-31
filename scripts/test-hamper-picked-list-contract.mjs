@@ -38,7 +38,7 @@ assert.match(presentation, /fetchHamperPickedList/);
 assert.doesNotMatch(presentation, /DisplayWorkingSession|working-active|working-sessions/);
 
 assert.match(workspace, /import \{ HamperPickedList \}/);
-assert.match(workspace, /<HamperPickedList refreshToken=\{pickedListRefreshToken\} \/>/);
+assert.match(workspace, /<HamperPickedList[\s\S]*?refreshToken=\{pickedListRefreshToken\}[\s\S]*?onEdit=\{\(contextId\) => openDisplay\(contextId\)\}[\s\S]*?onDeleteGiftSet=\{deleteCommittedGiftSet\}[\s\S]*?onInvalidation=\{handleHamperInvalidation\}/);
 assert.match(workspace, /setPickedListRefreshToken\(\(current\) => current \+ 1\)/);
 
 assert.match(displayWorkspace, /readDisplayPendingCommitIntent/);
