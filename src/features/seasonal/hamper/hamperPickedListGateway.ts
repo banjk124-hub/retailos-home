@@ -52,12 +52,19 @@ function parseEntry(value: unknown): HamperPickedListEntry | null {
     return null;
   }
 
-  const physicalCount = context.giftSets.reduce((sum, giftSet) => sum + giftSet.physicalQuantity, 0);
-  const lineCount = context.giftSets.reduce((sum, giftSet) => sum + giftSet.lines.length, 0);
-  if (physicalCount !== entry.physicalHamperCount || lineCount !== entry.productLineCount
-    || context.giftSets.some((giftSet) => !Array.isArray(giftSet.lines) || giftSet.lines.length < 1)) {
+  if (context.giftSets.some((giftSet) => !giftSet
+    || typeof giftSet.name !== 'string'
+    || !Number.isSafeInteger(giftSet.physicalQuantity) || giftSet.physicalQuantity < 1
+    || !Array.isArray(giftSet.lines) || giftSet.lines.length < 1
+    || giftSet.lines.some((line) => !line || typeof line.catalogRowId !== 'string' || !line.catalogRowId
+      || typeof line.productName !== 'string' || !line.productName
+      || !Number.isSafeInteger(line.quantityPerHamper) || line.quantityPerHamper < 1
+      || !Number.isSafeInteger(line.appliedUnitPrice) || line.appliedUnitPrice < 0))) {
     return null;
   }
+  const physicalCount = context.giftSets.reduce((sum, giftSet) => sum + giftSet.physicalQuantity, 0);
+  const lineCount = context.giftSets.reduce((sum, giftSet) => sum + giftSet.lines.length, 0);
+  if (physicalCount !== entry.physicalHamperCount || lineCount !== entry.productLineCount) return null;
   return entry as HamperPickedListEntry;
 }
 
