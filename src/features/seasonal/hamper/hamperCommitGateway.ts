@@ -13,20 +13,34 @@ export type HamperCommitReceipt = {
 export type HamperCommittedContext = {
   id: string;
   customerId: string | null;
+  requestedHamperQuantity: number | null;
+  budgetPerHamper: number | null;
   revision: number;
+  stockEvidence: unknown;
   giftSets: Array<{
     id: string;
     name: string;
     physicalQuantity: number;
+    budgetOverridePerHamper: number | null;
+    sortOrder: number;
     lines: Array<{
       id: string;
       catalogRowId: string;
+      sourceFingerprint: string;
+      goldcode: string;
+      barcode: string;
       productName: string;
       quantityPerHamper: number;
       appliedUnitPrice: number;
+      regularUnitPrice: number | null;
+      discountPercentage: number | null;
+      rawDisplayPrice: string;
+      promotionNote: string | null;
+      pricePresentation: string;
+      snapshotReleaseId: string;
+      snapshotDate: string;
     }>;
   }>;
-  [key: string]: unknown;
 };
 
 export type HamperCommitOutcome = 'rejected' | 'unknown';
@@ -54,10 +68,76 @@ function classifyRpcError(error: { code?: string; message?: string } | null | un
   );
 }
 
+function canonicalJson(value: unknown): string {
+  if (Array.isArray(value)) return '[' + value.map(canonicalJson).join(',') + ']';
+  if (value && typeof value === 'object') {
+    const record = value as Record<string, unknown>;
+    return '{' + Object.keys(record).sort().map((key) => JSON.stringify(key) + ':' + canonicalJson(record[key])).join(',') + '}';
+  }
+  return JSON.stringify(value) ?? 'undefined';
+}
+
+function sameNullableInteger(actual: unknown, expected: number | null): boolean {
+  return expected === null
+    ? actual === null
+    : typeof actual === 'number' && Number.isSafeInteger(actual) && actual === expected;
+}
+
+/** Verify the complete persisted aggregate, not only its Context ID and revision. */
+function matchesCommittedPayload(
+  context: HamperCommittedContext,
+  payload: HamperCommitPayload,
+  contextId: string,
+  revision: number,
+): boolean {
+  if (context.id !== contextId || context.revision !== revision || context.customerId !== null
+    || !sameNullableInteger(context.requestedHamperQuantity, payload.requestedHamperQuantity)
+    || !sameNullableInteger(context.budgetPerHamper, payload.budgetPerHamper)
+    || canonicalJson(context.stockEvidence) !== canonicalJson(payload.stockEvidence)
+    || !Array.isArray(context.giftSets) || context.giftSets.length !== payload.giftSets.length) {
+    return false;
+  }
+
+  for (let index = 0; index < payload.giftSets.length; index += 1) {
+    const expectedSet = payload.giftSets[index];
+    const actualSet = context.giftSets[index];
+    if (!actualSet || actualSet.name !== expectedSet.name
+      || actualSet.physicalQuantity !== expectedSet.physicalQuantity
+      || !sameNullableInteger(actualSet.budgetOverridePerHamper, expectedSet.budgetOverridePerHamper)
+      || actualSet.sortOrder !== expectedSet.sortOrder
+      || !Array.isArray(actualSet.lines) || actualSet.lines.length !== expectedSet.lines.length) {
+      return false;
+    }
+
+    const actualLines = new Map(actualSet.lines.map((line) => [line.catalogRowId, line]));
+    if (actualLines.size !== expectedSet.lines.length) return false;
+    for (const expectedLine of expectedSet.lines) {
+      const actualLine = actualLines.get(expectedLine.catalogRowId);
+      if (!actualLine
+        || actualLine.sourceFingerprint !== expectedLine.sourceFingerprint
+        || actualLine.goldcode !== expectedLine.goldcode
+        || actualLine.barcode !== expectedLine.barcode
+        || actualLine.productName !== expectedLine.productName
+        || actualLine.quantityPerHamper !== expectedLine.quantityPerHamper
+        || actualLine.appliedUnitPrice !== expectedLine.appliedUnitPrice
+        || !sameNullableInteger(actualLine.regularUnitPrice, expectedLine.regularUnitPrice)
+        || actualLine.discountPercentage !== expectedLine.discountPercentage
+        || actualLine.rawDisplayPrice !== expectedLine.rawDisplayPrice
+        || actualLine.promotionNote !== expectedLine.promotionNote
+        || actualLine.pricePresentation !== expectedLine.pricePresentation
+        || actualLine.snapshotReleaseId !== payload.stockEvidence.snapshotReleaseId
+        || actualLine.snapshotDate !== payload.stockEvidence.snapshotDate) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
 /**
  * The same requestId and frozen payload must be reused after an uncertain
- * network outcome. A successful RPC is not shown as Saved until read-back
- * confirms the authoritative Context ID and revision.
+ * network outcome. Save is not shown as complete until all persisted content
+ * is read back from the authoritative Context.
  */
 export async function saveHamperContext(
   requestId: string,
@@ -89,7 +169,9 @@ export async function saveHamperContext(
   const receipt = saveResult as Partial<HamperCommitReceipt> | null;
   if (!receipt || typeof receipt.contextId !== 'string' || !receipt.contextId
     || !Number.isSafeInteger(receipt.revision) || (receipt.revision ?? 0) < 1
-    || receipt.operation !== 'create' || receipt.requestId !== requestId) {
+    || receipt.operation !== 'create' || receipt.requestId !== requestId
+    || typeof receipt.committedAt !== 'string' || !receipt.committedAt
+    || typeof receipt.replayed !== 'boolean') {
     throw new HamperCommitError(
       'Máy chủ đã phản hồi nhưng biên nhận chưa đầy đủ. Hãy xác minh lại bằng chính yêu cầu lưu này.',
       'unknown',
@@ -111,10 +193,9 @@ export async function saveHamperContext(
   }
 
   const context = readBack as HamperCommittedContext | null;
-  if (!context || context.id !== receipt.contextId || context.revision !== receipt.revision
-    || !Array.isArray(context.giftSets) || context.giftSets.length !== payload.giftSets.length) {
+  if (!context || !matchesCommittedPayload(context, payload, receipt.contextId, receipt.revision)) {
     throw new HamperCommitError(
-      'Read-back chưa khớp với biên nhận Commit. Giữ nguyên Working Session và xác minh lại.',
+      'Read-back không khớp đầy đủ với nội dung đã gửi. Giữ nguyên Working Session và xác minh lại.',
       'unknown',
     );
   }
