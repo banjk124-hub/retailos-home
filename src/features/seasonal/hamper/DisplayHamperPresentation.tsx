@@ -626,7 +626,7 @@ function DisplayHamperExperienceView({
                 type="button"
                 className="display-hamper__secondary"
                 onClick={() => void closeReview()}
-                disabled={commitState.status === 'saving' || commitState.status === 'unknown' || commitState.status === 'conflict' || Boolean(mergeReview)}
+                disabled={commitState.status === 'saving' || commitState.status === 'unknown' || Boolean(mergeReview)}
               >
                 Quay lại Giỏ Hamper
               </button>
