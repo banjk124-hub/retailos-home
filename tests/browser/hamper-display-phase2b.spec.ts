@@ -1381,12 +1381,39 @@ for (const platform of ['desktop', 'mobile'] as const) {
 
 
 
-test('Hamper Review defaults to a valid no-Customer Context without requiring Customer input', async ({ page }) => {
+test('Hamper no-Customer Review supports quantity editing and recovers safely after a Save timeout', async ({ page }) => {
   await emulatePlatform(page, 'desktop', 1440, 900);
   await seedAuthenticatedSession(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.home-main')).toBeVisible();
+
+  const rpcCorsHeaders = {
+    'access-control-allow-origin': '*',
+    'access-control-allow-methods': 'POST, OPTIONS',
+    'access-control-allow-headers': 'apikey, authorization, content-type, x-client-info, accept-profile, content-profile, prefer',
+  };
+  const saveRequests: Record<string, unknown>[] = [];
+  await page.route('**/rest/v1/rpc/save_hamper_context', async (route) => {
+    if (route.request().method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers: rpcCorsHeaders });
+      return;
+    }
+    saveRequests.push(route.request().postDataJSON() as Record<string, unknown>);
+    await route.fulfill({
+      status: 500,
+      headers: rpcCorsHeaders,
+      contentType: 'application/json',
+      body: JSON.stringify({ code: '57014', message: 'canceling statement due to statement timeout', details: null, hint: null }),
+    });
+  });
+  await page.route('**/rest/v1/rpc/get_hamper_mutation_result', async (route) => {
+    if (route.request().method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers: rpcCorsHeaders });
+      return;
+    }
+    await route.fulfill({ status: 200, headers: rpcCorsHeaders, contentType: 'application/json', body: 'null' });
+  });
 
   const fixture = await seedHamperFixture(page, 2);
   await page.locator('.seasonal-launcher--tet').click();
@@ -1412,6 +1439,35 @@ test('Hamper Review defaults to a valid no-Customer Context without requiring Cu
   await expect(routing).toContainText('Bạn vẫn có thể lưu đơn Hamper mà không cần gắn khách hàng.');
   await expect(routing).toContainText('Không bắt buộc · Có thể chọn khách đã lưu');
   await expect(review.getByRole('button', { name: 'Lưu Hamper' })).toBeEnabled();
+
+  const quantity = review.locator('.display-hamper__review-quantity-stepper');
+  await expect(quantity).toBeVisible();
+  await quantity.getByRole('button', { name: /Tăng số lượng/ }).click();
+  await expect(quantity.locator('strong')).toHaveText('2');
+
+  await review.getByRole('button', { name: 'Lưu Hamper' }).click();
+  await expect(review.getByRole('button', { name: 'Kiểm tra lần lưu trước' })).toBeVisible();
+  await expect(review).toContainText('Chưa xác định được kết quả lưu');
+  await expect.poll(() => saveRequests.length).toBe(1);
+
+  // The pending command freezes the local composition, but it does not trap
+  // the employee in the Review modal or permit edits underneath that command.
+  await review.getByRole('button', { name: 'Quay lại Giỏ Hamper' }).click();
+  await expect(review).toHaveCount(0);
+  await expect(page.locator('.display-hamper__search input')).toBeDisabled();
+  await expect(basket.locator('.display-hamper-basket__line-actions button').first()).toBeDisabled();
+
+  await basket.getByRole('button', { name: 'Rà soát giỏ' }).click();
+  const reopenedReview = page.getByRole('dialog', { name: 'Rà soát Giỏ Hamper' });
+  await expect(reopenedReview).toBeVisible();
+  await expect(reopenedReview.getByRole('button', { name: 'Kiểm tra lần lưu trước' })).toBeVisible();
+  await reopenedReview.getByRole('button', { name: 'Kiểm tra lần lưu trước' }).click();
+  await expect(reopenedReview.getByRole('button', { name: 'Kiểm tra lần lưu trước' })).toBeVisible();
+  await expect.poll(() => saveRequests.length).toBe(2);
+  expect(saveRequests[1].p_request_id).toBe(saveRequests[0].p_request_id);
+  expect(saveRequests[1].p_payload).toEqual(saveRequests[0].p_payload);
+  await reopenedReview.getByRole('button', { name: 'Quay lại Giỏ Hamper' }).click();
+  await expect(reopenedReview).toHaveCount(0);
 });
 
 test('A fresh Hamper pick reuses an existing Customer without merging prior orders', async ({ page }) => {
