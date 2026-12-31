@@ -1347,31 +1347,50 @@ test('Hamper Review defaults to a valid no-Customer Context without requiring Cu
 
 test('Hamper Review requires an explicit Customer Context destination and preserves composition', async ({ page }) => {
   test.setTimeout(120_000);
-  await page.route('**/rest/v1/rpc/search_hamper_customers', (route) => route.fulfill({
-    status: 200,
-    contentType: 'application/json',
-    body: JSON.stringify({ customers: [{
-      id: '50000000-0000-4000-8000-000000000001',
-      customerName: 'Review Fixture Customer',
-      customerPhone: '0912345678',
-    }] }),
-  }));
-  await page.route('**/rest/v1/rpc/get_hamper_customer_contexts', (route) => route.fulfill({
-    status: 200,
-    contentType: 'application/json',
-    body: JSON.stringify({ contexts: [{
-      contextId: '60000000-0000-4000-8000-000000000001',
-      contextLabel: 'Đơn Hamper tháng 12',
-      requestedHamperQuantity: 2,
-      budgetPerHamper: 150000,
-      giftSetCount: 1,
-      physicalHamperCount: 2,
-      productLineCount: 4,
-      revision: 3,
-      createdAt: '2026-12-20T08:00:00.000Z',
-      updatedAt: '2026-12-30T08:00:00.000Z',
-    }] }),
-  }));
+  const rpcCorsHeaders = {
+    'access-control-allow-origin': '*',
+    'access-control-allow-methods': 'POST, OPTIONS',
+    'access-control-allow-headers': 'apikey, authorization, content-type, x-client-info, accept-profile, content-profile, prefer',
+  };
+  await page.route('**/rest/v1/rpc/search_hamper_customers', async (route) => {
+    if (route.request().method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers: rpcCorsHeaders });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      headers: rpcCorsHeaders,
+      contentType: 'application/json',
+      body: JSON.stringify({ customers: [{
+        id: '50000000-0000-4000-8000-000000000001',
+        customerName: 'Review Fixture Customer',
+        customerPhone: '0912345678',
+      }] }),
+    });
+  });
+  await page.route('**/rest/v1/rpc/get_hamper_customer_contexts', async (route) => {
+    if (route.request().method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers: rpcCorsHeaders });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      headers: rpcCorsHeaders,
+      contentType: 'application/json',
+      body: JSON.stringify({ contexts: [{
+        contextId: '60000000-0000-4000-8000-000000000001',
+        contextLabel: 'Đơn Hamper tháng 12',
+        requestedHamperQuantity: 2,
+        budgetPerHamper: 150000,
+        giftSetCount: 1,
+        physicalHamperCount: 2,
+        productLineCount: 4,
+        revision: 3,
+        createdAt: '2026-12-20T08:00:00.000Z',
+        updatedAt: '2026-12-30T08:00:00.000Z',
+      }] }),
+    });
+  });
 
   await emulatePlatform(page, 'desktop', 1440, 900);
   await seedAuthenticatedSession(page);
