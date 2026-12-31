@@ -53,6 +53,8 @@ assert.match(displayWorkspace, /frozen\.payload\.customerId !== reviewCustomerSe
 assert.match(displayWorkspace, /Chưa có biên nhận xác minh/);
 assert.match(commitGateway, /payload\.customerId \?\? null\) !== selectedCustomerId/);
 assert.match(commitGateway, /SUPPLEMENT_DESTINATION_MISMATCH/);
+assert.match(commitGateway, /const rejectedCodes = new Set\(\['22003'/);
+assert.match(displayWorkspace, /Keep the same idempotency key/);
 assert.match(reviewPresentation, /reviewCustomerSelection\.destination\?\.kind !== 'supplement'/);
 assert.match(reviewPresentation, /'Bổ sung vào đơn'/);
 assert.match(customerGateway, /never in IndexedDB/);
