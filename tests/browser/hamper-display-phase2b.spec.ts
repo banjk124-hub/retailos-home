@@ -410,7 +410,10 @@ async function runHamperJourney(
   page.on('console', (message) => {
     if (message.type() !== 'error') return;
     const value = message.text();
-    if (value.includes('wss://retailos-data-dev.go-retailos.workers.dev/ws') && value.includes('Unexpected response code: 403')) {
+    if (
+      (value.includes('wss://retailos-data-dev.go-retailos.workers.dev/ws') && value.includes('Unexpected response code: 403'))
+      || (value.includes('retailos-auth-ci.invalid/realtime/v1/websocket') && value.includes('ERR_NAME_NOT_RESOLVED'))
+    ) {
       externalTransportErrors.push(value);
       return;
     }
@@ -1295,7 +1298,7 @@ test('Hamper Review defaults to a valid no-Customer Context without requiring Cu
   await expect(routing).toContainText('Chưa gắn khách hàng');
   await expect(routing).toContainText('Context hiện tại chưa gắn Customer');
   await expect(routing).toContainText('Không tạo hồ sơ khách hàng trống');
-  await expect(review.getByRole('button', { name: 'Commit chưa khả dụng' })).toBeDisabled();
+  await expect(review.getByRole('button', { name: 'Lưu Hamper' })).toBeDisabled();
 });
 
 test('Hamper Review binds shortage acknowledgement to the exact Seasonal snapshot on Desktop', async ({ page }) => {
@@ -1329,7 +1332,7 @@ test('Hamper Review binds shortage acknowledgement to the exact Seasonal snapsho
   await expect(acknowledgement).not.toBeChecked();
   await acknowledgement.check();
   await expect(acknowledgement).toBeChecked();
-  await expect(review.getByRole('button', { name: 'Commit chưa khả dụng' })).toBeDisabled();
+  await expect(review.getByRole('button', { name: 'Lưu Hamper' })).toBeDisabled();
   await expect(review).toContainText('chưa được lưu thành bằng chứng của Context');
 
   await page.evaluate(async () => {
@@ -1458,7 +1461,7 @@ test('Hamper Review exposes shortage acknowledgement on Mobile', async ({ page }
   await expect(acknowledgement).not.toBeChecked();
   await acknowledgement.check();
   await expect(acknowledgement).toBeChecked();
-  await expect(review.getByRole('button', { name: 'Commit chưa khả dụng' })).toBeDisabled();
+  await expect(review.getByRole('button', { name: 'Lưu Hamper' })).toBeDisabled();
 });
 
 test('Hamper Mobile Detail separates a never-started session from an active Basket session', async ({ page }) => {
@@ -3196,7 +3199,7 @@ test('Hamper v2 IndexedDB migration preserves active and retained multi-line wor
     };
   }, authTestProfiles.owner.userId);
 
-  expect(result.version).toBe(3);
+  expect(result.version).toBe(5);
   expect(result.active).toEqual({
     sessionId: 'hmp-r2-v2-active',
     quantity: 3,
@@ -3429,7 +3432,7 @@ test('Hamper Session Switcher refuses to resume an interrupted checkpoint owned 
 
     await expect(sessions).toBeVisible();
     await expect(page.locator('.display-hamper__gift-card')).toHaveCount(0);
-    await expect(page.getByRole('alert')).toContainText('đang được một tab khác sở hữu');
+    await expect(page.locator('.display-hamper__notice[role="alert"]')).toContainText('đang được một tab khác sở hữu');
     const owner = await ownerTab.evaluate(async (userId) => {
       const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
       const state = await display.readDisplayActiveWorkingState(userId);
@@ -3478,7 +3481,7 @@ test('Hamper same-tab reload retains writer identity and can resume its own acti
   await resumedSessions.getByRole('button', { name: /Tiếp tục phiên này/ }).click();
   await expect(resumedSessions).toHaveCount(0);
   await expect(page.locator('.display-hamper__gift-card')).toHaveCount(1);
-  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.locator('.display-hamper__notice[role="alert"]')).toHaveCount(0);
 
   const resumedOwner = await page.evaluate(async (userId) => {
     const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
