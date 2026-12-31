@@ -960,6 +960,10 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
   }, []);
 
   const openSessionSwitcher = async () => {
+    if (pendingCommitRef.current) {
+      setWorkingStateError('Phiên hiện tại có yêu cầu Save chưa được xác minh. Hãy mở Review và hoàn tất xác minh trước khi chuyển phiên.');
+      return;
+    }
     if (allLines.length > 0 && sessionIdRef.current) {
       setExitPromptMode('switch');
       setExitPrompt(true);
@@ -974,6 +978,10 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
   };
 
   const resumeSavedSession = async (session: SessionCandidate) => {
+    if (pendingCommitRef.current) {
+      setWorkingStateError('Có yêu cầu Save chưa được xác minh trong phiên hiện tại. Hãy quay lại Review của phiên đó trước khi tiếp quản phiên khác.');
+      return;
+    }
     if (allLines.length > 0 && sessionIdRef.current) {
       setExitPromptMode('switch');
       captureModalReturnFocus('exit');
