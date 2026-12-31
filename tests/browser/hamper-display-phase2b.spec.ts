@@ -1345,6 +1345,82 @@ test('Hamper Review defaults to a valid no-Customer Context without requiring Cu
   await expect(review.getByRole('button', { name: 'Lưu Hamper' })).toBeEnabled();
 });
 
+test('Hamper Review requires an explicit Customer Context destination and preserves composition', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.route('**/rest/v1/rpc/search_hamper_customers', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ customers: [{
+      id: '50000000-0000-4000-8000-000000000001',
+      customerName: 'Review Fixture Customer',
+      customerPhone: '0912345678',
+    }] }),
+  }));
+  await page.route('**/rest/v1/rpc/get_hamper_customer_contexts', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ contexts: [{
+      contextId: '60000000-0000-4000-8000-000000000001',
+      contextLabel: 'Đơn Hamper tháng 12',
+      requestedHamperQuantity: 2,
+      budgetPerHamper: 150000,
+      giftSetCount: 1,
+      physicalHamperCount: 2,
+      productLineCount: 4,
+      revision: 3,
+      createdAt: '2026-12-20T08:00:00.000Z',
+      updatedAt: '2026-12-30T08:00:00.000Z',
+    }] }),
+  }));
+
+  await emulatePlatform(page, 'desktop', 1440, 900);
+  await seedAuthenticatedSession(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.home-main')).toBeVisible();
+
+  const fixture = await seedHamperFixture(page, 2);
+  await page.locator('.seasonal-launcher--tet').click();
+  await expect(page.locator('.seasonal-page--tet')).toBeVisible();
+  await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
+  await page.locator('.hamper-capability--display').click();
+  await expect(page.locator('.display-hamper')).toBeVisible();
+  await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
+  const sessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
+  await sessions.getByRole('button', { name: /Tiếp tục phiên này/ }).click();
+
+  const basket = page.locator('.display-hamper-basket');
+  await expect(basket).toBeVisible();
+  await basket.locator('.display-hamper-basket__summary').click();
+  await basket.getByRole('button', { name: 'Rà soát giỏ' }).click();
+  const review = page.getByRole('dialog', { name: 'Rà soát Giỏ Hamper' });
+  await expect(review).toBeVisible();
+  const routing = review.locator('[data-review-customer-state="none"]');
+  await routing.getByPlaceholder('Tên hoặc số điện thoại').fill('0912345678');
+  await routing.getByRole('button', { name: /^Tìm$/ }).click();
+  await routing.getByRole('button', { name: /Review Fixture Customer/ }).click();
+
+  const selected = review.locator('[data-review-customer-state="existing"]');
+  await expect(selected).toBeVisible();
+  await expect(selected).toHaveAttribute('data-review-route', 'existing-customer-destination-unselected');
+  await expect(review.getByRole('button', { name: 'Lưu Hamper' })).toBeDisabled();
+  await expect(review).toContainText(fixture.productName);
+
+  await selected.getByRole('button', { name: 'Bổ sung đơn hiện có' }).click();
+  const target = selected.locator('.display-hamper__review-context-list button');
+  await expect(target).toBeVisible();
+  await expect(target).toContainText('Đơn Hamper tháng 12');
+  await target.click();
+  await expect(selected).toHaveAttribute('data-review-route', 'existing-customer-supplement');
+  await expect(review.getByRole('button', { name: 'Bổ sung vào đơn' })).toBeEnabled();
+  await expect(review).toContainText(fixture.productName);
+
+  await selected.getByRole('button', { name: 'Tạo đơn mới' }).click();
+  await expect(selected).toHaveAttribute('data-review-route', 'existing-customer-new-context');
+  await expect(review.getByRole('button', { name: 'Lưu Hamper' })).toBeEnabled();
+  await expect(review).toContainText(fixture.productName);
+});
+
 test('Hamper Review binds shortage acknowledgement to the exact Seasonal snapshot on Desktop', async ({ page }) => {
   test.setTimeout(120_000);
   await emulatePlatform(page, 'desktop', 1440, 900);
