@@ -10,6 +10,7 @@ import {
   listDisplayWorkingSessions,
   readDisplayActiveWorkingState,
   readDisplayPendingCommitIntent,
+  readDisplayPendingCommitIntentForUser,
   saveDisplayPendingCommitIntent,
   clearDisplayPendingCommitIntent,
   readDisplayWorkingSession,
@@ -1019,6 +1020,32 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
       setWorkingStateError('Không thể tiếp quản Working Session vì tài khoản chưa có local scope hợp lệ.');
       return;
     }
+    try {
+      const pending = await readDisplayPendingCommitIntent(scopeId, session.sessionId);
+      if (pending) {
+        const frozen = normalizeFrozenHamperCommit(pending.payload);
+        if (!frozen) {
+          setCommitState({
+            status: 'unknown',
+            message: 'Phiên này có yêu cầu Save cũ không thể giải mã an toàn. Không tạo giao dịch thay thế.',
+            receipt: null,
+          });
+          setWorkingStateError('Không thể tiếp quản phiên có Pending Commit không toàn vẹn.');
+          return;
+        }
+        pendingCommitRef.current = { requestId: pending.requestId, payload: frozen };
+        setCommitState({
+          status: 'unknown',
+          message: 'Phiên này có yêu cầu Save chưa được xác minh. Mở Review để tiếp tục bằng đúng khóa giao dịch cũ.',
+          receipt: null,
+        });
+      }
+    } catch (error) {
+      setWorkingStateError(error instanceof Error
+        ? 'Không đọc được Pending Commit của phiên: ' + error.message
+        : 'Không đọc được Pending Commit của phiên. Không tiếp quản để tránh tạo giao dịch trùng.');
+      return;
+    }
 
     // Acquire the active checkpoint lease before exposing the restored session
     // as editable. A second tab cannot resume an actively owned checkpoint.
@@ -1055,6 +1082,11 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
   const deleteSavedSession = async (sessionId: string) => {
     if (!scopeId || !window.confirm('Xóa phiên đã giữ này khỏi thiết bị? Thao tác không thể hoàn tác.')) return;
     try {
+      const pending = await readDisplayPendingCommitIntent(scopeId, sessionId);
+      if (pending) {
+        setWorkingStateError('Phiên này còn yêu cầu Save chưa xác minh. Không xóa phiên trước khi xử lý yêu cầu đó.');
+        return;
+      }
       await deleteDisplayWorkingSession(scopeId, sessionId);
       await refreshWorkingSessions();
     } catch (error) {
@@ -1067,6 +1099,11 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
   const deleteAllSavedSessions = async () => {
     if (!scopeId || savedSessions.length === 0 || !window.confirm('Xóa toàn bộ ' + savedSessions.length + ' phiên đã giữ? Phiên đang hoạt động và phiên gián đoạn không bị xóa.')) return;
     try {
+      const pending = await readDisplayPendingCommitIntentForUser(scopeId);
+      if (pending) {
+        setWorkingStateError('Tài khoản còn yêu cầu Save chưa xác minh ở một phiên. Không xóa các phiên đã giữ trước khi xử lý yêu cầu đó.');
+        return;
+      }
       await deleteAllDisplayWorkingSessions(scopeId);
       await refreshWorkingSessions();
     } catch (error) {
