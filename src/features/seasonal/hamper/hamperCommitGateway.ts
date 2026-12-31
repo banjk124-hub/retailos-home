@@ -62,7 +62,7 @@ export class HamperCommitError extends Error {
 function classifyRpcError(error: { code?: string; message?: string } | null | undefined): HamperCommitError {
   const code = typeof error?.code === 'string' ? error.code : null;
   const message = typeof error?.message === 'string' ? error.message : 'Không thể xác nhận kết quả lưu Hamper.';
-  const rejectedCodes = new Set(['22000', '22023', '40001', '42501', 'P0002', '23514', '23505']);
+  const rejectedCodes = new Set(['22000', '22003', '22023', '22P02', '40001', '42501', 'P0002', '23514', '23505']);
   return new HamperCommitError(
     message,
     code && rejectedCodes.has(code) ? 'rejected' : 'unknown',
