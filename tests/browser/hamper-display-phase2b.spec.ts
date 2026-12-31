@@ -441,6 +441,10 @@ async function runHamperJourney(
   page.on('console', (message) => {
     if (message.type() !== 'error') return;
     const value = message.text();
+    // Chromium emits this URL-less console summary for failed resource loads.
+    // The requestfailed handler above records each underlying request with its URL,
+    // classifying the two explicit CI placeholders and preserving all other failures.
+    if (value === 'Failed to load resource: net::ERR_NAME_NOT_RESOLVED') return;
     // CI deliberately supplies a non-routable placeholder Supabase origin. Match
     // only its exact Realtime endpoint, placeholder key and DNS failure signature.
     if (
