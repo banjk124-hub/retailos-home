@@ -333,7 +333,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
       setDisplayPhase('closed');
       displayOriginRef.current = null;
       setPendingEditContextId(null);
-      setContextInvalidation(null);
+
       setPickedListRefreshToken((current) => current + 1);
       requestAnimationFrame(() => displayCardRef.current?.focus({ preventScroll: true }));
       return;
@@ -362,7 +362,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
     setDisplayPhase('closed');
     displayOriginRef.current = null;
     setPendingEditContextId(null);
-    setContextInvalidation(null);
+
     setPickedListRefreshToken((current) => current + 1);
     requestAnimationFrame(() => displayCardRef.current?.focus({ preventScroll: true }));
   }, [displayPhase, prefersReducedMotion]);
