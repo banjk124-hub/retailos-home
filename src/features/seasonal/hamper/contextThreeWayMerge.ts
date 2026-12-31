@@ -24,8 +24,19 @@ export type ContextThreeWayMergeResult = {
   remoteEditBase: DisplayContextEditMetadata;
 };
 
+function stableValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(stableValue);
+  if (value && typeof value === 'object') {
+    const record = value as Record<string, unknown>;
+    return Object.fromEntries(
+      Object.keys(record).sort().map((key) => [key, stableValue(record[key])]),
+    );
+  }
+  return value;
+}
+
 function equalValue(left: unknown, right: unknown): boolean {
-  return JSON.stringify(left) === JSON.stringify(right);
+  return JSON.stringify(stableValue(left)) === JSON.stringify(stableValue(right));
 }
 
 function copyLine(line: DisplayWorkingLine): DisplayWorkingLine {
