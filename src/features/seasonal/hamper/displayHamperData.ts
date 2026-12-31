@@ -15,13 +15,14 @@ export type { DisplayPrice } from './displayPriceParser';
 
 export const DISPLAY_CATALOG_UPDATED_EVENT = 'retailos:hamper-display-catalog-updated';
 const DATABASE_NAME = 'retailos-hamper-display-cache';
-const DATABASE_VERSION = 4;
+const DATABASE_VERSION = 5;
 const META_STORE = 'meta';
 const PRODUCT_STORE = 'products';
 const LEGACY_WORKING_STORE = 'working';
 const ACTIVE_WORKING_STORE = 'working-active';
 const WORKING_SESSIONS_STORE = 'working-sessions';
 const PICKED_CONTEXT_STORE = 'picked-contexts';
+const PENDING_COMMIT_STORE = 'pending-commits';
 
 export type DisplayProduct = {
   rowId: string;
@@ -122,6 +123,17 @@ type DisplayPickedContextCacheMeta = {
   id: string;
   verifiedAt: string;
   contextCount: number;
+};
+
+export type DisplayPendingCommitIntent<T = unknown> = {
+  requestId: string;
+  createdAt: string;
+  payload: T;
+};
+
+type DisplayPendingCommitIntentRow<T = unknown> = DisplayPendingCommitIntent<T> & {
+  userId: string;
+  sessionId: string;
 };
 
 function textAt(row: SeasonalProductRow, index: number): string {
@@ -234,6 +246,10 @@ function openDatabase(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains(PICKED_CONTEXT_STORE)) {
         const pickedContexts = db.createObjectStore(PICKED_CONTEXT_STORE, { keyPath: ['userId', 'contextId'] });
         pickedContexts.createIndex('by-user', 'userId', { unique: false });
+      }
+      if (!db.objectStoreNames.contains(PENDING_COMMIT_STORE)) {
+        const pendingCommits = db.createObjectStore(PENDING_COMMIT_STORE, { keyPath: ['userId', 'sessionId'] });
+        pendingCommits.createIndex('by-user', 'userId', { unique: false });
       }
 
       if (event.oldVersion < 2 && db.objectStoreNames.contains(LEGACY_WORKING_STORE)) {
@@ -424,6 +440,113 @@ export async function replaceDisplayPickedContextCache<T = unknown>(
       tx.onabort = () => reject(verificationError ?? tx.error ?? new Error('Picked Hamper cache transaction aborted.'));
     });
     return verifiedAt;
+  } finally {
+    db.close();
+  }
+}
+
+export async function readDisplayPendingCommitIntent<T = unknown>(
+  userId: string,
+  sessionId: string,
+): Promise<DisplayPendingCommitIntent<T> | null> {
+  const db = await openDatabase();
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(PENDING_COMMIT_STORE, 'readonly');
+      const request = tx.objectStore(PENDING_COMMIT_STORE).get([userId, sessionId]);
+      request.onsuccess = () => {
+        const row = request.result as DisplayPendingCommitIntentRow<T> | undefined;
+        if (!row) { resolve(null); return; }
+        if (row.userId !== userId || row.sessionId !== sessionId
+          || typeof row.requestId !== 'string' || !row.requestId
+          || typeof row.createdAt !== 'string' || !Number.isFinite(Date.parse(row.createdAt))
+          || !row.payload || typeof row.payload !== 'object') {
+          reject(new Error('Yêu cầu Save đang chờ trên thiết bị không toàn vẹn.'));
+          return;
+        }
+        resolve({ requestId: row.requestId, createdAt: row.createdAt, payload: row.payload });
+      };
+      request.onerror = () => reject(request.error ?? new Error('Không thể đọc yêu cầu Save đang chờ.'));
+      tx.onerror = () => reject(tx.error ?? new Error('Pending Commit read failed.'));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+/** Persist the exact idempotency key and frozen payload before the first network write. */
+export async function saveDisplayPendingCommitIntent<T = unknown>(
+  userId: string,
+  sessionId: string,
+  intent: DisplayPendingCommitIntent<T>,
+): Promise<void> {
+  if (!userId.trim() || !sessionId.trim() || !intent.requestId.trim()
+    || !intent.payload || typeof intent.payload !== 'object') {
+    throw new Error('Pending Commit intent chưa hợp lệ.');
+  }
+  const db = await openDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(PENDING_COMMIT_STORE, 'readwrite');
+      const store = tx.objectStore(PENDING_COMMIT_STORE);
+      let validationError: Error | null = null;
+      const current = store.get([userId, sessionId]);
+      current.onerror = () => { try { tx.abort(); } catch {} };
+      current.onsuccess = () => {
+        const existing = current.result as DisplayPendingCommitIntentRow<T> | undefined;
+        if (existing && (existing.requestId !== intent.requestId
+          || JSON.stringify(existing.payload) !== JSON.stringify(intent.payload))) {
+          validationError = new Error('Phiên này đã có yêu cầu Save chưa được giải quyết. Không được tạo yêu cầu mới.');
+          try { tx.abort(); } catch {}
+          return;
+        }
+        store.put({ ...intent, userId, sessionId } satisfies DisplayPendingCommitIntentRow<T>);
+        const readBack = store.get([userId, sessionId]);
+        readBack.onerror = () => { try { tx.abort(); } catch {} };
+        readBack.onsuccess = () => {
+          const verified = readBack.result as DisplayPendingCommitIntentRow<T> | undefined;
+          if (!verified || verified.requestId !== intent.requestId
+            || JSON.stringify(verified.payload) !== JSON.stringify(intent.payload)) {
+            validationError = new Error('Không xác minh được yêu cầu Save đã lưu trên thiết bị.');
+            try { tx.abort(); } catch {}
+          }
+        };
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(validationError ?? tx.error ?? new Error('Không thể lưu yêu cầu Save trên thiết bị.'));
+      tx.onabort = () => reject(validationError ?? tx.error ?? new Error('Pending Commit transaction aborted.'));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function clearDisplayPendingCommitIntent(
+  userId: string,
+  sessionId: string,
+  requestId: string,
+): Promise<void> {
+  const db = await openDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(PENDING_COMMIT_STORE, 'readwrite');
+      const store = tx.objectStore(PENDING_COMMIT_STORE);
+      let mismatchError: Error | null = null;
+      const current = store.get([userId, sessionId]);
+      current.onerror = () => { try { tx.abort(); } catch {} };
+      current.onsuccess = () => {
+        const existing = current.result as DisplayPendingCommitIntentRow | undefined;
+        if (existing && existing.requestId !== requestId) {
+          mismatchError = new Error('Yêu cầu Save trên thiết bị đã thay đổi; không xóa nhầm yêu cầu khác.');
+          try { tx.abort(); } catch {}
+          return;
+        }
+        if (existing) store.delete([userId, sessionId]);
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(mismatchError ?? tx.error ?? new Error('Không thể dọn yêu cầu Save đã hoàn tất.'));
+      tx.onabort = () => reject(mismatchError ?? tx.error ?? new Error('Pending Commit cleanup aborted.'));
+    });
   } finally {
     db.close();
   }
