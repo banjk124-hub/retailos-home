@@ -51,7 +51,7 @@ import './display-hamper-sessions.css';
 type Props = {
   onBack: () => void;
   initialEditContextId?: string | null;
-  contextInvalidation?: HamperContextInvalidation | null;
+  contextInvalidations?: Record<string, HamperContextInvalidation>;
 };
 type FrozenHamperCommit = {
   payload: ReturnType<typeof buildHamperCommitPayload>;
@@ -72,7 +72,7 @@ function createId(): string {
     : 'display-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
 }
 
-export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, contextInvalidation = null }: Props) {
+export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, contextInvalidations = {} }: Props) {
   const journeyController = useJourneyController();
   const journeyPageIdentity = useJourneyPageIdentity();
   const { prefersReducedMotion } = useMotionState();
@@ -1279,17 +1279,14 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
   }, [workingContext]);
 
   useEffect(() => {
-    const event = contextInvalidation;
     const edit = workingContext?.edit;
-    if (!event || !edit || event.contextId !== edit.contextId
-      || event.revision <= edit.baseRevision
-      || event.revision <= lastRemoteRevisionRef.current
-      || ['saving', 'unknown', 'success'].includes(commitState.status)) return;
+    if (!edit || ['saving', 'unknown', 'success'].includes(commitState.status)) return;
+    const incomingRevision = contextInvalidations[edit.contextId]?.revision ?? 0;
+    if (incomingRevision <= edit.baseRevision || incomingRevision <= lastRemoteRevisionRef.current) return;
     void reconcileEditWithLatest(workingContext);
   }, [
-    contextInvalidation?.eventId,
-    contextInvalidation?.contextId,
-    contextInvalidation?.revision,
+    contextInvalidations,
+
     workingContext,
     commitState.status,
     reconcileEditWithLatest,
