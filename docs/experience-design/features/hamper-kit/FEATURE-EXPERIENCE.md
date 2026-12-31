@@ -807,3 +807,42 @@ This is the first connected ED slice, not final device acceptance. Screen-reader
 - Edit conflict values, delete confirmation and disclosure interactions remain responsive with keyboard-visible focus. Reduced Motion removes transition animation without removing state distinctions.
 
 This remains source-level ED implementation. Physical touch response, focus restoration, low-end-device performance, screen-reader output and real network reconnect behavior are post-merge device-acceptance items.
+## Owner correction — independent picks, Customer reuse and saved-order editing (2026-12-31)
+
+**Owner-confirmed business boundary. This section supersedes earlier fresh-Review destination options that offered supplementing a Customer's existing order.**
+
+1. During a fresh pick from **Hamper tự chọn**, Review may search and select an existing Customer. This reuses only the Customer identity. The current pick always creates a new independent order.
+2. Fresh Review must not fetch, display or offer the Customer's previous orders as a destination. It must not offer a control to append the current pick into an older order.
+3. Every independent pick remains a separate Picked Hamper List entry, including multiple orders belonging to one Customer. Order time, contents, Gift Sets, Product Lines, requested quantity, budget, revision and lifecycle remain independent.
+4. Editing an existing order starts only from its specific Picked Hamper List entry: open that order, restore its Edit Working State, make local changes, then explicitly save changes to that same order under the existing revision/concurrency checks.
+5. The entry point determines the operation: fresh picker → create; saved list item → edit. Selecting an old Customer during a fresh pick is never an instruction to edit or supplement an old order.
+6. Customer remains optional. Saving without a Customer creates an unassociated order and must not create an empty Customer profile.
+
+### Human-facing language and microcopy
+
+- Prefer **đơn Hamper**, **khách hàng**, **bộ Hamper**, **sản phẩm**, **số liệu tồn**, **đơn đã lưu**, **phần đang làm dở** and **phần đã cất** in employee-facing UI.
+- Keep Context, Customer UUID, Snapshot, Revision, Working Session, Pending Commit, idempotency and backend terminology in code, logs and technical documentation, not helper text or normal status labels.
+- Helper text explains the employee's next action or what will change. Do not describe cache reads, server read-back, leases, revisions or event invalidation as routine interface copy.
+- Provider/database error messages are diagnostic data. Map them to concise employee guidance; keep raw details in developer logs only.
+- Use semantic typography roles. Operational labels, helper text, status and product metadata should remain readable; retain Be Vietnam Pro and tabular numerals for prices, quantity and dates. Do not solve dense UI by shrinking notes or metadata to 7–10px.
+- Every icon-only action keeps a meaningful accessible name. The button's hit area is sized independently of its icon glyph; destructive copy names exactly what will be removed.
+
+### Platform and rendering audit
+
+- Desktop Review currently uses a wide dialog with a two-column content/stock review composition. Mobile Review uses a bottom sheet, single-column content, safe-area padding and keyboard-aware viewport behavior.
+- Product search results have distinct Desktop and Mobile result renderers. However, the main Display experience still relies on one shared compatibility renderer with platform branches; separate wrapper components do not yet amount to independently owned Desktop/Mobile composition trees.
+- Keep business rules, validation and data ownership shared. Move materially different shell, navigation, input and content composition into platform-owned views. Desktop should prioritize density, comparison and keyboard/pointer navigation; Mobile should prioritize thumb reach, keyboard/visual viewport, progressive bottom-sheet flow and touch targets. Tablet remains review-required; do not infer it from a width breakpoint.
+- Do not add CSS-only overrides as a substitute for presentation ownership. Keep shared tokens/base components separate from feature-specific and platform-specific composition.
+
+### PCR-01 continuity audit
+
+- Picked List should render the last verified local copy first, then refresh authoritative data behind it. A refresh must not blank the list or make the employee wait for a network round-trip.
+- Realtime, reconnect and foreground catch-up are silent. Do not show generic progress banners for background refresh; show a meaningful last-checked time only when serving the cached copy.
+- A failed refresh preserves the last verified list and reports that a newer check could not be completed, without exposing backend messages.
+- Customer search/profile data remains transient to Review. Do not introduce Customer name/phone in Working State or broad Picked List cache; the approved pending-commit exception remains opaque Customer UUID only.
+
+### Completion status
+
+- **Implemented in source slice:** fresh Review no longer offers supplement; selecting an old Customer creates a new order; saved-order editing remains anchored to the selected Picked List entry; employee-facing Review/Picked List language and helper typography updated; Picked List LKG-first refresh introduced.
+- **Not yet verified:** exact-head CI, browser execution, rendered screenshots, iOS Safari, Android Chrome, tablet, low/mid-range hardware, virtual keyboard resize, reduced-motion and offline/reconnect acceptance.
+- This is a targeted ED/PCR source correction, not a claim that the entire Hamper platform audit or every component's art direction is complete.

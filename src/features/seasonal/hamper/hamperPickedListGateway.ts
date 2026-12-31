@@ -104,6 +104,23 @@ function cacheRecords(entries: readonly HamperPickedListEntry[]): DisplayPickedC
   });
 }
 
+/** Read a valid last-known-good copy before a server refresh begins (PCR-01). */
+export async function readCachedHamperPickedList(): Promise<HamperPickedListResult | null> {
+  const userId = await getDisplayWorkingScopeId();
+  if (!userId) return null;
+  const cached = await readDisplayPickedContextCache<HamperPickedListEntry>(userId);
+  if (!cached.verifiedAt) return null;
+  const entries = cached.records.map((record) => {
+    const parsed = parseEntry(record.value);
+    if (!parsed || parsed.contextId !== record.contextId || parsed.revision !== record.revision
+      || parsed.updatedAt !== record.updatedAt) {
+      throw new Error('Bản danh sách đã lưu không còn khớp với lần xác nhận trước.');
+    }
+    return parsed;
+  }).sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
+  return { entries, source: 'cache', verifiedAt: cached.verifiedAt, refreshError: null };
+}
+
 export async function fetchHamperPickedList(): Promise<HamperPickedListResult> {
   const userId = await getDisplayWorkingScopeId();
   if (!userId) throw new Error('Phiên nhân viên chưa sẵn sàng để đọc Danh sách Hamper đã pick.');

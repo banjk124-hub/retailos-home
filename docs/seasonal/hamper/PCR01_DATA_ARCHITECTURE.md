@@ -1082,3 +1082,17 @@ This initial projection is no-Customer and no-PII. Broadcast invalidation and au
 ### Post-merge environment gates
 
 The additive migration currently exists only on the DEV PR branch. After merge, apply it only to linked DEV Supabase, review SQL privileges/advisors, and disable Supabase Realtime Allow public access to channels before live private-channel verification. No Production operation is included.
+## Owner correction — fresh Customer selection and separate order lifecycle (2026-12-31)
+
+- A new Hamper pick always creates a new Context/order. Selecting an existing Customer reuses only the Customer identity; it never selects, merges into or appends to a previous Context.
+- Previous Customer orders are not retrieved or shown in fresh Review. A saved order is edited only by opening that exact Picked Hamper List entry, restoring its base revision into Edit Working State, and explicitly saving changes to the same order.
+- Picked Hamper List must preserve independent entries for repeated picks belonging to the same Customer. Do not group or collapse orders by Customer.
+- Customer is optional. No Customer selection creates an unassociated order without creating an empty Customer profile.
+- Customer PII stays transient in Review and out of Working State/Picked List cache. The approved pending-save persistence exception is opaque Customer UUID scoped by authenticated user and session only.
+
+### PCR-01 list presentation and refresh behavior
+
+- Read the last verified local Picked List first and show it immediately. Refresh authoritative data in the background without replacing a visible good copy while waiting.
+- Realtime, foreground and reconnect invalidation only trigger a silent refresh; do not surface event transport or generic syncing banners.
+- If refresh fails, preserve the last verified list and show a short human message that the displayed list is the latest verified copy and could not be checked for newer changes.
+- Display the last verification time when the cached copy is being shown. Do not expose raw server/database errors or cache implementation vocabulary to employees.

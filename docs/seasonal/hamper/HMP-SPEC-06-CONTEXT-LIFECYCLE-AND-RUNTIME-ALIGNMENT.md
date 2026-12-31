@@ -457,3 +457,16 @@ This does not supersede R4B's gated Customer lifecycle. Customer identity, desti
 Realtime is invalidation-only. Private Broadcast carries exactly four non-PII fields; clients fetch the full committed projection and reconcile the IndexedDB replica atomically. A previously verified cache may be shown while offline, but must never be labeled current. The project-level Supabase setting Allow public access to channels must be Disabled before real private-channel acceptance.
 
 The source branch and isolated PostgreSQL fixture do not constitute a live Supabase deployment or physical-device acceptance. Those checks follow merge and DEV-only migration application.
+
+## Owner correction — a Customer can own many independent Hamper orders (2026-12-31)
+
+The owner clarified the operational distinction between reusing a Customer and modifying an existing order:
+
+- During a fresh Hamper tự chọn pick, selecting an existing Customer attaches that Customer to the new pick only. The transaction is always `create` and allocates a new Context/order identity.
+- Fresh Review must not retrieve or display the Customer's previous orders and must not expose a supplement destination.
+- Several orders may belong to one Customer. Each order keeps its own pick time, Gift Sets, Product Lines, quantity, budget, revision, audit and lifecycle; Picked Hamper List displays each as a separate entry.
+- An employee edits an existing order only by opening that exact order from Picked Hamper List. That path starts Edit Working State, retains the existing Customer association, applies the existing concurrency/revision checks and explicitly saves the same order.
+- Customer selection remains optional; a pick without a Customer is a valid standalone order and must not create an empty Customer record.
+- This owner correction supersedes the earlier fresh-Review option to select and supplement a Customer's existing Context. A low-level supplement command may remain only for frozen legacy/recovery compatibility; it is not a user action for a fresh pick.
+
+The opaque Customer UUID pending-save exception remains approved only within the previously stated userId + sessionId scope. No Customer PII is persisted by this exception. This correction does not approve migration or close R4B/R4E.

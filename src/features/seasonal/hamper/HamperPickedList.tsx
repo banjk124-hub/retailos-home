@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertCircle, ChevronDown, ChevronRight, CloudOff, PackageCheck,
-  RefreshCw, Pencil, Trash2, Wifi, WifiOff,
+  RefreshCw, Pencil, Trash2, WifiOff,
 } from 'lucide-react';
-import { fetchHamperPickedList, type HamperPickedListEntry, type HamperPickedListResult } from './hamperPickedListGateway';
+import { fetchHamperPickedList, readCachedHamperPickedList, type HamperPickedListEntry, type HamperPickedListResult } from './hamperPickedListGateway';
 import { subscribeHamperContextInvalidations, type HamperContextInvalidation, type HamperRealtimeStatus } from './hamperRealtime';
 import './HamperPickedList.css';
 
@@ -89,7 +89,6 @@ function GiftSetDetail({
 export function HamperPickedList({ refreshToken, onEdit, onDeleteGiftSet, onInvalidation }: Props) {
   const [result, setResult] = useState<HamperPickedListResult | null>(null);
   const [loading, setLoading] = useState(true);
-  const [catchingUp, setCatchingUp] = useState(false);
   const [error, setError] = useState('');
   const [expandedIds, setExpandedIds] = useState<string[]>([]);
   const [realtimeStatus, setRealtimeStatus] = useState<HamperRealtimeStatus>('connecting');
@@ -105,29 +104,39 @@ export function HamperPickedList({ refreshToken, onEdit, onDeleteGiftSet, onInva
 
   useEffect(() => { resultRef.current = result; }, [result]);
 
-  const load = useCallback((): Promise<void> => {
+  const load = useCallback((silent = false): Promise<void> => {
     if (inFlightRef.current) {
       queuedCatchUpRef.current = true;
       return inFlightRef.current;
     }
-    setLoading(true);
-    setCatchingUp(Boolean(resultRef.current));
+    if (!silent || !resultRef.current) setLoading(true);
     setError('');
     const task = (async () => {
       try {
-        const next = await fetchHamperPickedList();
-        if (!mountedRef.current) return;
-        setResult(next);
-        setExpandedIds((current) => current.filter((id) => next.entries.some((entry) => entry.contextId === id)));
-        setDeleteError('');
-      } catch (caught) {
-        if (!mountedRef.current) return;
-        setError(caught instanceof Error ? caught.message : 'Không thể tải Danh sách Hamper đã pick.');
-      } finally {
-        if (mountedRef.current) {
-          setLoading(false);
-          setCatchingUp(false);
+        // Keep the last verified list visible while the authoritative refresh runs behind it.
+        if (!resultRef.current) {
+          const cached = await readCachedHamperPickedList();
+          if (cached && mountedRef.current) {
+            resultRef.current = cached;
+            setResult(cached);
+            setLoading(false);
+          }
         }
+        const fresh = await fetchHamperPickedList();
+        if (!mountedRef.current) return;
+        resultRef.current = fresh;
+        setResult(fresh);
+        setExpandedIds((current) => current.filter((id) => fresh.entries.some((entry) => entry.contextId === id)));
+        setDeleteError('');
+      } catch {
+        if (!mountedRef.current) return;
+        setError(resultRef.current
+          ? 'Chưa kiểm tra được thay đổi mới. Danh sách đang xem là bản đã xác nhận gần nhất.'
+          : (navigator.onLine
+            ? 'Chưa thể tải danh sách lúc này. Hãy thử lại.'
+            : 'Thiết bị đang ngoại tuyến và chưa có danh sách đã lưu trên thiết bị.'));
+      } finally {
+        if (mountedRef.current) setLoading(false);
       }
     })();
     inFlightRef.current = task;
@@ -135,7 +144,7 @@ export function HamperPickedList({ refreshToken, onEdit, onDeleteGiftSet, onInva
       inFlightRef.current = null;
       if (queuedCatchUpRef.current && mountedRef.current) {
         queuedCatchUpRef.current = false;
-        void load();
+        void load(true);
       }
     });
     return task;
@@ -145,7 +154,7 @@ export function HamperPickedList({ refreshToken, onEdit, onDeleteGiftSet, onInva
     if (catchUpTimerRef.current !== null) window.clearTimeout(catchUpTimerRef.current);
     catchUpTimerRef.current = window.setTimeout(() => {
       catchUpTimerRef.current = null;
-      void load();
+      void load(true);
     }, 100);
   }, [load]);
 
@@ -247,44 +256,32 @@ export function HamperPickedList({ refreshToken, onEdit, onDeleteGiftSet, onInva
   }, [pendingDelete, deletingGiftSetId]);
 
   return (
-    <div className="hamper-picked-list" aria-live="polite">
+    <div className="hamper-picked-list">
       <div className="hamper-picked-list__toolbar">
-        <p>Chỉ hiển thị Hamper đã được lưu và xác minh từ dữ liệu chung.</p>
+        <p>Các đơn Hamper đã lưu</p>
         <div className="hamper-picked-list__toolbar-actions">
-          <span className={'hamper-picked-list__realtime-state is-' + realtimeStatus}>
-            {realtimeStatus === 'connected'
-              ? <><Wifi size={13} /> Đồng bộ sự kiện</>
-              : realtimeStatus === 'offline'
-                ? <><WifiOff size={13} /> Ngoại tuyến</>
-                : realtimeStatus === 'unavailable'
-                  ? <><CloudOff size={13} /> Chưa kết nối</>
-                  : <><RefreshCw size={12} className="is-spinning" /> Đang kết nối</>}
-          </span>
-          <button type="button" onClick={scheduleCatchUp} disabled={loading} aria-label="Làm mới danh sách Hamper">
+          {(realtimeStatus === 'offline' || realtimeStatus === 'unavailable') && (
+            <span className={'hamper-picked-list__realtime-state is-' + realtimeStatus}>
+              {realtimeStatus === 'offline' ? <><WifiOff size={13} /> Đang ngoại tuyến</> : <><CloudOff size={13} /> Chưa thể kết nối</>}
+            </span>
+          )}
+          <button type="button" onClick={() => void load(false)} disabled={loading} aria-label="Làm mới danh sách Hamper">
             <RefreshCw size={15} className={loading ? 'is-spinning' : ''} />
-            <span>{loading ? 'Đang cập nhật' : 'Làm mới'}</span>
+            <span>{loading ? 'Đang kiểm tra' : 'Làm mới'}</span>
           </button>
         </div>
       </div>
 
-      {catchingUp && result && (
-        <div className="hamper-picked-list__sync-note" role="status">
-          <RefreshCw size={14} className="is-spinning" />
-          <span>Đang đối chiếu lại bản ghi với dữ liệu chung. Nội dung đang xem là bản xác minh gần nhất.</span>
-        </div>
-      )}
-
       {loading && !result && (
         <div className="hamper-picked-list__loading" role="status">
-          <span /><span /><span />
-          <small>Đang đọc danh sách đã xác nhận…</small>
+          <small>Chưa có bản danh sách trên thiết bị. Đang kiểm tra các đơn đã lưu…</small>
         </div>
       )}
 
       {!loading && !result && (
         <div className="hamper-picked-list__state is-error" role="alert">
           <AlertCircle size={20} />
-          <div><strong>Chưa thể tải danh sách</strong><p>{error || 'Không có dữ liệu đã xác minh trên thiết bị.'}</p></div>
+          <div><strong>Chưa thể tải danh sách</strong><p>{error || 'Chưa có bản danh sách đã lưu trên thiết bị.'}</p></div>
           <button type="button" onClick={scheduleCatchUp}>Thử lại</button>
         </div>
       )}
@@ -292,7 +289,7 @@ export function HamperPickedList({ refreshToken, onEdit, onDeleteGiftSet, onInva
       {result && result.source === 'cache' && (
         <div className="hamper-picked-list__sync-note" role="status">
           <CloudOff size={15} />
-          <span>Đang hiển thị bản đã xác minh lần cuối · {formatDate(result.verifiedAt)}. {result.refreshError || 'Chưa làm mới được từ máy chủ.'}</span>
+          <span>Đang xem danh sách gần nhất · {formatDate(result.verifiedAt)}. Khi có kết nối, danh sách sẽ được kiểm tra lại.</span>
         </div>
       )}
 
@@ -305,7 +302,7 @@ export function HamperPickedList({ refreshToken, onEdit, onDeleteGiftSet, onInva
       {result && result.entries.length === 0 && (
         <div className="hamper-picked-list__state is-empty">
           <span className="hamper-picked-list__empty-icon"><PackageCheck size={21} /></span>
-          <div><strong>Chưa có Hamper nào được xác nhận</strong><p>Hamper chỉ xuất hiện ở đây sau khi nhân viên chủ động Lưu và hệ thống đọc xác minh thành công.</p></div>
+          <div><strong>Chưa có đơn Hamper nào</strong><p>Các đơn sẽ xuất hiện ở đây sau khi bạn nhấn Lưu thành công.</p></div>
         </div>
       )}
 
@@ -326,8 +323,8 @@ export function HamperPickedList({ refreshToken, onEdit, onDeleteGiftSet, onInva
                     <span className="hamper-picked-list__entry-icon"><PackageCheck size={19} /></span>
                     <span className="hamper-picked-list__entry-copy">
                       <strong>{entry.contextLabel?.trim() || 'Hamper đã pick'}</strong>
-                      <small>{entry.physicalHamperCount} Hamper · {entry.productLineCount} dòng sản phẩm · {entry.giftSetCount} cấu hình</small>
-                      <small>{entry.customerAssociation === 'associated' ? 'Đơn có khách hàng liên kết' : 'Hamper đơn · không gắn khách hàng'}</small>
+                      <small>{entry.physicalHamperCount} Hamper · {entry.productLineCount} sản phẩm · {entry.giftSetCount} bộ Hamper</small>
+                      <small>{entry.customerAssociation === 'associated' ? 'Có gắn khách hàng' : 'Không gắn khách hàng'}</small>
                       <small>Cập nhật {formatDate(entry.updatedAt)}</small>
                     </span>
                     <span className="hamper-picked-list__entry-state">Đã lưu</span>
@@ -337,7 +334,7 @@ export function HamperPickedList({ refreshToken, onEdit, onDeleteGiftSet, onInva
                     <div id={'hamper-picked-detail-' + entry.contextId} className="hamper-picked-list__entry-panel">
                       <div className="hamper-picked-list__entry-actions">
                         <button type="button" onClick={() => onEdit(entry.contextId)} disabled={Boolean(deletingGiftSetId)}>
-                          <Pencil size={14} /> Chỉnh sửa toàn bộ Context
+                          <Pencil size={14} /> Chỉnh sửa đơn Hamper
                         </button>
                       </div>
                       <GiftSetDetail
@@ -352,8 +349,8 @@ export function HamperPickedList({ refreshToken, onEdit, onDeleteGiftSet, onInva
             })}
           </div>
           <div className="hamper-picked-list__footer">
-            {result.source === 'server' ? 'Đã xác minh với dữ liệu chung' : 'Bản lưu cục bộ đã xác minh trước đó'}
-            <span>{result.entries.length} bản ghi</span>
+            {result.source === 'server' ? 'Đơn đã được kiểm tra' : 'Bản đã lưu gần nhất'}
+            <span>{result.entries.length} đơn</span>
           </div>
         </>
       )}
@@ -362,11 +359,11 @@ export function HamperPickedList({ refreshToken, onEdit, onDeleteGiftSet, onInva
         <div ref={deleteDialogRef} className="hamper-picked-list__delete-confirm" role="alertdialog" aria-modal="true" aria-labelledby="hamper-picked-delete-title" aria-describedby="hamper-picked-delete-description" tabIndex={-1}>
           <div className="hamper-picked-list__delete-card">
             <div>
-              <span>XÁC NHẬN XÓA DỮ LIỆU CHUNG</span>
-              <strong id="hamper-picked-delete-title">Xóa “{pendingGiftSet?.name || 'Gift Set'}”?</strong>
+              <span>XÁC NHẬN XÓA BỘ HAMPER</span>
+              <strong id="hamper-picked-delete-title">Xóa “{pendingGiftSet?.name || 'Bộ Hamper'}”?</strong>
               <p id="hamper-picked-delete-description">{pendingEntry.giftSetCount === 1
-                ? 'Đây là Gift Set cuối cùng. Xóa cấu hình này sẽ xóa toàn bộ Context khỏi Picked List.'
-                : 'Chỉ Gift Set được chọn và các Product Line thuộc nó bị xóa. Những Gift Set còn lại được giữ nguyên.'}</p>
+                ? 'Đây là bộ Hamper cuối cùng. Xóa bộ này sẽ xóa cả đơn Hamper khỏi danh sách.'
+                : 'Chỉ xóa bộ Hamper này và các sản phẩm bên trong. Những bộ còn lại vẫn được giữ.'}</p>
               {deleteError && <small role="alert">{deleteError}</small>}
             </div>
             <div>

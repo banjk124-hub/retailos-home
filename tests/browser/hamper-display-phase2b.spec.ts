@@ -1340,12 +1340,12 @@ test('Hamper Review defaults to a valid no-Customer Context without requiring Cu
   await expect(routing).toBeVisible();
   await expect(routing).toHaveAttribute('data-review-route', 'no-customer-new-context');
   await expect(routing).toContainText('Chưa gắn khách hàng');
-  await expect(routing).toContainText('Context hiện tại chưa gắn Customer');
+  await expect(routing).toContainText('Bạn vẫn có thể lưu đơn Hamper mà không cần gắn khách hàng.');
   await expect(routing).toContainText('Không tạo hồ sơ khách hàng trống');
   await expect(review.getByRole('button', { name: 'Lưu Hamper' })).toBeEnabled();
 });
 
-test('Hamper Review requires an explicit Customer Context destination and preserves composition', async ({ page }) => {
+test('A fresh Hamper pick reuses an existing Customer without merging prior orders', async ({ page }) => {
   test.setTimeout(120_000);
   const rpcCorsHeaders = {
     'access-control-allow-origin': '*',
@@ -1368,7 +1368,9 @@ test('Hamper Review requires an explicit Customer Context destination and preser
       }] }),
     });
   });
+  let priorOrderLookups = 0;
   await page.route('**/rest/v1/rpc/get_hamper_customer_contexts', async (route) => {
+    priorOrderLookups += 1;
     if (route.request().method() === 'OPTIONS') {
       await route.fulfill({ status: 204, headers: rpcCorsHeaders });
       return;
@@ -1421,26 +1423,11 @@ test('Hamper Review requires an explicit Customer Context destination and preser
 
   const selected = review.locator('[data-review-customer-state="existing"]');
   await expect(selected).toBeVisible();
-  await expect(selected).toHaveAttribute('data-review-route', 'existing-customer-destination-unselected');
-  await expect(review.getByRole('button', { name: 'Lưu Hamper' })).toBeDisabled();
-  await expect(review).toContainText(fixture.productName);
-
-  await selected.getByRole('button', { name: 'Bổ sung đơn hiện có' }).click();
-  const target = selected.locator('.display-hamper__review-context-list button');
-  await expect(target).toBeVisible();
-  await expect(target).toContainText('Đơn Hamper tháng 12');
-  await expect(target).toContainText('Yêu cầu 2 Hamper');
-  await expect(target).toContainText('150.000');
-  await expect(target).toContainText('/ Hamper');
-  await target.click();
-  await expect(selected).toHaveAttribute('data-review-route', 'existing-customer-supplement');
-  await expect(review.getByRole('button', { name: 'Bổ sung vào đơn' })).toBeEnabled();
-  await expect(review).toContainText(fixture.productName);
-
-  await selected.getByRole('button', { name: 'Tạo đơn mới' }).click();
   await expect(selected).toHaveAttribute('data-review-route', 'existing-customer-new-context');
   await expect(review.getByRole('button', { name: 'Lưu Hamper' })).toBeEnabled();
+  await expect(selected).toContainText('Đơn này được lưu riêng cho lần chuẩn bị hiện tại.');
   await expect(review).toContainText(fixture.productName);
+  await expect.poll(() => priorOrderLookups).toBe(0);
 
   await selected.getByRole('button', { name: 'Bỏ chọn khách hàng' }).click();
   const noCustomer = review.locator('[data-review-customer-state="none"]');
