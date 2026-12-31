@@ -43,6 +43,7 @@ declare
   v_gift_set_offset integer;
   v_line_count integer;
   v_evidence jsonb;
+  v_merged_evidence jsonb;
   v_result jsonb;
 begin
   v_actor_id := (select auth.uid());
@@ -504,6 +505,23 @@ begin
     end if;
 
     v_before_revision := v_context.revision;
+    if p_operation = 'supplement' then
+      -- Keep prior stock assessments as historical evidence for the existing
+      -- configurations, then append the assessments for the incoming Gift Sets.
+      v_merged_evidence := pg_catalog.jsonb_set(
+        v_evidence,
+        '{assessments}',
+        (case
+          when pg_catalog.jsonb_typeof(v_context.stock_evidence->'assessments') = 'array'
+            then v_context.stock_evidence->'assessments'
+          else '[]'::jsonb
+        end) || v_evidence->'assessments',
+        true
+      );
+    else
+      v_merged_evidence := v_evidence;
+    end if;
+
     update public.hamper_contexts
     set requested_hamper_quantity = case
           when p_operation = 'supplement' then requested_hamper_quantity
@@ -513,7 +531,7 @@ begin
           when p_operation = 'supplement' then budget_per_hamper
           else nullif(p_payload->>'budgetPerHamper','')::bigint
         end,
-        stock_evidence = v_evidence,
+        stock_evidence = v_merged_evidence,
         revision = revision + 1,
         updated_by = v_actor_id,
         updated_at = now()
