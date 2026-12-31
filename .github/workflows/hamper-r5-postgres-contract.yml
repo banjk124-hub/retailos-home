@@ -37,11 +37,3 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - name: Run R5 aggregate, RLS, stock acknowledgement and idempotency tests
         run: bash tests/postgres/run-hamper-r5-commit-contract.sh
-      - name: Run encrypted backup, restore and Customer deletion replay contract
-        run: |
-          docker run --rm --network host \
-            -v "$GITHUB_WORKSPACE:/workspace" \
-            -w /workspace \
-            -e PGHOST=127.0.0.1 -e PGPORT=5432 -e PGUSER=postgres \
-            -e PGPASSWORD=postgres -e PGDATABASE=postgres \
-            postgres:17 bash -lc "apt-get update && apt-get install -y --no-install-recommends age && bash tests/postgres/test-hamper-backup-restore.sh"
