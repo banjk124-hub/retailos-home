@@ -235,7 +235,7 @@ assert.equal(deleteMerge.context.giftSets[0].lines.length, 1, "A's local work st
 const useRemoteDelete = mergeRuntime.applyContextMergeConflictChoice(deleteMerge.context, deleteMerge.conflicts[0], 'remote');
 assert.equal(useRemoteDelete.giftSets[0].lines.length, 0, "Choosing the latest server state must not resurrect B's deleted row");
 const useLocalEdit = mergeRuntime.applyContextMergeConflictChoice(deleteMerge.context, deleteMerge.conflicts[0], 'local');
-assert.equal(useLocalEdit.giftSets[0].lines[0].quantity, 3, 'Choosing local explicitly preserves A's intended change for a later Save');
+assert.equal(useLocalEdit.giftSets[0].lines[0].quantity, 3, "Choosing local explicitly preserves A's intended change for a later Save");
 const remotePriceChange = {
   ...remoteDelete,
   giftSets: [{ ...baseSnapshot.giftSets[0], lines: [{ ...baseLine, appliedUnitPrice: 11000 }] }],
