@@ -1393,10 +1393,12 @@ for (const platform of ['desktop', 'mobile'] as const) {
 
 
 
-test('Hamper no-Customer Review supports quantity editing and recovers safely after a Save timeout', async ({ page }) => {
-  await emulatePlatform(page, 'desktop', 1440, 900);
+for (const platform of ['desktop', 'mobile'] as const) {
+test(`Hamper ${platform} no-Customer Review supports quantity editing and recovers safely after a Save timeout`, async ({ page }) => {
+  const viewport = platform === 'desktop' ? { width: 1440, height: 900 } : { width: 390, height: 844 };
+  await emulatePlatform(page, platform, viewport.width, viewport.height);
   await seedAuthenticatedSession(page);
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setViewportSize(viewport);
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.home-main')).toBeVisible();
 
@@ -1481,6 +1483,7 @@ test('Hamper no-Customer Review supports quantity editing and recovers safely af
   await reopenedReview.getByRole('button', { name: 'Quay lại Giỏ Hamper' }).click();
   await expect(reopenedReview).toHaveCount(0);
 });
+}
 
 test('A fresh Hamper pick reuses an existing Customer without merging prior orders', async ({ page }) => {
   test.setTimeout(120_000);
