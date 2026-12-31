@@ -923,12 +923,14 @@ begin
   if v_customer is not null then
     raise exception 'Customer profile must be absent after the confirmed cascade';
   end if;
-  begin
-    perform public.get_hamper_context(v_context_id);
-    raise exception 'expected deleted Context to be absent from the authorized read RPC';
-  exception when sqlstate 'P0002' then
-    null;
-  end;
+  v_list := public.get_hamper_picked_list();
+  if exists (
+    select 1
+    from pg_catalog.jsonb_array_elements(v_list->'contexts') entry(value)
+    where entry.value->>'contextId' = v_context_id::text
+  ) then
+    raise exception 'Deleted Context must be absent from the authoritative Picked List projection';
+  end if;
   v_replay := public.delete_hamper_customer(
     '30000000-0000-4000-8000-000000000045',v_customer_id,1,1,1
   );

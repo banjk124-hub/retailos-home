@@ -167,7 +167,7 @@ function DisplayHamperExperienceView({
   detail, detailBackdropRef, detailDialogRef, closeProductDetail, detailQuantity,
   setDetailQuantity, addButtonRef, addAccepted, detailUnavailable, addToHamper,
   reviewOpen, reviewProjection, stockReview, onAcknowledgeStockException, commitState, mergeReview, editLoading,
-  onResolveMergeConflict, onRetryEditConflict, onCommit, onFinishCommit, reviewCustomerSelection, onReviewCustomerSelectionChange, reviewCustomerLocked, closeReview, exitPrompt, exitPromptMode, scopeId, resolveExitPrompt,
+  onResolveMergeConflict, onRetryEditConflict, onRetrySupplementConflict, onCommit, onFinishCommit, reviewCustomerSelection, onReviewCustomerSelectionChange, reviewCustomerLocked, closeReview, exitPrompt, exitPromptMode, scopeId, resolveExitPrompt,
   scannerOpen, cameraLeaseRequest, handleScannerDetected, closeScanner,
 }: DisplayHamperPresentationProps) {
   // Every Detail exit trigger delegates to the Workspace lifecycle coordinator.
