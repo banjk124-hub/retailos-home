@@ -359,19 +359,21 @@ export function HamperPickedList({ refreshToken, onEdit, onDeleteGiftSet, onInva
 
       {pendingDelete && pendingEntry && (
         <div ref={deleteDialogRef} className="hamper-picked-list__delete-confirm" role="alertdialog" aria-modal="true" aria-labelledby="hamper-picked-delete-title" aria-describedby="hamper-picked-delete-description" tabIndex={-1}>
-          <div>
-            <span>XÁC NHẬN XÓA DỮ LIỆU CHUNG</span>
-            <strong id="hamper-picked-delete-title">Xóa “{pendingGiftSet?.name || 'Gift Set'}”?</strong>
-            <p id="hamper-picked-delete-description">{pendingEntry.giftSetCount === 1
-              ? 'Đây là Gift Set cuối cùng. Xóa cấu hình này sẽ xóa toàn bộ Context khỏi Picked List.'
-              : 'Chỉ Gift Set được chọn và các Product Line thuộc nó bị xóa. Những Gift Set còn lại được giữ nguyên.'}</p>
-            {deleteError && <small role="alert">{deleteError}</small>}
-          </div>
-          <div>
-            <button type="button" onClick={() => setPendingDelete(null)} disabled={Boolean(deletingGiftSetId)}>Giữ lại</button>
-            <button type="button" onClick={() => void confirmDelete()} disabled={Boolean(deletingGiftSetId)}>
-              {deletingGiftSetId ? 'Đang xóa…' : 'Xác nhận xóa'}
-            </button>
+          <div className="hamper-picked-list__delete-card">
+            <div>
+              <span>XÁC NHẬN XÓA DỮ LIỆU CHUNG</span>
+              <strong id="hamper-picked-delete-title">Xóa “{pendingGiftSet?.name || 'Gift Set'}”?</strong>
+              <p id="hamper-picked-delete-description">{pendingEntry.giftSetCount === 1
+                ? 'Đây là Gift Set cuối cùng. Xóa cấu hình này sẽ xóa toàn bộ Context khỏi Picked List.'
+                : 'Chỉ Gift Set được chọn và các Product Line thuộc nó bị xóa. Những Gift Set còn lại được giữ nguyên.'}</p>
+              {deleteError && <small role="alert">{deleteError}</small>}
+            </div>
+            <div>
+              <button type="button" onClick={() => setPendingDelete(null)} disabled={Boolean(deletingGiftSetId)}>Giữ lại</button>
+              <button type="button" onClick={() => void confirmDelete()} disabled={Boolean(deletingGiftSetId)}>
+                {deletingGiftSetId ? 'Đang xóa…' : 'Xác nhận xóa'}
+              </button>
+            </div>
           </div>
         </div>
       )}
