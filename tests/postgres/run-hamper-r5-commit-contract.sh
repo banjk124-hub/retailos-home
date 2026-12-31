@@ -863,7 +863,7 @@ begin
     raise exception 'Customer and idempotency lookup RPCs must not be executable by anon';
   end if;
 end
-$;
+$$;
 
 reset role;
 select 'HMP-R5/R6/R7 plus optional Customer Review lifecycle contract tests passed.' as result;
