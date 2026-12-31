@@ -247,7 +247,7 @@ as $function$
 $function$;
 
 revoke all on function private.hamper_context_json(uuid) from public, anon, authenticated;
-grant execute on function private.hamper_context_json(uuid) to authenticated;
+-- Intentionally not executable by authenticated clients; the public RPC wrapper is the only read boundary.
 
 create or replace function private.save_hamper_context_impl(
   p_request_id uuid,
@@ -344,20 +344,35 @@ begin
   if pg_catalog.jsonb_typeof(v_evidence) is distinct from 'object'
     or nullif(v_evidence->>'snapshotReleaseId','') is null
     or nullif(v_evidence->>'snapshotDate','') is null
-    or pg_catalog.jsonb_typeof(v_evidence->'assessments') <> 'array'
+    or pg_catalog.jsonb_typeof(v_evidence->'assessments') is distinct from 'array'
+    or pg_catalog.jsonb_array_length(v_evidence->'assessments') < 1
   then
     raise exception 'STOCK_EVIDENCE_REQUIRED' using errcode = '22023';
   end if;
   if exists (
     select 1
     from pg_catalog.jsonb_array_elements(v_evidence->'assessments') as assessment(value)
-    where assessment.value->>'state' = 'not-attributable'
+    where nullif(btrim(assessment.value->>'rowId'), '') is null
+      or nullif(btrim(assessment.value->>'sourceFingerprint'), '') is null
+      or assessment.value->>'snapshotReleaseId' is distinct from v_evidence->>'snapshotReleaseId'
+      or assessment.value->>'snapshotDate' is distinct from v_evidence->>'snapshotDate'
+      or assessment.value->>'state' is null
+      or assessment.value->>'state' not in ('sufficient','shortage','unknown')
+      or pg_catalog.jsonb_typeof(assessment.value->'acknowledged') is distinct from 'boolean'
       or (
         assessment.value->>'state' in ('shortage','unknown')
         and coalesce((assessment.value->>'acknowledged')::boolean, false) = false
       )
   ) then
     raise exception 'STOCK_EXCEPTION_ACKNOWLEDGEMENT_REQUIRED' using errcode = '22023';
+  end if;
+  if exists (
+    select assessment.value->>'rowId'
+    from pg_catalog.jsonb_array_elements(v_evidence->'assessments') as assessment(value)
+    group by assessment.value->>'rowId'
+    having count(*) > 1
+  ) then
+    raise exception 'DUPLICATE_STOCK_ASSESSMENT' using errcode = '22023';
   end if;
   if pg_catalog.jsonb_typeof(p_payload->'giftSets') is distinct from 'array'
     or pg_catalog.jsonb_array_length(p_payload->'giftSets') < 1
@@ -505,8 +520,6 @@ $function$;
 
 revoke all on function private.save_hamper_context_impl(uuid,text,uuid,bigint,jsonb)
   from public, anon, authenticated;
-grant execute on function private.save_hamper_context_impl(uuid,text,uuid,bigint,jsonb)
-  to authenticated;
 
 create or replace function public.save_hamper_context(
   p_request_id uuid,
@@ -517,7 +530,7 @@ create or replace function public.save_hamper_context(
 )
 returns jsonb
 language sql
-security invoker
+security definer
 set search_path = ''
 as $function$
   select private.save_hamper_context_impl(
@@ -533,7 +546,7 @@ create or replace function public.get_hamper_context(p_context_id uuid)
 returns jsonb
 language plpgsql
 stable
-security invoker
+security definer
 set search_path = ''
 as $function$
 begin
@@ -551,7 +564,7 @@ create or replace function public.get_hamper_picked_list()
 returns jsonb
 language plpgsql
 stable
-security invoker
+security definer
 set search_path = ''
 as $function$
 declare
@@ -564,8 +577,13 @@ begin
     pg_catalog.jsonb_agg(
       pg_catalog.jsonb_build_object(
         'contextId', c.id,
-        'customerId', c.customer_id,
-        'customerName', customer.customer_name,
+        'contextLabel', (
+          select gs.name
+          from public.hamper_gift_sets gs
+          where gs.context_id = c.id
+          order by gs.sort_order, gs.created_at, gs.id
+          limit 1
+        ),
         'requestedHamperQuantity', c.requested_hamper_quantity,
         'budgetPerHamper', c.budget_per_hamper,
         'giftSetCount', (
@@ -590,8 +608,7 @@ begin
     '[]'::jsonb
   )
   into v_result
-  from public.hamper_contexts c
-  left join public.hamper_customers customer on customer.id = c.customer_id;
+  from public.hamper_contexts c;
 
   return pg_catalog.jsonb_build_object('contexts', coalesce(v_result,'[]'::jsonb));
 end;
