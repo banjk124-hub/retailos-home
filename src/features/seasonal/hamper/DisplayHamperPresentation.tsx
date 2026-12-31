@@ -539,10 +539,11 @@ function DisplayHamperExperienceView({
                 type="button"
                 className="display-hamper__commit"
                 disabled={
-                  !reviewProjection.isLocallyReviewable
-                  || !stockReview.canProceed
-                  || stockReview.blockingCount > 0
-                  || commitState.status === 'saving'
+                  commitState.status === 'saving'
+                  || (commitState.status !== 'unknown'
+                    && (!reviewProjection.isLocallyReviewable
+                      || !stockReview.canProceed
+                      || stockReview.blockingCount > 0))
                 }
                 onClick={() => void onCommit()}
                 aria-busy={commitState.status === 'saving'}
