@@ -42,15 +42,17 @@ assert.match(gateway, /context\.customerId !== undefined && context\.customerId 
 assert.match(gateway, /customerAssociation !== \(context\.customerId === null \? 'none' : 'associated'\)/);
 assert.match(gateway, /const \{ customerId: _customerId, \.\.\.safeContext \} = entry\.context/);
 assert.match(customerPresentation, /Không bắt buộc/);
-assert.match(customerPresentation, /Hamper đơn/);
+assert.match(customerPresentation, /Bạn vẫn có thể lưu đơn Hamper mà không cần gắn khách hàng/);
 assert.match(customerPresentation, /Tên khách hàng/);
 assert.match(customerPresentation, /Số điện thoại/);
 assert.match(customerGateway, /rpc\('search_hamper_customers'/);
 assert.match(customerGateway, /rpc\('get_hamper_customer'/);
-assert.match(customerGateway, /kind: 'supplement-select'/);
-assert.match(customerPresentation, /destination: \{ kind: 'supplement-select' \}/);
-assert.match(customerPresentation, /customerName: selection\.kind === 'new' \? selection\.customerName : ''/);
-assert.match(customerPresentation, /setContexts\(\[\]\);\s+setContextsLoading\(true\)/);
+assert.doesNotMatch(customerPresentation, /supplement-select|Bổ sung đơn hiện có|Bổ sung vào đơn/);
+assert.match(customerPresentation, /destination: \{ kind: 'new-context' \}/);
+assert.match(customerPresentation, /Đơn này được lưu riêng cho lần chuẩn bị hiện tại/);
+assert.doesNotMatch(customerPresentation, /get_hamper_customer_contexts/);
+assert.match(customerPresentation, /onChange\(\{ kind: 'new', customerName: '', customerPhone: '' \}\)/);
+assert.doesNotMatch(customerPresentation, /getHamperCustomerContexts|review-context-list|setContexts/);
 assert.match(displayWorkspace, /destination\?\.kind !== 'new-context'/);
 assert.match(displayWorkspace, /customerId: reviewCustomerSelection\.kind === 'existing' \? reviewCustomerSelection\.customer\.id : null/);
 assert.match(displayWorkspace, /frozen\.payload\.customerId !== reviewCustomerSelection\.customer\.id/);
@@ -59,15 +61,18 @@ assert.match(commitGateway, /payload\.customerId \?\? null\) !== selectedCustome
 assert.match(commitGateway, /SUPPLEMENT_DESTINATION_MISMATCH/);
 assert.match(commitGateway, /const rejectedCodes = new Set\(\['22003'/);
 assert.match(displayWorkspace, /Keep the same idempotency key/);
-assert.match(reviewPresentation, /reviewCustomerSelection\.destination\?\.kind !== 'supplement'/);
-assert.match(reviewPresentation, /'Bổ sung vào đơn'/);
+assert.doesNotMatch(reviewPresentation, /destination\?\.kind === 'supplement'|Bổ sung vào đơn/);
+assert.match(reviewPresentation, /: 'Lưu Hamper'/);
+assert.match(reviewPresentation, /Kiểm tra lần lưu trước/);
 assert.match(customerGateway, /never in IndexedDB/);
 assert.match(gateway, /context\.giftSets\.length !== entry\.giftSetCount/);
 
-assert.match(presentation, /bản đã xác minh lần cuối/);
-assert.match(presentation, /Chưa có Hamper nào được xác nhận/);
+assert.match(presentation, /Đang xem danh sách gần nhất/);
+assert.match(presentation, /Chưa có đơn Hamper nào/);
 assert.match(presentation, /aria-expanded=\{expanded\}/);
 assert.match(presentation, /fetchHamperPickedList/);
+assert.match(presentation, /readCachedHamperPickedList/);
+assert.match(presentation, /load\(true\)/);
 assert.doesNotMatch(presentation, /DisplayWorkingSession|working-active|working-sessions/);
 
 assert.match(workspace, /import \{ HamperPickedList \}/);
@@ -93,7 +98,7 @@ assert.match(commitGateway, /operation !== 'supplement'[\s\S]*?sameNullableInteg
 assert.match(customerMigration, /v_merged_evidence[\s\S]*?v_context\.stock_evidence->'assessments'[\s\S]*?v_evidence->'assessments'/);
 assert.match(customerMigration, /hamper_customers_phone_digits_idx/);
 assert.match(customerMigration, /hamper_customers_name_prefix_idx/);
-assert.match(displayWorkspace, /kiểm tra lại bằng đúng yêu cầu cũ, không tạo bản ghi mới/);
+assert.match(displayWorkspace, /Đang kiểm tra lần lưu trước\. Chưa cần nhấn Lưu thêm lần nữa/);
 assert.match(reviewPresentation, /commitState\.status !== 'unknown'/);
 
 assert.match(migration, /jsonb_typeof\(v_evidence->'assessments'\) is distinct from 'array'/i);
@@ -132,9 +137,9 @@ assert.match(displayWorkspace, /mergeCommittedContextThreeWay/);
 assert.match(displayWorkspace, /applyContextMergeConflictChoice/);
 assert.match(displayWorkspace, /contextInvalidations\[edit\.contextId\]/);
 assert.match(displayWorkspace, /status: 'conflict'/);
-assert.match(reviewPresentation, /Đối chiếu thay đổi trên các thiết bị/);
-assert.match(reviewPresentation, /Giữ bản đang sửa/);
-assert.match(reviewPresentation, /Dùng bản chung/);
+assert.match(reviewPresentation, /Có thay đổi mới trên đơn này/);
+assert.match(reviewPresentation, /Giữ nội dung đang sửa/);
+assert.match(reviewPresentation, /Dùng nội dung mới nhất/);
 assert.match(reviewPresentation, /Lưu cập nhật/);
 assert.match(reviewPresentation, /onRetryEditConflict/);
 
