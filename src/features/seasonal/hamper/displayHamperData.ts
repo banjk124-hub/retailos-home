@@ -501,6 +501,41 @@ export async function readDisplayPendingCommitIntent<T = unknown>(
   }
 }
 
+/** Read the account's unresolved Save intent without exposing it to another account. */
+export async function readDisplayPendingCommitIntentForUser<T = unknown>(
+  userId: string,
+): Promise<{ sessionId: string; requestId: string; createdAt: string; payload: T } | null> {
+  if (!userId.trim()) return null;
+  const db = await openDatabase();
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(PENDING_COMMIT_STORE, 'readonly');
+      const request = tx.objectStore(PENDING_COMMIT_STORE).getAll();
+      request.onsuccess = () => {
+        const rows = (request.result as DisplayPendingCommitIntentRow<T>[]).filter((row) => row.userId === userId);
+        if (rows.length > 1) {
+          reject(new Error('Tài khoản có nhiều yêu cầu Save chưa xác minh ở các phiên khác nhau. Cần xử lý từng phiên trước khi tạo yêu cầu mới.'));
+          return;
+        }
+        const row = rows[0];
+        if (!row) { resolve(null); return; }
+        if (typeof row.sessionId !== 'string' || !row.sessionId
+          || typeof row.requestId !== 'string' || !row.requestId
+          || typeof row.createdAt !== 'string' || !Number.isFinite(Date.parse(row.createdAt))
+          || !row.payload || typeof row.payload !== 'object') {
+          reject(new Error('Yêu cầu Save đang chờ trên thiết bị không toàn vẹn.'));
+          return;
+        }
+        resolve({ sessionId: row.sessionId, requestId: row.requestId, createdAt: row.createdAt, payload: row.payload });
+      };
+      request.onerror = () => reject(request.error ?? new Error('Không thể đọc yêu cầu Save đang chờ.'));
+      tx.onerror = () => reject(tx.error ?? new Error('Pending Commit account read failed.'));
+    });
+  } finally {
+    db.close();
+  }
+}
+
 /** Persist the exact idempotency key and frozen payload before the first network write. */
 export async function saveDisplayPendingCommitIntent<T = unknown>(
   userId: string,
