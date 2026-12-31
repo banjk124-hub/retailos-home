@@ -124,8 +124,8 @@ begin
   if v_result->>'replayed' <> 'true' then raise exception 'same idempotency request was not replayed'; end if;
   v_context := public.get_hamper_context((v_result->>'contextId')::uuid);
   if v_context->>'revision' <> '1' then raise exception 'created Context revision must be 1'; end if;
-  if v_context->>'customerId' is not null or v_context->'customer' <> 'null'::jsonb then
-    raise exception 'no-Customer Context must retain null Customer association';
+  if v_context->>'customerId' is not null or v_context ? 'customer' then
+    raise exception 'no-Customer Context must retain a null association and expose no Customer object';
   end if;
   if jsonb_array_length(v_context->'giftSets') <> 1
     or jsonb_array_length(v_context->'giftSets'->0->'lines') <> 1 then
@@ -140,6 +140,13 @@ begin
   end if;
   if v_list->'contexts'->0 ? 'customerName' or v_list->'contexts'->0 ? 'customerId' then
     raise exception 'Initial Picked List projection must not expose Customer identity';
+  end if;
+  if v_list->'contexts'->0->>'contextId' <> v_context->>'id'
+    or jsonb_array_length(v_list->'contexts'->0->'context'->'giftSets') <> 1
+    or jsonb_array_length(v_list->'contexts'->0->'context'->'giftSets'->0->'lines') <> 1
+    or v_list->'contexts'->0->'context'->>'customerId' is not null
+    or v_list->'contexts'->0->'context' ? 'customer' then
+    raise exception 'Picked List nested committed Context projection is incomplete or exposes Customer data';
   end if;
   if has_table_privilege('authenticated','public.hamper_contexts','select') then
     raise exception 'Direct authenticated table reads must remain unavailable';
