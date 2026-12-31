@@ -44,11 +44,21 @@ assert.match(workspace, /setPickedListRefreshToken\(\(current\) => current \+ 1\
 assert.match(displayWorkspace, /readDisplayPendingCommitIntent/);
 assert.match(displayWorkspace, /saveDisplayPendingCommitIntent/);
 assert.match(displayWorkspace, /clearDisplayPendingCommitIntent/);
+assert.match(displayWorkspace, /normalizeFrozenHamperCommit/);
+assert.match(displayWorkspace, /PENDING_COMMIT_FORMAT_UNSUPPORTED/);
 assert.match(displayWorkspace, /kiểm tra lại bằng đúng yêu cầu cũ, không tạo bản ghi mới/);
 assert.match(reviewPresentation, /commitState\.status !== 'unknown'/);
 
 assert.match(migration, /jsonb_typeof\(v_evidence->'assessments'\) is distinct from 'array'/i);
 assert.match(migration, /jsonb_array_length\(v_evidence->'assessments'\) < 1/i);
+assert.match(migration, /'snapshotCommitId'/);
+assert.match(migration, /'sourceRowSetFingerprint'/);
+assert.match(migration, /STOCK_ASSESSMENT_STATE_DOES_NOT_MATCH_EVIDENCE/);
+assert.match(migration, /assessment\.gift_set_ids is distinct from demand\.gift_set_ids/);
+assert.match(migration, /grant usage on schema realtime to authenticated/i);
+assert.match(migration, /UNSAFE_CONTEXT_BUDGET/);
+assert.match(migration, /UNSAFE_GIFT_SET_NUMBER/);
+assert.match(migration, /UNSAFE_DISCOUNT_PERCENTAGE/);
 assert.match(migration, /revoke all on function private\.hamper_context_json\(uuid\)[\s\S]*?from public, anon, authenticated/i);
 assert.doesNotMatch(migration, /grant execute on function private\.hamper_context_json\(uuid\)/i);
 assert.match(migration, /create or replace function public\.get_hamper_context\(p_context_id uuid\)[\s\S]*?security definer/i);
