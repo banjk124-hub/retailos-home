@@ -1317,6 +1317,10 @@ for (const platform of ['desktop', 'mobile'] as const) {
     const state = await display.readDisplayActiveWorkingState(userId);
     return state?.lines.find((line: { goldcode: string }) => line.goldcode === '00099101')?.quantity ?? 0;
   }, userId)).toBe(2);
+  // Working State can become durable before the 210ms Detail exit finishes.
+  // Wait for the overlay owner to unmount before targeting a Search Quick Add;
+  // otherwise the transitioning backdrop can intercept the next pointer press.
+  await expect(page.locator('.display-hamper__detail-backdrop')).toHaveCount(0);
   await addNegative.click();
   await expect.poll(async () => page.evaluate(async (userId) => {
     const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
