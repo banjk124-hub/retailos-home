@@ -736,8 +736,10 @@ begin
 
   v_supplement_payload := jsonb_build_object(
     'customerId', v_customer_id,
-    'requestedHamperQuantity', 1,
-    'budgetPerHamper', 50000,
+    -- Deliberately different Context-level values prove supplement cannot
+    -- overwrite the existing request quantity or common budget.
+    'requestedHamperQuantity', 9,
+    'budgetPerHamper', 999000,
     'stockEvidence', jsonb_build_object(
       'snapshotReleaseId', 'release-2026-12-31',
       'snapshotDate', '2026-12-31',
@@ -800,6 +802,10 @@ begin
     raise exception 'Supplement did not advance the target Context revision';
   end if;
   v_context := public.get_hamper_context(v_context_id);
+  if (v_context->>'requestedHamperQuantity')::integer <> 1
+    or (v_context->>'budgetPerHamper')::bigint <> 50000 then
+    raise exception 'Supplement must preserve the existing Context request quantity and common budget';
+  end if;
   if jsonb_array_length(v_context->'giftSets') <> 2
     or (v_context->'giftSets'->0->>'id')::uuid <> v_original_gift_set_id
     or (v_context->'giftSets'->1->>'id')::uuid <> v_supplement_gift_set_id
