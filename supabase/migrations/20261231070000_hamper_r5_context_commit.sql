@@ -389,9 +389,13 @@ begin
   if pg_catalog.jsonb_typeof(v_evidence) is distinct from 'object'
     or nullif(v_evidence->>'snapshotReleaseId','') is null
     or nullif(v_evidence->>'snapshotDate','') is null
-    or pg_catalog.jsonb_typeof(v_evidence->'assessments') is distinct from 'array'
-    or pg_catalog.jsonb_array_length(v_evidence->'assessments') < 1
   then
+    raise exception 'STOCK_EVIDENCE_REQUIRED' using errcode = '22023';
+  end if;
+  if pg_catalog.jsonb_typeof(v_evidence->'assessments') is distinct from 'array' then
+    raise exception 'STOCK_ASSESSMENTS_MUST_BE_ARRAY' using errcode = '22023';
+  end if;
+  if pg_catalog.jsonb_array_length(v_evidence->'assessments') < 1 then
     raise exception 'STOCK_EVIDENCE_REQUIRED' using errcode = '22023';
   end if;
   if exists (
@@ -423,9 +427,10 @@ begin
   ) then
     raise exception 'DUPLICATE_STOCK_ASSESSMENT' using errcode = '22023';
   end if;
-  if pg_catalog.jsonb_typeof(p_payload->'giftSets') is distinct from 'array'
-    or pg_catalog.jsonb_array_length(p_payload->'giftSets') < 1
-  then
+  if pg_catalog.jsonb_typeof(p_payload->'giftSets') is distinct from 'array' then
+    raise exception 'GIFT_SETS_MUST_BE_ARRAY' using errcode = '22023';
+  end if;
+  if pg_catalog.jsonb_array_length(p_payload->'giftSets') < 1 then
     raise exception 'GIFT_SET_REQUIRED' using errcode = '22023';
   end if;
 
