@@ -76,7 +76,7 @@ function normalizeFrozenHamperCommit(value: unknown): FrozenHamperCommit | null 
     const command = record.command as Record<string, unknown>;
     if ((command.operation === 'create'
         && command.contextId === null && command.expectedRevision === null)
-      || (command.operation === 'edit'
+      || ((command.operation === 'edit' || command.operation === 'supplement')
         && typeof command.contextId === 'string' && command.contextId.length > 0
         && typeof command.expectedRevision === 'number' && Number.isSafeInteger(command.expectedRevision)
         && command.expectedRevision > 0)) {
