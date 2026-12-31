@@ -40,6 +40,7 @@ export function HamperReviewCustomerSection({ selection, onChange, locked = fals
       return;
     }
     let active = true;
+    setContexts([]);
     setContextsLoading(true);
     setContextsError('');
     setContextsLoaded(false);
