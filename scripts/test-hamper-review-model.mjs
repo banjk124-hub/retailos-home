@@ -73,14 +73,23 @@ const testSupabaseClient = {
     throw new Error('Unexpected test RPC: ' + name);
   },
 };
+globalThis.__hamperGatewayTestBindings = {
+  client: testSupabaseClient,
+  getCustomer: async (customerId) => {
+    const result = await testSupabaseClient.rpc('get_hamper_customer', { p_customer_id: customerId });
+    if (result.error) throw result.error;
+    return result.data;
+  },
+  matchesCustomerDraft: customerGateway.matchesHamperCustomerDraft,
+};
 const gatewayJavascript = ts.transpile(gatewaySource, {
   module: ts.ModuleKind.ESNext,
   target: ts.ScriptTarget.ES2022,
 })
-  .replace("import { supabaseClient } from '../../auth/services/supabaseClient';", 'const supabaseClient = testSupabaseClient;')
+  .replace("import { supabaseClient } from '../../auth/services/supabaseClient';", 'const supabaseClient = globalThis.__hamperGatewayTestBindings.client;')
   .replace(
     "import { getHamperCustomer, matchesHamperCustomerDraft } from './hamperCustomerGateway';",
-    "const getHamperCustomer = async (customerId) => { const result = await testSupabaseClient.rpc('get_hamper_customer', { p_customer_id: customerId }); if (result.error) throw result.error; return result.data; }; const matchesHamperCustomerDraft = customerGateway.matchesHamperCustomerDraft;",
+    "const getHamperCustomer = globalThis.__hamperGatewayTestBindings.getCustomer; const matchesHamperCustomerDraft = globalThis.__hamperGatewayTestBindings.matchesCustomerDraft;",
   );
 const hamperCommitGateway = await import('data:text/javascript;base64,' + Buffer.from(gatewayJavascript).toString('base64'));
 const commitPayload = {
@@ -167,6 +176,7 @@ await assert.rejects(
   (error) => error?.code === 'CUSTOMER_READ_BACK_UNAVAILABLE' && error?.outcome === 'unknown',
 );
 assert.deepEqual(gatewayCalls.map((call) => call.name), ['save_hamper_context', 'get_hamper_customer']);
+delete globalThis.__hamperGatewayTestBindings;
 console.log('HMP Customer Save and idempotent recovery gateway contract passed.');
 
 function line(overrides = {}) {
