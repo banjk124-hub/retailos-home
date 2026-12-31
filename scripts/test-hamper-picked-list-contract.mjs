@@ -195,6 +195,7 @@ assert.match(displayWorkspace, /Khách hàng đã được gỡ khỏi đơn tr�
 assert.match(displayWorkspace, /onBack\(committedContextId\)/);
 assert.match(workspace, /focusPickedContextId/);
 assert.match(workspace, /onFocusHandled=\{handlePickedFocusHandled\}/);
+assert.match(workspace, /focusContextId=\{displayPhase === 'closed' \? focusPickedContextId : null\}/);
 assert.match(presentation, /focusContextId = null, onFocusHandled/);
 assert.match(presentation, /entry\.scrollIntoView\(\{ behavior: 'smooth', block: 'center' \}\)/);
 assert.match(presentation, /data-context-id=\{entry\.contextId\}/);
