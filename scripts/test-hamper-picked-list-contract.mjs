@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import ts from 'typescript';
 
 const read = (path) => readFileSync(path, 'utf8');
 const data = read('src/features/seasonal/hamper/displayHamperData.ts');
