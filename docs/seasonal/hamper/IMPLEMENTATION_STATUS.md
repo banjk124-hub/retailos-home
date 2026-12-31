@@ -1247,3 +1247,28 @@ No Supabase schema/RPC/RLS/Realtime publication, Cloudflare resource, secret, bi
 - Supabase private Broadcast, reconnect/catch-up, multi-device revision reconciliation, committed Edit Working State, supplement UI, Customer association/PII, detach/delete and retention operations remain later slices. The SQL operation names do not imply that these UI workflows are available.
 - Physical iOS Safari, Android Chrome, low/medium device and store-staff acceptance remain open. Playwright/CI is not physical-device evidence.
 - This is a DEV source branch only. No Production resource, schema or data was changed.
+
+## 2026-12-31 — R5/R6/R7 implementation reconciliation
+
+**Status: source implementation connected on DEV PR #440. Not yet merged, not yet applied to live Supabase DEV, and not device-accepted.**
+
+### Connected implementation
+
+- Create and Edit share one aggregate RPC. Edit loads the authoritative Context into a separate IndexedDB Working State with Context ID, base revision and a base snapshot. Gift Set and Product Line IDs are retained for unchanged children.
+- Edit sends the complete aggregate with an exact expected revision. PostgreSQL rejects stale revisions before mutation. The client reads the authoritative Context and runs a field-aware three-way merge: non-overlapping changes merge automatically; same-field divergent changes and add/delete-versus-edit conflicts require an explicit employee choice. No conflict choice writes remotely until the employee explicitly saves again.
+- Save intent is immutable and persisted before the RPC. Reload recovers the exact request ID, payload and command. Earlier Create-only pending records are normalized to the same Create request without minting a new idempotency key. Unknown outcomes remain fail-closed.
+- A committed Gift Set can be deleted from Picked List after confirmation. The RPC checks Context ownership and expected revision, records a non-PII audit event and advances revision. Deleting the final Gift Set deletes its Context. Replaying the same request does not execute a second mutation. Product Line deletion within Edit remains local until full Context Save.
+- Context INSERT/UPDATE/DELETE emits an invalidation-only private Broadcast with exactly four fields: event_type, event_id, context_id and revision. The client deduplicates event IDs, tracks latest revision per Context, and treats events only as hints to fetch authoritative Picked List/Context snapshots. Catch-up occurs after subscribe, invalidation, online recovery and foreground return.
+- The existing Picked List region remains the output surface. It exposes committed summaries, progressive Gift Set/Product Line detail, Edit and confirmed Delete actions, plus connected/reconnecting/offline/cache states. No third Spotlight, extra Journey, parallel Draft Library or second data store was introduced.
+- SQL validates full stock provenance, aggregate demand, Gift Set composition, acknowledgement state, numeric bounds and JSON types. Authenticated users receive only minimum Realtime schema/table read privileges and topic-scoped RLS; client INSERT and execution of private write helpers are not granted.
+
+### Intentional release boundary
+
+This release remains the R4B-approved no-Customer/no-PII slice. Customer association, Customer lookup, supplement-to-Customer, detach/delete Customer, and Customer backup-retention/deletion replay remain gated. They are not represented by placeholder controls and are not accepted by this release's RPC.
+
+### Acceptance and deployment gates
+
+- The exact-head RetailOS CI and PostgreSQL 17 R4/R5 workflows must complete successfully before merge. CI results from earlier commits do not transfer.
+- The migration is source-only until merge. After merge, apply it only to the linked DEV Supabase project, then review security/performance advisors and verify live RPC behavior. Production remains excluded.
+- Before staff use of the private channel, Supabase project setting Allow public access to channels must be Disabled. The application subscribes with private=true, but the project-level switch is outside the SQL migration.
+- Physical iOS Safari, Android Chrome, low/medium device, real Wi-Fi/mobile reconnect, simultaneous device edits, accessibility and store-staff acceptance are deliberately deferred until implementation is complete and merged, as requested. Playwright and PostgreSQL runs are pre-merge regression evidence, not physical-device acceptance.
