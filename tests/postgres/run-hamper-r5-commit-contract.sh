@@ -658,12 +658,9 @@ begin
   if (v_context->>'customerId')::uuid <> v_customer_id then
     raise exception 'Customer identity was not linked to the committed Context';
   end if;
-  if not exists (
-    select 1 from public.hamper_customers
-    where id = v_customer_id
-      and customer_name = 'Review Customer 40'
-      and customer_phone = '0912345678'
-  ) then
+  v_customer := public.get_hamper_customer(v_customer_id);
+  if v_customer->>'customerName' <> 'Review Customer 40'
+    or v_customer->>'customerPhone' <> '0912345678' then
     raise exception 'New Customer was not persisted with the Context transaction';
   end if;
   if not exists (
@@ -684,7 +681,6 @@ begin
   if jsonb_array_length(v_search->'customers') <> 1 then
     raise exception 'Targeted Customer name-prefix search failed';
   end if;
-  v_customer := public.get_hamper_customer(v_customer_id);
   if v_customer->>'customerName' <> 'Review Customer 40'
     or v_customer->>'customerPhone' <> '0912345678' then
     raise exception 'Targeted Customer detail read failed';
