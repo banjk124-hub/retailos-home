@@ -1,9 +1,9 @@
 # HMP-SPEC-06 — Context Lifecycle, Request Routing & Runtime Alignment
 
-**Status:** Owner-confirmed business and interaction rules for Context presentation, deletion, commit batching, conflict reconciliation and final-state synchronization. R4 provider/security/recovery proof remains in progress alongside DEV runtime and ED/PCR-01 refinement.  
-**Baseline:** DEV `main` for PR #438 is `1d659e0d8090d88b55eb66b3ad47940cdc22a0bf`; PR #438 is the active integrated workstream. Query exact PR head and CI live.  
-**Scope:** One internal store, one employee-led Hamper workflow, optional Customer association, Context lifecycle and routing, and current runtime alignment.  
-**Delivery boundary:** DEV runtime, specification, ED and PCR-01 progress together in dependency-ordered vertical slices on PR #438. Remote schema/RPC/RLS/Realtime and authoritative Save remain gated until R4 exit and explicit R5 authorization; Production remains out of scope.
+**Status:** Owner-confirmed business rules and target runtime contract. PR #443 now contains the Customer lifecycle, final Review/Save boundary, local Edit reconciliation, private Realtime invalidation and authoritative Picked List catch-up implementation. Its exact-head CI, live DEV schema/runtime verification and physical-device acceptance must be checked independently; source code alone is not operational acceptance.  
+**Baseline:** Active implementation branch is `fix/hamper-vertical-reconstruction-20261231` in PR #443. Query the PR head and exact-head CI live; earlier PR #438/#440 baselines are historical.  
+**Scope:** One internal store, frontend-first Hamper workflow, optional Customer association, Context lifecycle, differentiated Commit boundaries and final-state synchronization.  
+**Delivery boundary:** Frontend owns working state, composition, calculation, validation, conflict presentation and local cache. Supabase owns authorization, transaction Commit, revision/idempotency and authoritative state; private Realtime carries only invalidation hints. No event replay, continuous polling, R2/AGE backup or backup gate is required for this workflow. DEV only; Production remains out of scope.
 
 ## 1. Purpose and authority
 
