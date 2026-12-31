@@ -17,6 +17,8 @@ type Props = {
   onDetachCustomer: (contextId: string, expectedRevision: number) => Promise<void>;
   onDeleteCustomer: (preview: HamperCustomerDeletePreview) => Promise<void>;
   onInvalidation?: (event: HamperContextInvalidation | null) => void;
+  focusContextId?: string | null;
+  onFocusHandled?: () => void;
 };
 
 function money(value: number): string {
@@ -94,6 +96,7 @@ function GiftSetDetail({
 export function HamperPickedList({
   refreshToken, onEdit, onDeleteGiftSet, onSupplement,
   onGetCustomerDeletePreview, onDetachCustomer, onDeleteCustomer, onInvalidation,
+  focusContextId = null, onFocusHandled,
 }: Props) {
   const [result, setResult] = useState<HamperPickedListResult | null>(null);
   const [loading, setLoading] = useState(true);
@@ -118,8 +121,33 @@ export function HamperPickedList({
   const queuedCatchUpRef = useRef(false);
   const mountedRef = useRef(true);
   const resultRef = useRef<HamperPickedListResult | null>(null);
+  const entriesRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => { resultRef.current = result; }, [result]);
+
+  // Review/Save returns to the exact committed Context. Only an authoritative
+  // server snapshot may confirm and focus the row; cached data is not enough.
+  useEffect(() => {
+    if (!focusContextId || !result || result.source !== 'server') return;
+    if (!result.entries.some((entry) => entry.contextId === focusContextId)) {
+      onFocusHandled?.();
+      return;
+    }
+    setExpandedIds((current) => current.includes(focusContextId)
+      ? current
+      : [...current, focusContextId]);
+  }, [focusContextId, result, onFocusHandled]);
+
+  useEffect(() => {
+    if (!focusContextId || !result || result.source !== 'server' || !expandedIds.includes(focusContextId)) return;
+    const entry = Array.from(entriesRef.current?.querySelectorAll<HTMLElement>('[data-context-id]') ?? [])
+      .find((element) => element.dataset.contextId === focusContextId);
+    if (!entry) return;
+    entry.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    entry.querySelector<HTMLButtonElement>('.hamper-picked-list__entry-trigger')
+      ?.focus({ preventScroll: true });
+    onFocusHandled?.();
+  }, [focusContextId, result, expandedIds, onFocusHandled]);
 
   const load = useCallback((silent = false): Promise<void> => {
     if (inFlightRef.current) {
@@ -385,11 +413,11 @@ export function HamperPickedList({
 
       {result && result.entries.length > 0 && (
         <>
-          <div className="hamper-picked-list__entries">
+          <div className="hamper-picked-list__entries" ref={entriesRef}>
             {result.entries.map((entry) => {
               const expanded = expandedIds.includes(entry.contextId);
               return (
-                <article className={'hamper-picked-list__entry' + (expanded ? ' is-expanded' : '')} key={entry.contextId}>
+                <article data-context-id={entry.contextId} className={'hamper-picked-list__entry' + (expanded ? ' is-expanded' : '')} key={entry.contextId}>
                   <button
                     type="button"
                     className="hamper-picked-list__entry-trigger"
