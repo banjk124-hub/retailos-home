@@ -252,8 +252,19 @@ export async function saveHamperContext(
     if (command.contextId !== null || command.expectedRevision !== null) {
       throw new HamperCommitError('Lệnh tạo Context không được chứa target/revision.', 'rejected', 'INVALID_CREATE_COMMAND');
     }
+    if (customerSelection.kind === 'existing' && customerSelection.destination?.kind !== 'new-context') {
+      throw new HamperCommitError('Customer hiện có phải chọn rõ tạo Context mới hoặc bổ sung Context đích.', 'rejected', 'REVIEW_DESTINATION_REQUIRED');
+    }
   } else if (!command.contextId || !Number.isSafeInteger(command.expectedRevision) || (command.expectedRevision ?? 0) < 1) {
-    throw new HamperCommitError('Lệnh chỉnh sửa cần Context ID và revision hiện tại.', 'rejected', 'EDIT_TARGET_REQUIRED');
+    throw new HamperCommitError('Lệnh cập nhật/bổ sung cần Context ID và revision hiện tại.', 'rejected', 'CONTEXT_TARGET_REQUIRED');
+  }
+  if (command.operation === 'supplement') {
+    if (customerSelection.kind !== 'existing'
+      || customerSelection.destination?.kind !== 'supplement'
+      || customerSelection.destination.context.contextId !== command.contextId
+      || customerSelection.destination.context.revision !== command.expectedRevision) {
+      throw new HamperCommitError('Customer hoặc Context đích của lệnh bổ sung không khớp với lựa chọn Review.', 'rejected', 'SUPPLEMENT_DESTINATION_MISMATCH');
+    }
   }
 
   let saveResult: unknown;
