@@ -268,13 +268,13 @@ function DisplayHamperExperienceView({
       </header>
 
       <section className="display-hamper__intro" data-display-reveal="title">
-        <div><span className="display-hamper__eyebrow">TẾT COLLECTION / PRODUCT COMPOSITION</span><h1>Chọn sản phẩm</h1></div>
-        <button type="button" className="display-hamper__seal" data-display-reveal="ornament" onClick={() => void openSessionSwitcher()} aria-label="Mở các phiên làm việc" aria-haspopup="dialog" aria-expanded={sessionSwitcherOpen}>
-          <span>GIFT</span><strong>贈</strong><small>WITH CARE</small>{savedSessions.length + (interruptedWorking ? 1 : 0) > 0 && <sup>{savedSessions.length + (interruptedWorking ? 1 : 0)}</sup>}
+        <div><span className="display-hamper__eyebrow">TẾT · HAMPER TỰ CHỌN</span><h1>Chọn sản phẩm</h1></div>
+        <button type="button" className="display-hamper__seal" data-display-reveal="ornament" onClick={() => void openSessionSwitcher()} aria-label="Mở các giỏ đã cất" aria-haspopup="dialog" aria-expanded={sessionSwitcherOpen}>
+          <span>QUÀ TẶNG</span><strong>贈</strong><small>TRAO GỬI TRỌN TÂM</small>{savedSessions.length + (interruptedWorking ? 1 : 0) > 0 && <sup>{savedSessions.length + (interruptedWorking ? 1 : 0)}</sup>}
         </button>
       </section>
 
-      {!workingStateReady && <div className="display-hamper__state" role="status"><strong>Đang kiểm tra phiên làm việc</strong><span>Danh mục và trạng thái cục bộ được đọc trong nền.</span></div>}
+      {!workingStateReady && <div className="display-hamper__state" role="status"><strong>Đang chuẩn bị giỏ của bạn</strong><span>Giữ nguyên nội dung đã làm trong lúc ứng dụng khởi tạo.</span></div>}
       <div className="display-hamper__toolbar" data-display-reveal="toolbar">
         <label className="display-hamper__search"><Search size={18} /><input
           ref={searchInputRef}
@@ -319,7 +319,7 @@ function DisplayHamperExperienceView({
               onPointerDown={(event) => event.preventDefault()}
               onClick={() => setMobileCompositionExpanded((current) => !current)}
             >
-              {mobileCompositionExpanded ? 'Thu gọn' : 'Mở cấu hình'}
+              {mobileCompositionExpanded ? 'Thu gọn' : 'Xem các bộ'}
             </button>
           </div>
         )}
@@ -341,10 +341,10 @@ function DisplayHamperExperienceView({
               return (
                 <article className={'display-hamper__gift-card' + (selected ? ' is-active' : '')} key={giftSet.id}>
                   <button type="button" className="display-hamper__gift-card-select" onClick={() => onSelectGiftSet(giftSet.id)} aria-pressed={selected}>
-                    <span className="display-hamper__gift-card-mark"><span>GIFT SET</span><strong>{String(index + 1).padStart(2, '0')}</strong></span>
+                    <span className="display-hamper__gift-card-mark"><span>BỘ QUÀ</span><strong>{String(index + 1).padStart(2, '0')}</strong></span>
                     <span className="display-hamper__gift-card-copy">
                       <strong>{giftSet.name}</strong>
-                      <small>{giftSet.lines.length} sản phẩm · {giftSet.lines.reduce((sum, line) => sum + line.quantity, 0)} đơn vị / Hamper</small>
+                      <small>{giftSet.lines.length} sản phẩm · {giftSet.lines.reduce((sum, line) => sum + line.quantity, 0)} sản phẩm / Hamper</small>
                     </span>
                     <span className="display-hamper__gift-card-state">{selected ? 'ĐANG CHỌN' : 'CHỌN'}</span>
                   </button>
@@ -364,14 +364,14 @@ function DisplayHamperExperienceView({
         ) : (
           <div className="display-hamper__composition-empty">
             <span className="display-hamper__composition-empty-mark">贈</span>
-            <div><strong>Phiên này chưa có Bộ Hamper</strong><p>Thêm Bộ Hamper đầu tiên, sau đó chọn sản phẩm để bắt đầu tạo nội dung Hamper.</p></div>
+            <div><strong>Giỏ này chưa có bộ Hamper</strong><p>Thêm Bộ Hamper đầu tiên, sau đó chọn sản phẩm để bắt đầu tạo nội dung Hamper.</p></div>
             <button type="button" className="display-hamper__composition-add" onClick={onCreateGiftSet}><Plus size={16} /> Tạo Bộ Hamper đầu tiên</button>
           </div>
         )}
 
         {pendingRemoveGiftSetId && context && (
           <div className="display-hamper__gift-remove-confirm" role="alertdialog" aria-labelledby="display-gift-remove-title" aria-describedby="display-gift-remove-description">
-            <div><span>XÁC NHẬN THAO TÁC</span><strong id="display-gift-remove-title">Xóa Bộ Hamper này?</strong><p id="display-gift-remove-description">Toàn bộ sản phẩm thuộc Bộ Hamper sẽ bị xóa khỏi phiên hiện tại. Các Bộ Hamper còn lại không bị ảnh hưởng.</p></div>
+            <div><span>XÁC NHẬN THAO TÁC</span><strong id="display-gift-remove-title">Xóa Bộ Hamper này?</strong><p id="display-gift-remove-description">Toàn bộ sản phẩm thuộc bộ này sẽ bị xóa khỏi giỏ đang làm. Các Bộ Hamper còn lại không bị ảnh hưởng.</p></div>
             <div><button type="button" className="display-hamper__secondary" onClick={() => setPendingRemoveGiftSetId(null)}>Giữ lại</button><button type="button" className="display-hamper__gift-remove-confirm-action" onClick={() => { onRemoveGiftSet(pendingRemoveGiftSetId); setPendingRemoveGiftSetId(null); }}>Xóa Bộ Hamper</button></div>
           </div>
         )}
@@ -380,12 +380,12 @@ function DisplayHamperExperienceView({
       <div className={'display-hamper__body' + (lines.length > 0 ? ' has-basket' : '')}>
         <section className="display-hamper__catalog">
           <div className="display-hamper__section-heading" data-display-reveal="section">
-            <div><span>PRODUCT DISCOVERY</span><h2>Kết quả tìm kiếm</h2></div>
-            <small>{query.trim() ? results.length + ' KẾT QUẢ HIỂN THỊ' : 'NHẬP THÔNG TIN ĐỂ TÌM'}{catalogMeta ? ' · SNAPSHOT ' + catalogMeta.snapshotDate : ''}</small>
+            <div><span>TÌM SẢN PHẨM</span><h2>Kết quả tìm kiếm</h2></div>
+            <small>{query.trim() ? results.length + ' KẾT QUẢ HIỂN THỊ' : 'NHẬP THÔNG TIN ĐỂ TÌM'}{catalogMeta ? ' · SỐ LIỆU NGÀY ' + catalogMeta.snapshotDate : ''}</small>
           </div>
 
           {catalogState === 'loading' && <div className="display-hamper__state">Đang mở danh mục sản phẩm…</div>}
-          {catalogState === 'unavailable' && <div className="display-hamper__state"><strong>Danh mục Seasonal chưa sẵn sàng</strong><span>Display chỉ đọc từ Seasonal Derived Cache. Hãy chờ nguồn dữ liệu hợp lệ được xử lý.</span></div>}
+          {catalogState === 'unavailable' && <div className="display-hamper__state"><strong>Danh sách sản phẩm chưa sẵn sàng</strong><span>Chưa tải được sản phẩm. Kiểm tra kết nối rồi thử lại.</span></div>}
           {catalogState === 'error' && <div className="display-hamper__state is-error"><strong>Không thể đọc danh mục</strong><span>{catalogError}</span><button type="button" onClick={() => void loadCatalog()}>Thử đọc lại</button></div>}
           {catalogState === 'ready' && !query.trim() && <div className="display-hamper__empty-search"><Search size={25} /><strong>Bắt đầu bằng một thông tin bạn biết</strong><span>Nhập một phần tên, mã barcode, Goldcode hoặc chi tiết sản phẩm. Kết quả sẽ được xếp theo mức độ phù hợp.</span></div>}
           {catalogState === 'ready' && query.trim() && results.length === 0 && <div className="display-hamper__empty-search"><strong>Không tìm thấy kết quả phù hợp</strong><span>Thử một phần tên khác hoặc quét barcode trực tiếp.</span></div>}
@@ -418,9 +418,9 @@ function DisplayHamperExperienceView({
           )}
 
           <section className="display-hamper__session-group">
-            <div className="display-hamper__session-group-heading"><strong>Đã cất để tiếp tục</strong><small>{savedSessions.length} phiên</small></div>
+            <div className="display-hamper__session-group-heading"><strong>Đã cất để tiếp tục</strong><small>{savedSessions.length} giỏ</small></div>
             {savedSessions.length === 0 ? (
-              <div className="display-hamper__sessions-empty">Chưa có phiên nào được giữ lại.</div>
+              <div className="display-hamper__sessions-empty">Chưa có giỏ nào được cất.</div>
             ) : (
               <div className="display-hamper__session-list">
                 {savedSessions.map((session) => {
@@ -457,7 +457,7 @@ function DisplayHamperExperienceView({
 
       {reviewOpen && <DisplayHamperDecisionPresentation platform={platform} kind="review" dialogRef={reviewDialogRef} labelledBy="display-review-title" onBackdropDismiss={() => void closeReview()}>
           <button type="button" className="display-hamper__sheet-close" onClick={() => void closeReview()} aria-label="Đóng rà soát"><X size={18} /></button>
-          <span className="display-hamper__review-eyebrow">{context?.edit ? 'ĐANG CHỈNH SỬA ĐƠN' + context.edit.baseRevision : 'ĐƠN HAMPER MỚI'}</span>
+          <span className="display-hamper__review-eyebrow">{context?.edit ? 'ĐANG CHỈNH SỬA ĐƠN' : 'ĐƠN HAMPER MỚI'}</span>
           <h2 className="display-hamper__review-title" id="display-review-title">{context?.edit ? 'Rà soát thay đổi' : 'Rà soát Giỏ Hamper'}</h2>
           {editLoading && <p role="status">Đang mở đơn đã lưu…</p>}
           <p className="display-hamper__review-summary">{reviewProjection.summary.giftSetCount} bộ Hamper · {reviewProjection.summary.physicalHamperCount} Hamper · {reviewProjection.summary.itemCount} món hàng · {reviewProjection.summary.total === null ? 'Chưa tính được tổng' : money(reviewProjection.summary.total)}.</p>
@@ -477,7 +477,7 @@ function DisplayHamperExperienceView({
                 <strong>{giftSet.name}</strong><small>{giftSet.physicalQuantity} Hamper</small>
               </header>
               <p className="display-hamper__review-gift-set-meta">
-                {giftSet.perHamperSummary.itemCount} đơn vị/Hamper · {giftSet.perHamperSummary.total === null ? 'Giá/Hamper chưa thể xác định' : money(giftSet.perHamperSummary.total) + ' / Hamper'} · {giftSet.extendedTotal === null ? 'Tổng cấu hình chưa thể xác định' : money(giftSet.extendedTotal) + ' tổng'}
+                {giftSet.perHamperSummary.itemCount} sản phẩm/Hamper · {giftSet.perHamperSummary.total === null ? 'Chưa tính được giá/Hamper' : money(giftSet.perHamperSummary.total) + ' / Hamper'} · {giftSet.extendedTotal === null ? 'Chưa tính được tổng bộ Hamper' : money(giftSet.extendedTotal) + ' tổng'}
               </p>
               <div className="display-hamper__review-gift-set-lines">
                 {giftSet.lines.map((line) => <div key={line.rowId}>
@@ -496,10 +496,10 @@ function DisplayHamperExperienceView({
                   ? 'Số liệu tồn ngày ' + stockReview.assessments[0].snapshotDate
                   : 'Chưa có số liệu tồn phù hợp để kiểm tra.'}</p>
               </div>
-              <span>{stockReview.assessments.filter((entry) => entry.state !== 'sufficient').length} ngoại lệ</span>
+              <span>{stockReview.assessments.filter((entry) => entry.state !== 'sufficient').length} mặt hàng cần chú ý</span>
             </header>
             {stockReview.assessments.length === 0
-              ? <p className="display-hamper__stock-review-empty">Chưa có nhu cầu sản phẩm để đối chiếu tồn.</p>
+              ? <p className="display-hamper__stock-review-empty">Chưa có sản phẩm cần kiểm tra tồn.</p>
               : <div className="display-hamper__stock-review-list">
                 {stockReview.assessments.map((entry) => (
                   <article
@@ -607,8 +607,7 @@ function DisplayHamperExperienceView({
                   || Boolean(mergeReview)
                   || (reviewCustomerSelection.kind === 'new' && !reviewCustomerSelection.customerName.trim())
                   || (reviewCustomerSelection.kind === 'existing' && !reviewCustomerLocked
-                    && reviewCustomerSelection.destination?.kind !== 'new-context'
-                    && reviewCustomerSelection.destination?.kind !== 'supplement')
+                    && reviewCustomerSelection.destination?.kind !== 'new-context')
                   || (commitState.status !== 'unknown'
                     && (!reviewProjection.isLocallyReviewable
                       || !stockReview.canProceed
@@ -617,16 +616,15 @@ function DisplayHamperExperienceView({
                 onClick={() => void onCommit()}
                 aria-busy={commitState.status === 'saving'}
               >
-                {commitState.status === 'saving' ? 'Đang lưu Context…'
-                  : commitState.status === 'unknown' ? 'Xác minh kết quả lưu'
+                {commitState.status === 'saving' ? 'Đang lưu đơn Hamper…'
+                  : commitState.status === 'unknown' ? 'Kiểm tra lần lưu trước'
                     : commitState.status === 'rejected' ? 'Thử lưu lại'
                       : context?.edit ? 'Lưu cập nhật'
-                        : reviewCustomerSelection.kind === 'existing' && reviewCustomerSelection.destination?.kind === 'supplement'
-                          ? 'Bổ sung vào đơn' : 'Lưu Hamper'}
+                        : context?.edit ? 'Lưu thay đổi' : 'Lưu Hamper'}
               </button>
               {commitState.status === 'conflict' && !mergeReview && context?.edit && (
                 <button type="button" className="display-hamper__secondary" onClick={() => void onRetryEditConflict()}>
-                  Đối chiếu lại dữ liệu chung
+                  Tải thay đổi mới nhất
                 </button>
               )}
               <button
@@ -638,26 +636,26 @@ function DisplayHamperExperienceView({
                 Quay lại Giỏ Hamper
               </button>
               <small>
-                Lưu là thao tác chủ động. Hệ thống xác minh kết quả đọc lại trước khi báo thành công; tồn kho không bị giữ chỗ hoặc trừ khỏi hệ thống.
+                Đơn chỉ được lưu khi bạn nhấn Lưu. Số lượng tồn dùng để tham khảo, không bị giữ chỗ hay tự động trừ đi.
               </small>
             </>
           )}
         </DisplayHamperDecisionPresentation>}
 
       {exitPrompt && <DisplayHamperDecisionPresentation platform={platform} kind="exit" dialogRef={exitDialogRef} labelledBy="display-exit-title">
-          <span>WORKING SESSION</span>
-          <h2 id="display-exit-title">{exitPromptMode === 'exit' ? 'Rời không gian Hamper tự chọn?' : 'Đổi phiên làm việc?'}</h2>
+          <span>PHẦN ĐANG LÀM</span>
+          <h2 id="display-exit-title">{exitPromptMode === 'exit' ? 'Rời phần đang làm?' : 'Chuyển sang giỏ khác?'}</h2>
           <p>{scopeId
-            ? 'Phiên Hamper tự chọn hiện có ' + lines.length + ' mặt hàng. Hãy quyết định giữ lại để tiếp tục sau, bỏ phần thao tác đang làm, hoặc ở lại.'
-            : 'Tài khoản hiện tại chưa có định danh lưu cục bộ. Chỉ có thể bỏ phiên đang làm hoặc ở lại workspace.'}</p>
+            ? 'Giỏ hiện tại có ' + lines.length + ' mặt hàng. Bạn có thể cất lại để làm tiếp sau, bỏ giỏ này hoặc ở lại.'
+            : 'Chưa thể cất giỏ trên thiết bị này. Bạn có thể bỏ giỏ đang làm hoặc ở lại.'}</p>
           {workingStateError && <p className="display-hamper__notice is-error" role="alert">{workingStateError}</p>}
           {scopeId && <button type="button" className="display-hamper__primary" onClick={() => void resolveExitPrompt('keep')}>
-            {exitPromptMode === 'exit' ? 'Giữ phiên và rời đi' : 'Giữ phiên và xem phiên khác'}
+            {exitPromptMode === 'exit' ? 'Cất giỏ rồi rời đi' : 'Cất giỏ rồi chuyển tiếp'}
           </button>}
           <button type="button" className="display-hamper__discard" onClick={() => void resolveExitPrompt('discard')}>
-            {exitPromptMode === 'exit' ? 'Bỏ phiên đang làm và rời đi' : 'Bỏ phiên đang làm'}
+            {exitPromptMode === 'exit' ? 'Bỏ giỏ này và rời đi' : 'Bỏ giỏ này'}
           </button>
-          <button type="button" className="display-hamper__secondary" onClick={() => void resolveExitPrompt('stay')}>Ở lại phiên hiện tại</button>
+          <button type="button" className="display-hamper__secondary" onClick={() => void resolveExitPrompt('stay')}>Tiếp tục làm</button>
         </DisplayHamperDecisionPresentation>}
 
       {scannerOpen && <DisplaySeasonalScanner platform={platform} cameraLeaseRequest={cameraLeaseRequest} onDetected={handleScannerDetected} onClose={closeScanner} />}

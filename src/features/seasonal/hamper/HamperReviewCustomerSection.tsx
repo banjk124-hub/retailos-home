@@ -82,7 +82,7 @@ export function HamperReviewCustomerSection({ selection, onChange, locked = fals
                 <input
                   id="display-review-customer-search"
                   value={query}
-                  onChange={(event) => { setQuery(event.currentTarget.value); setSearched(false); setError(''); }}
+                  onChange={(event) => { setQuery(event.currentTarget.value); setCustomers([]); setSearched(false); setError(''); }}
                   placeholder="Tên khách hoặc số điện thoại"
                   autoComplete="off"
                   disabled={disabled || searching}

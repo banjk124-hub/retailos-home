@@ -115,11 +115,16 @@ export function HamperPickedList({ refreshToken, onEdit, onDeleteGiftSet, onInva
       try {
         // Keep the last verified list visible while the authoritative refresh runs behind it.
         if (!resultRef.current) {
-          const cached = await readCachedHamperPickedList();
-          if (cached && mountedRef.current) {
-            resultRef.current = cached;
-            setResult(cached);
-            setLoading(false);
+          try {
+            const cached = await readCachedHamperPickedList();
+            if (cached && mountedRef.current) {
+              resultRef.current = cached;
+              setResult(cached);
+              setLoading(false);
+            }
+          } catch (cacheError) {
+            // A damaged local copy must not prevent an authoritative server read.
+            console.warn('[Hamper Picked List] Cached copy could not be read.', cacheError);
           }
         }
         const fresh = await fetchHamperPickedList();
@@ -213,7 +218,8 @@ export function HamperPickedList({ refreshToken, onEdit, onDeleteGiftSet, onInva
       setPendingDelete(null);
       scheduleCatchUp();
     } catch (caught) {
-      setDeleteError(caught instanceof Error ? caught.message : 'Không thể xóa Gift Set.');
+      console.warn('[Hamper Picked List] Gift Set delete failed.', caught);
+      setDeleteError('Chưa thể xóa bộ Hamper lúc này. Những nội dung còn lại vẫn được giữ. Hãy thử lại.');
     } finally {
       setDeletingGiftSetId(null);
     }
@@ -289,7 +295,7 @@ export function HamperPickedList({ refreshToken, onEdit, onDeleteGiftSet, onInva
       {result && result.source === 'cache' && (
         <div className="hamper-picked-list__sync-note" role="status">
           <CloudOff size={15} />
-          <span>Đang xem danh sách gần nhất · {formatDate(result.verifiedAt)}. Khi có kết nối, danh sách sẽ được kiểm tra lại.</span>
+          <span>Đang xem danh sách gần nhất · {formatDate(result.verifiedAt)}. Chưa thể kiểm tra thay đổi mới; danh sách sẽ được thử cập nhật lại.</span>
         </div>
       )}
 
@@ -322,7 +328,7 @@ export function HamperPickedList({ refreshToken, onEdit, onDeleteGiftSet, onInva
                   >
                     <span className="hamper-picked-list__entry-icon"><PackageCheck size={19} /></span>
                     <span className="hamper-picked-list__entry-copy">
-                      <strong>{entry.contextLabel?.trim() || 'Hamper đã pick'}</strong>
+                      <strong>{entry.contextLabel?.trim() || 'Đơn Hamper'}</strong>
                       <small>{entry.physicalHamperCount} Hamper · {entry.productLineCount} sản phẩm · {entry.giftSetCount} bộ Hamper</small>
                       <small>{entry.customerAssociation === 'associated' ? 'Có gắn khách hàng' : 'Không gắn khách hàng'}</small>
                       <small>Cập nhật {formatDate(entry.updatedAt)}</small>
@@ -369,7 +375,7 @@ export function HamperPickedList({ refreshToken, onEdit, onDeleteGiftSet, onInva
             <div>
               <button type="button" onClick={() => setPendingDelete(null)} disabled={Boolean(deletingGiftSetId)}>Giữ lại</button>
               <button type="button" onClick={() => void confirmDelete()} disabled={Boolean(deletingGiftSetId)}>
-                {deletingGiftSetId ? 'Đang xóa…' : 'Xác nhận xóa'}
+                {deletingGiftSetId ? 'Đang xóa…' : 'Xóa bộ Hamper'}
               </button>
             </div>
           </div>

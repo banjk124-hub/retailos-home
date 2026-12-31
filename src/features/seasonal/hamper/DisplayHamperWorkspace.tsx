@@ -238,7 +238,8 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
       setCatalogState('ready');
       setCatalogError('');
     } catch (error) {
-      setCatalogError(error instanceof Error ? error.message : 'Không thể đọc danh mục Display.');
+      console.warn('[Display Hamper] Product list load failed.', error);
+      setCatalogError('Chưa thể tải danh sách sản phẩm. Hãy thử lại.');
       setCatalogState((current) => current === 'ready' ? 'ready' : 'error');
     }
   }, []);
@@ -266,8 +267,8 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
     }).catch((error) => {
       if (cancelled) return;
       setWorkingStateError(error instanceof Error
-        ? 'Không thể xác lập quyền sở hữu tab cho Working Session: ' + error.message
-        : 'Không thể xác lập quyền sở hữu tab cho Working Session.');
+        ? 'Ứng dụng đang chuẩn bị phần đã cất. Hãy thử lại sau giây lát.'
+        : 'Ứng dụng đang chuẩn bị phần đã cất. Hãy thử lại sau giây lát.');
     });
     return () => { cancelled = true; };
   }, []);
@@ -299,7 +300,8 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
         setInterruptedWorking(interrupted && interrupted.lines.length > 0 ? interrupted : null);
       } catch (error) {
         if (cancelled) return;
-        setWorkingStateError(error instanceof Error ? error.message : 'Không thể đọc phần làm việc đã cất trên thiết bị. Hãy thử lại.');
+        console.warn('[Display Hamper] Could not read saved working baskets.', error);
+        setWorkingStateError('Không thể đọc các giỏ đã cất trên thiết bị. Hãy thử lại.');
       }
       setWorkingStateReady(true);
     })();
@@ -353,7 +355,8 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
       completed = true;
     }).catch((error) => {
       if (cancelled) return;
-      setWorkingStateError(error instanceof Error ? error.message : 'Không thể mở đơn đã lưu lúc này. Danh sách chưa bị thay đổi.');
+      console.warn('[Display Hamper] Saved order could not be opened.', error);
+      setWorkingStateError('Không thể mở đơn đã lưu lúc này. Danh sách chưa bị thay đổi.');
     }).finally(() => {
       if (editLoadInFlightRef.current === initialEditContextId) editLoadInFlightRef.current = null;
       if (!cancelled) setEditLoading(false);
@@ -916,8 +919,8 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
       return true;
     } catch (error) {
       setWorkingStateError(error instanceof Error
-        ? 'Không thể xác minh phiên đã giữ lại: ' + error.message
-        : 'Không thể xác minh phiên đã giữ lại. Phiên hiện tại vẫn được giữ trên thiết bị.');
+        ? 'Chưa thể cất giỏ này. Nội dung vẫn được giữ trên thiết bị.'
+        : 'Chưa thể cất giỏ này. Nội dung vẫn được giữ trên thiết bị.');
       return false;
     }
   }, [persistCurrentWorkingState, refreshWorkingSessions]);
@@ -954,8 +957,8 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
     } catch (error) {
       persistWorkingRef.current = true;
       setWorkingStateError(error instanceof Error
-        ? 'Không thể bỏ phiên đang làm: ' + error.message
-        : 'Không thể xóa checkpoint cục bộ. Chưa rời Display để tránh phiên cũ xuất hiện lại.');
+        ? 'Chưa thể bỏ giỏ đang làm. Nội dung vẫn được giữ trên thiết bị.'
+        : 'Chưa thể bỏ giỏ đang làm. Nội dung vẫn được giữ trên thiết bị.');
       return false;
     }
   }, []);
@@ -983,8 +986,8 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
         }
       } catch (error) {
         setWorkingStateError(error instanceof Error
-          ? 'Không đọc được yêu cầu Save đang chờ: ' + error.message
-          : 'Không đọc được yêu cầu Save đang chờ. Không chuyển phiên để tránh mất dấu giao dịch.');
+          ? 'Chưa thể kiểm tra lần lưu trước. Hãy mở lại Review rồi thử lại.'
+          : 'Chưa thể kiểm tra lần lưu trước. Hãy mở lại Review rồi thử lại.');
         return;
       }
     }
@@ -997,7 +1000,8 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
       await refreshWorkingSessions();
       setSessionSwitcherOpen(true);
     } catch (error) {
-      setWorkingStateError(error instanceof Error ? error.message : 'Không thể đọc danh sách phiên.');
+      console.warn('[Display Hamper] Saved baskets could not be listed.', error);
+      setWorkingStateError('Không thể đọc các giỏ đã cất trên thiết bị. Hãy thử lại.');
     }
   };
 
@@ -1013,7 +1017,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
       return;
     }
     if (!writerIdentityReady || !writerIdRef.current) {
-      setWorkingStateError('Đang xác lập quyền sở hữu tab. Hãy thử tiếp tục phiên sau giây lát.');
+      setWorkingStateError('Ứng dụng đang chuẩn bị phần đã cất. Hãy thử lại sau giây lát.');
       return;
     }
     if (!scopeId) {
@@ -1042,8 +1046,8 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
       }
     } catch (error) {
       setWorkingStateError(error instanceof Error
-        ? 'Không đọc được Pending Commit của phiên: ' + error.message
-        : 'Không đọc được Pending Commit của phiên. Không tiếp quản để tránh tạo giao dịch trùng.');
+        ? 'Chưa thể kiểm tra lần lưu trước của giỏ này. Không mở tiếp để tránh tạo đơn trùng.'
+        : 'Chưa thể kiểm tra lần lưu trước của giỏ này. Không mở tiếp để tránh tạo đơn trùng.');
       return;
     }
 
@@ -1061,8 +1065,8 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
       await saveDisplayActiveWorkingState(checkpoint);
     } catch (error) {
       setWorkingStateError(error instanceof Error
-        ? 'Không thể tiếp quản phiên làm việc: ' + error.message
-        : 'Không thể tiếp quản phiên làm việc đang được tab khác sở hữu.');
+        ? 'Phần làm việc này đang được mở ở một cửa sổ khác. Hãy đóng cửa sổ kia rồi thử lại.'
+        : 'Phần làm việc này đang được mở ở một cửa sổ khác. Hãy đóng cửa sổ kia rồi thử lại.');
       return;
     }
 
@@ -1092,7 +1096,8 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
     } catch (error) {
       // A failed IndexedDB transaction must not leave a stale optimistic list in the UI.
       try { await refreshWorkingSessions(); } catch { /* Preserve the original transaction error below. */ }
-      setWorkingStateError(error instanceof Error ? error.message : 'Không thể xóa phiên đã giữ.');
+      console.warn('[Display Hamper] Saved basket delete failed.', error);
+      setWorkingStateError('Chưa thể xóa phần đã cất. Nội dung vẫn được giữ trên thiết bị.');
     }
   };
 
@@ -1109,7 +1114,8 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
     } catch (error) {
       // Re-read after failure; never clear the retained-session list optimistically.
       try { await refreshWorkingSessions(); } catch { /* Preserve the original transaction error below. */ }
-      setWorkingStateError(error instanceof Error ? error.message : 'Không thể xóa toàn bộ phiên đã giữ.');
+      console.warn('[Display Hamper] Saved baskets clear failed.', error);
+      setWorkingStateError('Chưa thể xóa các phần đã cất. Nội dung vẫn được giữ trên thiết bị.');
     }
   };
 
@@ -1120,7 +1126,8 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
       setInterruptedWorking(null);
       await refreshWorkingSessions();
     } catch (error) {
-      setWorkingStateError(error instanceof Error ? error.message : 'Không thể bỏ phiên gián đoạn.');
+      console.warn('[Display Hamper] Interrupted basket discard failed.', error);
+      setWorkingStateError('Chưa thể bỏ phần đang làm dở. Hãy thử lại.');
     }
   };
 
@@ -1190,7 +1197,8 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
     void clearDisplayActiveWorkingState(scopeId, emptySessionId, writerIdRef.current).then(() => {
       setInterruptedWorking((current) => current?.sessionId === emptySessionId ? null : current);
     }).catch((error) => {
-      setWorkingStateError(error instanceof Error ? error.message : 'Không thể dọn phiên rỗng khỏi thiết bị.');
+      console.warn('[Display Hamper] Empty basket cleanup failed.', error);
+      setWorkingStateError('Chưa thể dọn giỏ trống trên thiết bị. Hãy thử lại.');
     });
   }, [allLines.length, scopeId, workingStateReady]);
 
@@ -1239,7 +1247,8 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
         // A rejected stale/ambiguous Add must also converge the visible Search projection.
         // Keep this full reconciliation off the successful interaction path.
         void reconcileDisplayCatalog().catch((error) => {
-          setWorkingStateError(error instanceof Error ? error.message : 'Chưa thể cập nhật thông tin sản phẩm lúc này. Hãy thử lại.');
+          console.warn('[Display Hamper] Product-list reconciliation failed.', error);
+          setWorkingStateError('Chưa thể cập nhật thông tin sản phẩm lúc này. Hãy thử lại.');
         });
         return false;
       }
@@ -1277,7 +1286,8 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
       return true;
     } catch (error) {
       pendingAddRowIdsRef.current.delete(rowId);
-      setWorkingStateError(error instanceof Error ? error.message : 'Chưa thể kiểm tra lại thông tin sản phẩm. Hãy thử thêm sau.');
+      console.warn('[Display Hamper] Selected product validation failed.', error);
+      setWorkingStateError('Chưa thể kiểm tra lại thông tin sản phẩm. Hãy thử thêm sau.');
       return false;
     }
   };
@@ -1340,7 +1350,8 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
       await refreshWorkingSessions();
       setSessionSwitcherOpen(true);
     } catch (error) {
-      setWorkingStateError(error instanceof Error ? error.message : 'Không thể đọc danh sách phiên.');
+      console.warn('[Display Hamper] Saved baskets could not be listed.', error);
+      setWorkingStateError('Không thể đọc các giỏ đã cất trên thiết bị. Hãy thử lại.');
     }
   };
 
@@ -1355,7 +1366,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
           contextInvalidations[localContext.edit.contextId]?.revision ?? localContext.edit.baseRevision,
         );
         setMergeReview(null);
-        const message = 'Context này đã bị xóa trên máy chủ. Working State cục bộ vẫn được giữ; hệ thống không tự tạo Context khác hoặc ghi đè bản đã xóa.';
+        const message = 'Đơn này không còn trong danh sách. Nội dung đang chỉnh sửa vẫn được giữ; hãy kiểm tra với quản lý trước khi tiếp tục.';
         setWorkingStateError(message);
         setCommitState({ status: 'conflict', message, receipt: null });
         return;
@@ -1363,7 +1374,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
       if (latest.revision <= localContext.edit.baseRevision) {
         setCommitState({
           status: 'conflict',
-          message: 'Máy chủ từ chối do revision không còn hợp lệ nhưng snapshot đọc lại chưa mới hơn bản gốc. Working State được giữ nguyên; hãy đối chiếu lại sau khi kết nối ổn định.',
+          message: 'Đơn này vừa có thay đổi khác. Chưa thể tải bản mới nhất; nội dung bạn đang sửa vẫn được giữ.',
           receipt: null,
         });
         return;
@@ -1379,7 +1390,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
       setStockAcknowledgementKeys([]);
       persistedFingerprintRef.current = null;
       if (merged.conflicts.length > 0) {
-        const message = 'Context đã có revision mới. Các thay đổi không chồng lấn đã được hợp nhất; hãy chọn cách xử lý từng trường xung đột trước khi lưu tiếp.';
+        const message = 'Đơn này vừa được cập nhật ở nơi khác. Hãy chọn nội dung muốn giữ ở những mục đang khác nhau.';
         setMergeReview({
           context: merged.context,
           conflicts: merged.conflicts,
@@ -1390,7 +1401,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
         setCommitState({ status: 'conflict', message, receipt: null });
         return;
       }
-      const message = 'Đã tự hợp nhất các thay đổi không xung đột với revision ' + latest.revision + '. Hãy rà soát lại nội dung và bấm Lưu cập nhật.';
+      const message = 'Các thay đổi không trùng nhau đã được giữ lại. Hãy rà soát đơn rồi nhấn Lưu thay đổi.';
       setWorkingContext(merged.context);
       setMergeReview(null);
       setWorkingStateError(message);
@@ -1398,8 +1409,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
     } catch (error) {
       setCommitState({
         status: 'conflict',
-        message: 'Không thể đối chiếu revision mới nhất. Working State vẫn được giữ; hãy thử đọc lại trước khi tiếp tục. '
-          + (error instanceof Error ? error.message : ''),
+        message: 'Chưa thể tải thay đổi mới nhất. Nội dung bạn đang sửa vẫn được giữ; hãy thử lại.',
         receipt: null,
       });
     } finally {
@@ -1502,7 +1512,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
           });
         } catch (error) {
           throw new HamperCommitError(
-            error instanceof Error ? error.message : 'Không thể lưu yêu cầu Save an toàn trên thiết bị.',
+            'Không thể lưu trạng thái chờ trên thiết bị. Hãy thử lại trước khi gửi yêu cầu.',
             'rejected',
             'LOCAL_INTENT_STORAGE_FAILED',
           );
@@ -1522,8 +1532,8 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
         setCommitState({
           status: 'idle',
           message: frozen.customerAction === 'existing'
-            ? 'Chưa có biên nhận xác minh. Hãy chọn lại đúng khách hàng và đích Context; hệ thống sẽ tiếp tục bằng cùng khóa Save cũ.'
-            : 'Chưa có biên nhận xác minh. Hãy nhập lại thông tin khách hàng đã dùng; hệ thống sẽ tiếp tục bằng cùng khóa Save cũ.',
+            ? 'Chưa xác định được lần lưu trước. Hãy chọn lại đúng khách hàng để tiếp tục kiểm tra; không tạo thêm đơn.'
+            : 'Chưa xác định được lần lưu trước. Hãy nhập lại thông tin khách hàng đã dùng để tiếp tục kiểm tra; không tạo thêm đơn.',
           receipt: null,
         });
         return;
@@ -1545,8 +1555,8 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
         status: 'success',
         message: result.superseded
           ? (result.context
-            ? 'Yêu cầu của phiên này đã commit thành công, nhưng Context đã có revision mới hơn trước khi thiết bị đọc lại. Danh sách sẽ hiển thị bản mới nhất; không tạo thêm giao dịch.'
-            : 'Yêu cầu của phiên này đã commit thành công, nhưng Context đã bị xóa sau đó trên dữ liệu chung. Danh sách sẽ được làm mới; không tạo lại bản ghi.')
+            ? 'Đơn đã được lưu, nhưng sau đó có người cập nhật thêm. Mở danh sách để xem bản mới nhất; không cần lưu lại.'
+            : 'Lần lưu đã hoàn tất nhưng đơn không còn trong danh sách. Hãy nhờ quản lý kiểm tra trước khi tạo đơn thay thế.')
           : frozen.command.operation === 'edit'
             ? 'Đã lưu thay đổi cho đơn Hamper này.'
             : 'Đã lưu đơn Hamper mới.',
@@ -1600,7 +1610,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
     if (!cleared) {
       setCommitState((current) => ({
         ...current,
-        message: 'Đơn đã lưu. Chưa thể dọn phần làm việc trên thiết bị; hãy chọn Hoàn tất lại, không nhấn Lưu lần nữa.',
+        message: 'Đơn đã lưu. Chưa thể dọn giỏ trên thiết bị; hãy nhấn Xong thêm lần nữa. Không cần lưu lại.',
       }));
       return;
     }
@@ -1615,7 +1625,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
 
   const openScanner = () => {
     if (!scannerAvailable) {
-      setScannerNotice('Quét camera hiện chỉ được cung cấp trên thiết bị Mobile được hỗ trợ.');
+      setScannerNotice('Tính năng quét mã cần dùng thiết bị có camera.');
       return;
     }
     try {
@@ -1625,7 +1635,8 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
       setScannerOpen(true);
       setScannerNotice('');
     } catch (error) {
-      setScannerNotice(error instanceof Error ? error.message : 'Không thể yêu cầu camera.');
+      console.warn('[Display Hamper] Camera request failed.', error);
+      setScannerNotice('Không thể mở camera lúc này. Kiểm tra quyền camera rồi thử lại.');
     }
   };
 
@@ -1644,8 +1655,8 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
       if (matches.length === 1) openProductDetail(matches[0]);
       else if (matches.length > 1) {
         setQuery(barcode);
-        setScannerNotice('Barcode khớp nhiều dòng hàng. Chọn đúng sản phẩm trong kết quả; hệ thống không tự chọn dòng đầu tiên.');
-      } else setScannerNotice('Barcode vừa quét chưa có trong Seasonal Derived Cache.');
+        setScannerNotice('Mã vạch này khớp nhiều sản phẩm. Hãy chọn đúng sản phẩm trong danh sách.');
+      } else setScannerNotice('Không tìm thấy sản phẩm phù hợp với mã vừa quét. Hãy tìm bằng tên hoặc mã khác.');
     }
   };
 
@@ -1660,7 +1671,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
           const frozen = normalizeFrozenHamperCommit(pending.payload);
           if (!frozen) {
             throw new HamperCommitError(
-              'Yêu cầu Save cũ trên thiết bị không đúng cấu trúc. Hệ thống giữ nguyên khóa idempotency và không tạo giao dịch thay thế.',
+              'Lần lưu trước chưa thể kiểm tra an toàn. Đơn được giữ nguyên; hãy nhờ quản lý hỗ trợ.',
               'unknown',
               'PENDING_COMMIT_FORMAT_UNSUPPORTED',
             );
@@ -1668,7 +1679,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
           pendingCommitRef.current = { requestId: pending.requestId, payload: frozen };
           setCommitState({
             status: 'unknown',
-            message: 'Tìm thấy yêu cầu Save đã gửi trước đó nhưng chưa được xác minh đến cùng. Hệ thống sẽ kiểm tra lại bằng đúng yêu cầu cũ, không tạo bản ghi mới.',
+            message: 'Đang kiểm tra lần lưu trước. Chưa cần nhấn Lưu thêm lần nữa.',
             receipt: null,
           });
         }
@@ -1676,8 +1687,8 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
         setCommitState({
           status: 'unknown',
           message: error instanceof Error
-            ? 'Không đọc được khóa Save đang chờ trên thiết bị: ' + error.message
-            : 'Không đọc được khóa Save đang chờ trên thiết bị. Không tạo yêu cầu mới.',
+            ? 'Chưa thể kiểm tra kết quả lần lưu trước. Hãy thử lại; đơn hiện tại vẫn được giữ.'
+            : 'Chưa thể kiểm tra kết quả lần lưu trước. Hãy thử lại; đơn hiện tại vẫn được giữ.',
           receipt: null,
         });
       }
