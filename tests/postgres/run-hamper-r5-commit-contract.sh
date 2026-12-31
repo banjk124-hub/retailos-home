@@ -90,7 +90,6 @@ select public.save_hamper_context(
 do $$
 declare
   v_result jsonb;
-  v_context_id uuid := :'first_receipt'::jsonb->>'contextId';
   v_context jsonb;
   v_list jsonb;
 begin
