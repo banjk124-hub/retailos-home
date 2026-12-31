@@ -1313,7 +1313,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
     } finally {
       editReconcileRef.current = false;
     }
-  }, [workingContext]);
+  }, [workingContext, contextInvalidations]);
 
   useEffect(() => {
     const edit = workingContext?.edit;
