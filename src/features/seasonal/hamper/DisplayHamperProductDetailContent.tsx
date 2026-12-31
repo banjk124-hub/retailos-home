@@ -78,13 +78,13 @@ function Disclosure({ detail }: { detail: DisplayProduct }) {
   if (!(detail.information || detail.sourceUpdatedAt || detail.identityMode || detail.displayPrice.raw)) return null;
   return (
     <details key={detail.rowId} className="display-hamper__detail-disclosure" data-detail-motion="disclosure-trigger">
-      <summary><span>Thông tin bổ sung</span><small>Chi tiết nguồn, định danh và mô tả sản phẩm</small></summary>
+      <summary><span>Thông tin bổ sung</span><small>Mô tả, giá và thông tin cập nhật</small></summary>
       <div className="display-hamper__detail-disclosure-content">
         {detail.information && <section className="display-hamper__detail-information"><span>THÔNG TIN SẢN PHẨM</span><p>{detail.information}</p></section>}
-        {detail.displayPrice.raw && <details className="display-hamper__source-price"><summary>Thông tin giá nguồn</summary><p>{detail.displayPrice.raw}</p></details>}
+        {detail.displayPrice.raw && <details className="display-hamper__source-price"><summary>Giá theo dữ liệu hiện có</summary><p>{detail.displayPrice.raw}</p></details>}
         <div className="display-hamper__detail-source">
-          <span>Cập nhật nguồn</span><b>{detail.sourceUpdatedAt || 'Không có thông tin'}</b>
-          <span>Định danh</span><b>{detail.identityAmbiguous ? 'Chưa đủ duy nhất · Không thể chọn' : detail.identityMode}</b>
+          <span>Cập nhật lúc</span><b>{detail.sourceUpdatedAt || 'Không có thông tin'}</b>
+          <span>Mã hàng</span><b>{detail.identityAmbiguous ? 'Mã hàng chưa rõ · Chưa thể chọn' : detail.identityMode === 'goldcode' ? 'Theo mã hàng' : 'Theo mã hàng và mã vạch'}</b>
         </div>
       </div>
     </details>
@@ -95,13 +95,13 @@ function AddAction(props: Props) {
   // Stock is availability evidence for Review, not an Add eligibility gate.
   // Only a missing source row or ambiguous identity prevents demand selection.
   const blocked = props.detailUnavailable || props.detail.identityAmbiguous;
-  const label = props.detailUnavailable ? 'Không còn trong snapshot'
-    : props.detail.identityAmbiguous ? 'Cần xác minh định danh'
+  const label = props.detailUnavailable ? 'Sản phẩm không còn trong danh sách'
+    : props.detail.identityAmbiguous ? 'Cần kiểm tra mã hàng'
       : props.addAccepted ? 'Đã thêm vào Giỏ Hamper' : 'Thêm vào Giỏ Hamper';
   const stockHint = props.detail.stock === null
-    ? 'Tồn kho chưa rõ. Vẫn có thể thêm làm nhu cầu dự kiến; cần xác nhận ngoại lệ tại Review.'
+    ? 'Chưa rõ số lượng tồn. Bạn vẫn có thể thêm vào giỏ dự kiến và kiểm tra lại trước khi lưu.'
     : props.detail.stock <= 0
-      ? 'Snapshot báo hết hàng. Vẫn có thể thêm làm nhu cầu dự kiến; cần xác nhận ngoại lệ tại Review.'
+      ? 'Theo số liệu hiện có, sản phẩm đang hết hàng. Bạn vẫn có thể thêm vào giỏ dự kiến rồi xác nhận ở bước rà soát.'
       : undefined;
   return (
     <div className="display-hamper__detail-add" data-detail-motion="primary-action">
@@ -117,7 +117,7 @@ function AddAction(props: Props) {
           className={'display-hamper__add' + (props.addAccepted ? ' is-accepted' : '') + (blocked ? ' is-blocked' : '')}
           disabled={blocked}
           aria-label={label}
-          title={blocked ? 'Không thể thêm khi sản phẩm không còn trong snapshot hoặc định danh chưa được xác minh.' : stockHint}
+          title={blocked ? 'Không thể thêm vì sản phẩm không còn trong danh sách hoặc mã hàng chưa rõ.' : stockHint}
           onClick={() => void props.addToHamper()}
         >
           <span className="display-hamper__add-icon">{blocked ? <X size={16} /> : props.addAccepted ? <Check size={16} /> : <Plus size={16} />}</span>

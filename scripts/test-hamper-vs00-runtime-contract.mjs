@@ -165,7 +165,7 @@ assert.match(displayView, /await closeProductDetail\(false\)/);
 assert.match(displayView, /addAccepted/);
 assert.match(displayProductDetailContent, /props\.detail\.stock\s*<=\s*0/); // Availability is represented in the Add control, not a persistent warning panel.
 assert.match(displayProductDetailContent, /is-blocked/);
-assert.match(displayProductDetailContent, /props\.detailUnavailable\s*\?\s*'Không còn trong snapshot'/);
+assert.match(displayProductDetailContent, /props\.detailUnavailable\s*\?\s*'Sản phẩm không còn trong danh sách'/);
 assert.doesNotMatch(displayView, /display-hamper__add-state/);
 assert.doesNotMatch(displayCss, /display-hamper__add-state/);
 assert.match(displayView, /closeDisplayOverlay/);
@@ -179,12 +179,12 @@ assert.match(displayView, /detailDialogRef\.current\.inert = reviewOpen/);
 assert.match(displayView, /sessionSwitcherRef\.current\.inert = exitPrompt/);
 assert.match(displayView, /captureModalReturnFocus\('review'\)/);
 assert.match(displayView, /captureModalReturnFocus\('exit'\)/);
-assert.match(displayView, /Không thể lưu Working Session trên thiết bị/);
+assert.match(displayView, /Chưa thể cất giỏ này trên thiết bị/);
 assert.match(displayView, /persistWorkingRef/);
 assert.match(displayView, /registerExitGuard\('hamper-display'/);
 assert.match(displayView, /registerPwaUpdateBlocker\('hamper-display'/);
 assert.match(displayView, /useBodyScrollLock\(/);
-assert.match(displayView, /không tự chọn dòng đầu tiên/);
+assert.match(displayView, /Mã vạch này khớp nhiều sản phẩm\. Hãy chọn đúng sản phẩm trong danh sách\./);
 assert.match(displayView, /CAMERA_SCANNER_PLATFORM_AVAILABILITY\[platform\] === 'available' && isScannerSupportedDevice\(\)/);
 assert.match(displayView, /useRetailPlatform\(\)/);
 assert.match(displayView, /const activeModal =/);
@@ -382,7 +382,7 @@ console.log('HMP-VS-00 landing contracts and VS-01 Display activation, price pre
 
 
 // Session-owned Gift Set composition: reject the former detached configuration form.
-assert.match(displayPresentation, /Gift Set trong phiên/);
+assert.match(displayPresentation, /Các bộ Hamper đang làm/);
 assert.match(displayPresentation, /display-hamper__composition-grid/);
 assert.match(displayPresentation, /display-hamper__gift-card-select/);
 assert.match(displayPresentation, /display-hamper__quantity-stepper/);

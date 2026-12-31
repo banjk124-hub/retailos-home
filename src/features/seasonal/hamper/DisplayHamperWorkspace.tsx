@@ -852,7 +852,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
       if (ownershipLost) persistWorkingRef.current = false;
       guardStateRef.current.workingStateError = ownershipLost
         ? 'Phiên này đang được một tab khác sở hữu. Tab hiện tại đã dừng ghi tự động để tránh ghi đè dữ liệu; hãy đóng tab còn lại hoặc tải lại sau khi phiên được nhả.'
-        : 'Không thể lưu Working Session trên thiết bị. Hãy thử lại trước khi rời không gian.';
+        : 'Chưa thể cất giỏ này trên thiết bị. Hãy thử lại trước khi rời đi.';
       setWorkingStateError(guardStateRef.current.workingStateError);
       return false;
     } finally {

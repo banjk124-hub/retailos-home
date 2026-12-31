@@ -148,7 +148,7 @@ function describeStock(stock: number | null): string {
 }
 
 function describeSession(state: DisplayWorkingState): string {
-  return 'Phiên Display · ' + new Date(state.createdAt).toLocaleDateString('vi-VN');
+  return 'Giỏ Hamper · ' + new Date(state.createdAt).toLocaleDateString('vi-VN');
 }
 
 function describeUpdatedAt(value: string): string {
@@ -309,7 +309,7 @@ function DisplayHamperExperienceView({
             <div className="display-hamper__mobile-composition-identity">
               <span>ĐANG THAO TÁC</span>
               <strong>{activeGiftSet?.name ?? 'Chưa có Bộ Hamper'}</strong>
-              <small>{activeGiftSet ? activeGiftSet.lines.length + ' sản phẩm · ' + activeGiftSet.physicalQuantity + ' Hamper' : 'Thêm Bộ Hamper để bắt đầu'}</small>
+              <small>{activeGiftSet ? activeGiftSet.lines.length + ' sản phẩm · ' + activeGiftSet.physicalQuantity + ' Hamper' : 'Thêm bộ Hamper để bắt đầu'}</small>
             </div>
             <button
               type="button"
@@ -344,7 +344,7 @@ function DisplayHamperExperienceView({
                     <span className="display-hamper__gift-card-mark"><span>BỘ QUÀ</span><strong>{String(index + 1).padStart(2, '0')}</strong></span>
                     <span className="display-hamper__gift-card-copy">
                       <strong>{giftSet.name}</strong>
-                      <small>{giftSet.lines.length} sản phẩm · {giftSet.lines.reduce((sum, line) => sum + line.quantity, 0)} sản phẩm / Hamper</small>
+                      <small>{giftSet.lines.length} mặt hàng · {giftSet.lines.reduce((sum, line) => sum + line.quantity, 0)} sản phẩm mỗi Hamper</small>
                     </span>
                     <span className="display-hamper__gift-card-state">{selected ? 'ĐANG CHỌN' : 'CHỌN'}</span>
                   </button>
@@ -365,14 +365,14 @@ function DisplayHamperExperienceView({
           <div className="display-hamper__composition-empty">
             <span className="display-hamper__composition-empty-mark">贈</span>
             <div><strong>Giỏ này chưa có bộ Hamper</strong><p>Thêm Bộ Hamper đầu tiên, sau đó chọn sản phẩm để bắt đầu tạo nội dung Hamper.</p></div>
-            <button type="button" className="display-hamper__composition-add" onClick={onCreateGiftSet}><Plus size={16} /> Tạo Bộ Hamper đầu tiên</button>
+            <button type="button" className="display-hamper__composition-add" onClick={onCreateGiftSet}><Plus size={16} /> Tạo bộ Hamper đầu tiên</button>
           </div>
         )}
 
         {pendingRemoveGiftSetId && context && (
           <div className="display-hamper__gift-remove-confirm" role="alertdialog" aria-labelledby="display-gift-remove-title" aria-describedby="display-gift-remove-description">
-            <div><span>XÁC NHẬN THAO TÁC</span><strong id="display-gift-remove-title">Xóa Bộ Hamper này?</strong><p id="display-gift-remove-description">Toàn bộ sản phẩm thuộc bộ này sẽ bị xóa khỏi giỏ đang làm. Các Bộ Hamper còn lại không bị ảnh hưởng.</p></div>
-            <div><button type="button" className="display-hamper__secondary" onClick={() => setPendingRemoveGiftSetId(null)}>Giữ lại</button><button type="button" className="display-hamper__gift-remove-confirm-action" onClick={() => { onRemoveGiftSet(pendingRemoveGiftSetId); setPendingRemoveGiftSetId(null); }}>Xóa Bộ Hamper</button></div>
+            <div><span>XÁC NHẬN THAO TÁC</span><strong id="display-gift-remove-title">Xóa bộ Hamper này?</strong><p id="display-gift-remove-description">Toàn bộ sản phẩm thuộc bộ này sẽ bị xóa khỏi giỏ đang làm. Các bộ Hamper còn lại không bị ảnh hưởng.</p></div>
+            <div><button type="button" className="display-hamper__secondary" onClick={() => setPendingRemoveGiftSetId(null)}>Giữ lại</button><button type="button" className="display-hamper__gift-remove-confirm-action" onClick={() => { onRemoveGiftSet(pendingRemoveGiftSetId); setPendingRemoveGiftSetId(null); }}>Xóa bộ Hamper</button></div>
           </div>
         )}
       </section>
@@ -400,7 +400,7 @@ function DisplayHamperExperienceView({
       </div>
 
       {sessionSwitcherOpen && <DisplayHamperSessionPresentation platform={platform} dialogRef={sessionSwitcherRef} covered={exitPrompt} onBackdropDismiss={() => void closeSessionSwitcher()}>
-          <button type="button" className="display-hamper__sheet-close" onClick={() => void closeSessionSwitcher()} aria-label="Đóng danh sách phiên"><X size={18} /></button>
+          <button type="button" className="display-hamper__sheet-close" onClick={() => void closeSessionSwitcher()} aria-label="Đóng danh sách giỏ đã cất"><X size={18} /></button>
           <span>PHẦN ĐÃ CẤT</span>
           <h2 id="display-sessions-title">Các giỏ đã cất</h2>
           <p>Mỗi lần tạo mới là một giỏ riêng. Chọn phần đã cất bên dưới để tiếp tục công việc trước đó.</p>
@@ -409,7 +409,7 @@ function DisplayHamperExperienceView({
             <section className="display-hamper__session-group">
               <div className="display-hamper__session-group-heading"><strong>Phần đang làm dở</strong><small>Chưa được cất lại trước khi rời đi</small></div>
               <button type="button" className="display-hamper__session-row is-interrupted" onClick={() => resumeSavedSession(interruptedWorking)}>
-                <span><b>{describeSession(interruptedWorking)}</b><small>{interruptedWorking.context?.giftSets.length ?? 1} Bộ Hamper · {interruptedWorking.context ? interruptedWorking.context.giftSets.reduce((sum, giftSet) => sum + giftSet.lines.length, 0) : interruptedWorking.lines.length} sản phẩm · cập nhật {describeUpdatedAt(interruptedWorking.updatedAt)}</small></span>
+                <span><b>{describeSession(interruptedWorking)}</b><small>{interruptedWorking.context?.giftSets.length ?? 1} bộ Hamper · {interruptedWorking.context ? interruptedWorking.context.giftSets.reduce((sum, giftSet) => sum + giftSet.lines.length, 0) : interruptedWorking.lines.length} mặt hàng · cập nhật {describeUpdatedAt(interruptedWorking.updatedAt)}</small></span>
                 <strong>Tiếp tục giỏ này</strong>
               </button>
               <button type="button" className="display-hamper__session-discard" onClick={() => void discardInterruptedWorking()}>Bỏ phần đang làm dở</button>
@@ -427,7 +427,7 @@ function DisplayHamperExperienceView({
                   return (
                     <div className="display-hamper__session-row-wrap" key={session.sessionId}>
                       <button type="button" className="display-hamper__session-row" disabled={Boolean(interruptedWorking)} onClick={() => resumeSavedSession(session)}>
-                        <span><b>{describeSession(session)}</b><small>{session.context?.giftSets.length ?? 1} Bộ Hamper · {session.context ? session.context.giftSets.reduce((sum, giftSet) => sum + giftSet.lines.length, 0) : session.lines.length} sản phẩm<br />Giữ lúc {describeUpdatedAt(session.retainedAt)}</small></span>
+                        <span><b>{describeSession(session)}</b><small>{session.context?.giftSets.length ?? 1} bộ Hamper · {session.context ? session.context.giftSets.reduce((sum, giftSet) => sum + giftSet.lines.length, 0) : session.lines.length} mặt hàng<br />Cất lúc {describeUpdatedAt(session.retainedAt)}</small></span>
                         <strong>Tiếp tục</strong>
                       </button>
                       <button type="button" className="display-hamper__session-delete" onClick={() => void deleteSavedSession(session.sessionId)} aria-label={'Xóa ' + describeSession(session)}><Trash2 size={15} /></button>
@@ -544,7 +544,7 @@ function DisplayHamperExperienceView({
                 ))}
               </div>}
             {stockReview.acknowledgementMissingCount > 0
-              && <p className="display-hamper__stock-review-guidance">Hãy xác nhận từng mặt hàng đang thiếu hoặc chưa rõ số lượng tồn.</p>}
+              && <p className="display-hamper__stock-review-guidance">Hãy kiểm tra từng mặt hàng đang thiếu hoặc chưa rõ số lượng tồn.</p>}
           </section>
           {mergeReview && (
             <section className="display-hamper__merge-review" aria-labelledby="display-merge-review-title">

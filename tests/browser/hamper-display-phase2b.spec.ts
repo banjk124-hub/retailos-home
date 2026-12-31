@@ -1113,7 +1113,7 @@ for (const platform of ['desktop', 'mobile'] as const) {
     return (await display.getDisplayCatalogSnapshot())?.meta.sourceReleaseId ?? null;
   })).toBe('hmp-phase2b-fixture-r3');
   await expect(detail).toBeVisible();
-  await expect(detail.getByRole('button', { name: 'Không còn trong snapshot' })).toBeDisabled();
+  await expect(detail.getByRole('button', { name: 'Sản phẩm không còn trong danh sách' })).toBeDisabled();
   await expect(search).toHaveValue('HMP PHASE 2B PRODUCT');
 
   await expect.poll(async () => page.evaluate(async (userId) => {
@@ -1586,7 +1586,7 @@ test('Hamper Review exposes shortage acknowledgement on Mobile', async ({ page }
     return Boolean(state?.lines.some((line: { collectionState?: string }) =>
       Object.prototype.hasOwnProperty.call(line, 'collectionState')));
   }, fixture.userId)).toBe(false);
-  await expect(basket).not.toContainText('Snapshot mới báo tồn bằng 0');
+  await expect(basket).not.toContainText('Số liệu mới cho thấy sản phẩm đã hết hàng');
   await expect(basket.getByRole('button', { name: /Đã gom · Giữ lại/ })).toHaveCount(0);
   await basket.locator('.display-hamper-basket__summary').click();
   await basket.getByRole('button', { name: 'Rà soát giỏ' }).click();
@@ -3102,7 +3102,7 @@ async function verifySearchReducedMotion(
   // Quick Add is scoped to the active Gift Set. A new Session intentionally
   // starts without one, so establish the business context through the same
   // first-Gift-Set action a staff member must use in the runtime.
-  await page.getByRole('button', { name: 'Tạo Gift Set đầu tiên' }).click();
+  await page.getByRole('button', { name: 'Tạo bộ Hamper đầu tiên' }).click();
   await expect(page.locator('.display-hamper__gift-card.is-active')).toBeVisible();
 
   const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
@@ -3161,12 +3161,12 @@ test('Hamper Gift Sets stay in one Session and scope Basket to the selected Gift
   await expect(page.locator('.display-hamper')).toBeVisible();
 
   const composition = page.locator('.display-hamper__composition');
-  await expect(composition.getByRole('heading', { name: 'Gift Set trong phiên' })).toBeVisible();
-  await composition.getByRole('button', { name: 'Tạo Gift Set đầu tiên' }).click();
+  await expect(composition.getByRole('heading', { name: 'Các bộ Hamper đang làm' })).toBeVisible();
+  await composition.getByRole('button', { name: 'Tạo bộ Hamper đầu tiên' }).click();
   const cards = composition.locator('.display-hamper__gift-card');
   await expect(cards).toHaveCount(1);
   await expect(cards.nth(0).locator('.display-hamper__gift-card-select')).toHaveAttribute('aria-pressed', 'true');
-  await composition.getByRole('button', { name: 'Thêm Gift Set' }).click();
+  await composition.getByRole('button', { name: 'Thêm bộ Hamper' }).click();
   await expect(cards).toHaveCount(2);
 
   const first = cards.nth(0);
@@ -3200,14 +3200,14 @@ test('Hamper Gift Sets stay in one Session and scope Basket to the selected Gift
 
   await second.getByRole('button', { name: 'Xóa Hamper 2' }).click();
   const removeConfirmation = composition.getByRole('alertdialog');
-  await expect(removeConfirmation).toContainText('Xóa Gift Set này?');
-  await expect(removeConfirmation).toContainText('Các Gift Set còn lại không bị ảnh hưởng');
+  await expect(removeConfirmation).toContainText('Xóa bộ Hamper này?');
+  await expect(removeConfirmation).toContainText('Các bộ Hamper còn lại không bị ảnh hưởng');
   await removeConfirmation.getByRole('button', { name: 'Giữ lại' }).click();
   await expect(cards).toHaveCount(2);
   await second.getByRole('button', { name: 'Xóa Hamper 2' }).click();
-  await composition.getByRole('alertdialog').getByRole('button', { name: 'Xóa Gift Set' }).click();
+  await composition.getByRole('alertdialog').getByRole('button', { name: 'Xóa bộ Hamper' }).click();
   await expect(cards).toHaveCount(1);
-  await expect(first).toContainText('1 dòng sản phẩm · 1 đơn vị / Hamper');
+  await expect(first).toContainText('1 mặt hàng · 1 sản phẩm mỗi Hamper');
   await expect(basket).toContainText('HMP PHASE 2B PRODUCT');
   await expect(basket).not.toContainText('HMP PHASE 2B SECOND PRODUCT');
   await expect(page.getByRole('button', { name: 'Mở các giỏ đã cất' })).toBeVisible();
@@ -3505,7 +3505,7 @@ test('Hamper explicitly resumes the complete multi-Gift-Set Context from a retai
   await page.getByRole('button', { name: 'Mở các giỏ đã cất' }).click();
   const sessions = page.getByRole('dialog', { name: 'Các giỏ đã cất', exact: true });
   await expect(sessions).toBeVisible();
-  const retained = sessions.locator('.display-hamper__session-row').filter({ hasText: '2 Gift Set · 2 dòng sản phẩm' });
+  const retained = sessions.locator('.display-hamper__session-row').filter({ hasText: '2 bộ Hamper · 2 mặt hàng' });
   await expect(retained).toBeVisible();
   await retained.click();
 
