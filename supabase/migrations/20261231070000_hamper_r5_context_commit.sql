@@ -415,8 +415,27 @@ begin
   if pg_catalog.jsonb_typeof(v_evidence) is distinct from 'object'
     or nullif(v_evidence->>'snapshotReleaseId','') is null
     or nullif(v_evidence->>'snapshotDate','') is null
+    or nullif(v_evidence->>'snapshotCommitId','') is null
+    or nullif(v_evidence->>'sourceRowSetFingerprint','') is null
+    or nullif(v_evidence->>'processedAt','') is null
+    or nullif(v_evidence->>'projectionFingerprint','') is null
+    or pg_catalog.jsonb_typeof(v_evidence->'sourceProcessorVersion') is distinct from 'number'
+    or pg_catalog.jsonb_typeof(v_evidence->'parserVersion') is distinct from 'number'
+    or (v_evidence ? 'sourceSchemaVersion'
+      and pg_catalog.jsonb_typeof(v_evidence->'sourceSchemaVersion') not in ('string','null'))
   then
     raise exception 'STOCK_EVIDENCE_REQUIRED' using errcode = '22023';
+  end if;
+  if (v_evidence->>'sourceProcessorVersion')::numeric <= 0
+    or (v_evidence->>'sourceProcessorVersion')::numeric > 2147483647
+    or trunc((v_evidence->>'sourceProcessorVersion')::numeric)
+      <> (v_evidence->>'sourceProcessorVersion')::numeric
+    or (v_evidence->>'parserVersion')::numeric <= 0
+    or (v_evidence->>'parserVersion')::numeric > 2147483647
+    or trunc((v_evidence->>'parserVersion')::numeric)
+      <> (v_evidence->>'parserVersion')::numeric
+  then
+    raise exception 'UNSAFE_STOCK_PROVENANCE_VERSION' using errcode = '22023';
   end if;
   if pg_catalog.jsonb_typeof(v_evidence->'assessments') is distinct from 'array' then
     raise exception 'STOCK_ASSESSMENTS_MUST_BE_ARRAY' using errcode = '22023';
@@ -427,23 +446,68 @@ begin
   if exists (
     select 1
     from pg_catalog.jsonb_array_elements(v_evidence->'assessments') as assessment(value)
-    where nullif(btrim(assessment.value->>'rowId'), '') is null
+    where pg_catalog.jsonb_typeof(assessment.value) is distinct from 'object'
+      or pg_catalog.jsonb_typeof(assessment.value->'rowId') is distinct from 'string'
+      or nullif(btrim(assessment.value->>'rowId'), '') is null
+      or pg_catalog.jsonb_typeof(assessment.value->'name') is distinct from 'string'
+      or pg_catalog.jsonb_typeof(assessment.value->'sourceFingerprint') is distinct from 'string'
       or nullif(btrim(assessment.value->>'sourceFingerprint'), '') is null
+      or pg_catalog.jsonb_typeof(assessment.value->'snapshotReleaseId') is distinct from 'string'
       or assessment.value->>'snapshotReleaseId' is distinct from v_evidence->>'snapshotReleaseId'
+      or pg_catalog.jsonb_typeof(assessment.value->'snapshotDate') is distinct from 'string'
       or assessment.value->>'snapshotDate' is distinct from v_evidence->>'snapshotDate'
-      or assessment.value->>'state' is null
+      or pg_catalog.jsonb_typeof(assessment.value->'snapshotSourceFingerprint') not in ('string','null')
+      or pg_catalog.jsonb_typeof(assessment.value->'state') is distinct from 'string'
       or assessment.value->>'state' not in ('sufficient','shortage','unknown')
+      or pg_catalog.jsonb_typeof(assessment.value->'requiredQuantity') is distinct from 'number'
+      or pg_catalog.jsonb_typeof(assessment.value->'availableStock') not in ('number','null')
+      or pg_catalog.jsonb_typeof(assessment.value->'shortageQuantity') not in ('number','null')
       or pg_catalog.jsonb_typeof(assessment.value->'acknowledged') is distinct from 'boolean'
-      or (
-        assessment.value->>'state' in ('shortage','unknown')
-        and case
-          when pg_catalog.jsonb_typeof(assessment.value->'acknowledged') = 'boolean'
-            then (assessment.value->>'acknowledged')::boolean
-          else false
-        end = false
+      or pg_catalog.jsonb_typeof(assessment.value->'giftSetIds') is distinct from 'array'
+      or exists (
+        select 1
+        from pg_catalog.jsonb_array_elements(assessment.value->'giftSetIds') as gift_set_id(value)
+        where pg_catalog.jsonb_typeof(gift_set_id.value) is distinct from 'string'
+          or nullif(btrim(gift_set_id.value #>> '{}'), '') is null
       )
   ) then
-    raise exception 'STOCK_EXCEPTION_ACKNOWLEDGEMENT_REQUIRED' using errcode = '22023';
+    raise exception 'INVALID_STOCK_ASSESSMENT_SHAPE' using errcode = '22023';
+  end if;
+  if exists (
+    select 1
+    from pg_catalog.jsonb_array_elements(v_evidence->'assessments') as assessment(value)
+    where (
+      assessment.value->>'state' in ('shortage','unknown')
+      and (assessment.value->>'acknowledged')::boolean is distinct from true
+    )
+      or (
+        assessment.value->>'state' = 'sufficient'
+        and (
+          (assessment.value->>'acknowledged')::boolean
+          or (assessment.value->>'availableStock')::numeric < (assessment.value->>'requiredQuantity')::numeric
+          or assessment.value->'shortageQuantity' is distinct from 'null'::jsonb
+          or assessment.value->'snapshotSourceFingerprint'
+            is distinct from assessment.value->'sourceFingerprint'
+        )
+      )
+      or (
+        assessment.value->>'state' = 'shortage'
+        and (
+          assessment.value->'availableStock' = 'null'::jsonb
+          or (assessment.value->>'availableStock')::numeric < 0
+          or (assessment.value->>'availableStock')::numeric >= (assessment.value->>'requiredQuantity')::numeric
+          or (assessment.value->>'shortageQuantity')::numeric
+            <> (assessment.value->>'requiredQuantity')::numeric - (assessment.value->>'availableStock')::numeric
+          or assessment.value->'snapshotSourceFingerprint'
+            is distinct from assessment.value->'sourceFingerprint'
+        )
+      )
+      or (
+        assessment.value->>'state' = 'unknown'
+        and assessment.value->'shortageQuantity' is distinct from 'null'::jsonb
+      )
+  ) then
+    raise exception 'STOCK_ASSESSMENT_STATE_DOES_NOT_MATCH_EVIDENCE' using errcode = '22023';
   end if;
   if exists (
     select assessment.value->>'rowId'
@@ -586,7 +650,8 @@ begin
         sum(
           (product_line.value->>'quantityPerHamper')::numeric
           * (gift_set.value->>'physicalQuantity')::numeric
-        ) as required_quantity
+        ) as required_quantity,
+        array_agg(distinct gift_set.value->>'id' order by gift_set.value->>'id') as gift_set_ids
       from pg_catalog.jsonb_array_elements(p_payload->'giftSets') as gift_set(value)
       cross join lateral pg_catalog.jsonb_array_elements(gift_set.value->'lines') as product_line(value)
       group by product_line.value->>'catalogRowId'
@@ -595,8 +660,13 @@ begin
       select
         value->>'rowId' as row_id,
         value->>'sourceFingerprint' as source_fingerprint,
-        (value->>'requiredQuantity')::numeric as required_quantity
-      from pg_catalog.jsonb_array_elements(v_evidence->'assessments')
+        (value->>'requiredQuantity')::numeric as required_quantity,
+        array(
+          select gift_set_id.value #>> '{}'
+          from pg_catalog.jsonb_array_elements(value->'giftSetIds') as gift_set_id(value)
+          order by gift_set_id.value #>> '{}'
+        ) as gift_set_ids
+      from pg_catalog.jsonb_array_elements(v_evidence->'assessments') as assessment_item(value)
     )
     select 1
     from demand
@@ -607,6 +677,7 @@ begin
       or demand.source_fingerprint_min is distinct from demand.source_fingerprint_max
       or assessment.source_fingerprint is distinct from demand.source_fingerprint_min
       or assessment.required_quantity is distinct from demand.required_quantity
+      or assessment.gift_set_ids is distinct from demand.gift_set_ids
   ) then
     raise exception 'STOCK_ASSESSMENT_DOES_NOT_MATCH_COMPOSITION' using errcode = '22023';
   end if;
