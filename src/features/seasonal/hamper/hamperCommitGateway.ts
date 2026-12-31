@@ -155,8 +155,9 @@ function matchesCommittedPayload(
   operation: HamperCommitOperation,
 ): boolean {
   if (context.id !== contextId || context.revision !== revision || context.customerId !== expectedCustomerId
-    || !sameNullableInteger(context.requestedHamperQuantity, payload.requestedHamperQuantity)
-    || !sameNullableInteger(context.budgetPerHamper, payload.budgetPerHamper)
+    || (operation !== 'supplement'
+      && (!sameNullableInteger(context.requestedHamperQuantity, payload.requestedHamperQuantity)
+        || !sameNullableInteger(context.budgetPerHamper, payload.budgetPerHamper)))
     || canonicalJson(context.stockEvidence) !== canonicalJson(payload.stockEvidence)
     || !Array.isArray(context.giftSets)
     || (operation === 'supplement'
