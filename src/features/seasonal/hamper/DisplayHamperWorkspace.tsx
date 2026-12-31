@@ -109,6 +109,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
   }>({ status: 'idle', message: '', receipt: null });
   const pendingCommitRef = useRef<{ requestId: string; payload: FrozenHamperCommit } | null>(null);
   const editLoadRef = useRef<string | null>(null);
+  const editLoadInFlightRef = useRef<string | null>(null);
   const editReconcileRef = useRef(false);
   const lastRemoteRevisionRef = useRef(0);
   const [scannerOpen, setScannerOpen] = useState(false);
@@ -260,13 +261,15 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
   useEffect(() => {
     if (!initialEditContextId || !workingStateReady || !writerIdentityReady || !scopeId
       || catalogState !== 'ready' || !catalogSourceMeta) return;
-    if (editLoadRef.current === initialEditContextId) return;
+    if (editLoadRef.current === initialEditContextId
+      || editLoadInFlightRef.current === initialEditContextId) return;
     if (interruptedWorking?.lines.length || guardStateRef.current.lines.length) {
       setWorkingStateError('Tài khoản đang có Working Session chưa hoàn tất. Hãy tiếp tục hoặc xử lý phiên đó trước khi mở Context đã lưu để chỉnh sửa.');
       return;
     }
-    editLoadRef.current = initialEditContextId;
+    editLoadInFlightRef.current = initialEditContextId;
     let cancelled = false;
+    let completed = false;
     setEditLoading(true);
     setWorkingStateError('Đang tải Context đã lưu và xác lập phiên chỉnh sửa cục bộ…');
     void getHamperContext(initialEditContextId).then((committed) => {
@@ -292,14 +295,21 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
       setStockAcknowledgementKeys([]);
       setBasketExpanded(false);
       setWorkingStateError('');
+      editLoadRef.current = initialEditContextId;
+      completed = true;
     }).catch((error) => {
       if (cancelled) return;
-      editLoadRef.current = null;
       setWorkingStateError(error instanceof Error ? error.message : 'Không thể mở Context để chỉnh sửa.');
     }).finally(() => {
+      if (editLoadInFlightRef.current === initialEditContextId) editLoadInFlightRef.current = null;
       if (!cancelled) setEditLoading(false);
     });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      if (!completed && editLoadInFlightRef.current === initialEditContextId) {
+        editLoadInFlightRef.current = null;
+      }
+    };
   }, [initialEditContextId, workingStateReady, writerIdentityReady, scopeId, catalogState, catalogSourceMeta, interruptedWorking, productById]);
 
   useEffect(() => {
