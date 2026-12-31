@@ -641,7 +641,7 @@ async function runHamperJourney(
   expect(await exitDecision.evaluate((node) => node.contains(document.activeElement))).toBe(true);
   await expect(exitDecision).toHaveAttribute('data-decision-platform', platform);
   await expect(exitDecision).toHaveClass(new RegExp('display-hamper__decision--' + platform));
-  await exitDecision.getByRole('button', { name: 'Ở lại phiên hiện tại' }).click();
+  await exitDecision.getByRole('button', { name: 'Tiếp tục làm' }).click();
   await expect(exitDecision).toHaveCount(0);
   await expect(basket).toContainText('1 mặt hàng · 1 đơn vị');
   // On Mobile the expanded Basket overlays the discovery surface; close it before selecting another product.
@@ -826,7 +826,7 @@ async function runHamperJourney(
     });
     expect(exitGeometry.top).toBeGreaterThanOrEqual(-1);
     expect(exitGeometry.bottom).toBeLessThanOrEqual(exitGeometry.viewportHeight + 1);
-    await landscapeExit.getByRole('button', { name: 'Ở lại phiên hiện tại' }).click();
+    await landscapeExit.getByRole('button', { name: 'Tiếp tục làm' }).click();
     await expect(landscapeExit).toHaveCount(0);
     await page.setViewportSize({ width: 390, height: 844 });
     await basket.locator('.display-hamper-basket__summary').click();
@@ -1296,7 +1296,7 @@ for (const platform of ['desktop', 'mobile'] as const) {
   // The persisted Working Line above is the contract: it records stockAtSelection=0 from the latest source.
 
   const addUnknown = unknown.getByRole('button', { name: 'Thêm HMP ELIGIBILITY UNKNOWN STOCK vào giỏ' });
-  await expect(unknown.locator('[data-display-stock-value]')).toContainText('Chưa rõ số lượng tồn');
+  await expect(unknown.locator('[data-display-stock-value]')).toContainText('Tồn chưa rõ');
   await expect(addUnknown).toBeEnabled();
   await addUnknown.click();
 
@@ -1553,7 +1553,7 @@ test('Hamper Review allows explicit acknowledgement of identified unknown stock'
   const review = page.getByRole('dialog', { name: 'Rà soát Giỏ Hamper' });
   const unknown = review.locator('[data-review-stock-state="unknown"]');
   await expect(unknown).toBeVisible();
-  await expect(unknown).toContainText('Chưa rõ số lượng tồn');
+  await expect(unknown).toContainText('Tồn chưa rõ');
   const acknowledgement = unknown.getByRole('checkbox');
   await expect(acknowledgement).toBeEnabled();
   await acknowledgement.check();
