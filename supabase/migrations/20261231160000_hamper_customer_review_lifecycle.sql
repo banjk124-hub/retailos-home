@@ -10,6 +10,15 @@ create index if not exists hamper_contexts_customer_updated_idx
   on public.hamper_contexts (customer_id, updated_at desc)
   where customer_id is not null;
 
+create index if not exists hamper_contexts_created_by_idx
+  on public.hamper_contexts (created_by);
+create index if not exists hamper_contexts_updated_by_idx
+  on public.hamper_contexts (updated_by);
+create index if not exists hamper_customers_created_by_idx
+  on public.hamper_customers (created_by);
+create index if not exists hamper_customers_updated_by_idx
+  on public.hamper_customers (updated_by);
+
 create or replace function private.save_hamper_context_impl(
   p_request_id uuid,
   p_operation text,

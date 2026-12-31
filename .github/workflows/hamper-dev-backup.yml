@@ -1,0 +1,59 @@
+name: Hamper DEV encrypted backup
+
+on:
+  schedule:
+    - cron: "0 20 * * *" # 03:00 Asia/Ho_Chi_Minh
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hamper-dev-encrypted-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Encrypted Hamper DEV backup to R2
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    container: postgres:17
+    timeout-minutes: 20
+    env:
+      HAMPER_BACKUP_DB_URL: ${{ secrets.HAMPER_BACKUP_DB_URL }}
+      HAMPER_BACKUP_AGE_RECIPIENT: ${{ vars.HAMPER_BACKUP_AGE_RECIPIENT }}
+      HAMPER_R2_ACCESS_KEY_ID: ${{ secrets.HAMPER_R2_ACCESS_KEY_ID }}
+      HAMPER_R2_SECRET_ACCESS_KEY: ${{ secrets.HAMPER_R2_SECRET_ACCESS_KEY }}
+      HAMPER_BACKUP_MAX_BYTES: "104857600"
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Check backup credentials without printing secret values
+        id: backup_gate
+        shell: bash
+        run: |
+          if [[ -n "$HAMPER_BACKUP_DB_URL" && -n "$HAMPER_BACKUP_AGE_RECIPIENT" \
+            && -n "$HAMPER_R2_ACCESS_KEY_ID" && -n "$HAMPER_R2_SECRET_ACCESS_KEY" ]]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Hamper R2 backup is not activated yet. Configure the documented DEV-only secrets and AGE recipient."
+          fi
+
+      - name: Install backup tools
+        if: steps.backup_gate.outputs.ready == 'true'
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends age awscli ca-certificates
+          pg_dump --version
+          age --version
+          aws --version
+
+      - name: Create, encrypt and verify the DEV backup
+        if: steps.backup_gate.outputs.ready == 'true'
+        run: bash scripts/backup-hamper-dev.sh
+
+      - name: Report missing setup as a notice
+        if: steps.backup_gate.outputs.ready != 'true'
+        run: echo "Scheduled job skipped safely; no database connection or object upload was attempted."

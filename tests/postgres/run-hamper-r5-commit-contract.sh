@@ -967,5 +967,23 @@ begin
 end
 $$;
 
-select 'HMP-R5/R6/R7 plus optional Customer Review lifecycle contract tests passed.' as result;
+do $
+declare v_index_count integer;
+begin
+  select count(*) into v_index_count
+  from pg_catalog.pg_indexes
+  where schemaname='public'
+    and indexname = any(array[
+      'hamper_contexts_created_by_idx',
+      'hamper_contexts_updated_by_idx',
+      'hamper_customers_created_by_idx',
+      'hamper_customers_updated_by_idx'
+    ]);
+  if v_index_count <> 4 then
+    raise exception 'Expected all four Employee FK support indexes; found %', v_index_count;
+  end if;
+end
+$;
+
+select 'HMP-R5/R6/R7 plus Customer Review lifecycle contract tests passed.' as result;
 SQL
