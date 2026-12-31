@@ -1285,6 +1285,7 @@ This release remains the R4B-approved no-Customer/no-PII slice. Customer associa
 - Exact PR head `dcd7ce5047fb5522597747fc9824c98a4bcc898f`: RetailOS CI PASS; isolated PostgreSQL 17 R4 proof PASS; PostgreSQL 17 R5 Context contract PASS.
 - PR #441 aligned the migration filename with the already-applied DEV migration version and updated the two test readers. It merged at `359dc8c9ecefefbdfd85db39b66f1ac345544400`.
 - Exact PR #441 head `a0d20062c7f06824f7be4349ad960bd72ff3ce58`: RetailOS CI PASS, including responsive/runtime and IndexedDB/recovery; PostgreSQL 17 R4 and R5 workflows PASS. Supabase Preview was skipped because no Supabase preview integration/deployment is configured.
+- Post-merge DEV `main` commit `359dc8c9ecefefbdfd85db39b66f1ac345544400`: RetailOS CI run `52944542381` PASS; PostgreSQL 17 R4 run `52944542405` PASS; PostgreSQL 17 R5 run `52944542349` PASS.
 - PR #441 changed only the migration filename and references in the HMP-R5 static contract and PostgreSQL fixture. The migration SQL retained its original blob SHA and 45,595-byte content. The old filename no longer exists on `main`.
 
 ### DEV deployment
