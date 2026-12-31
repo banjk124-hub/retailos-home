@@ -1369,9 +1369,13 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
       );
       setCommitState({
         status: 'success',
-        message: frozen.command.operation === 'edit'
-          ? 'Context đã được cập nhật và đọc xác minh từ dữ liệu chung.'
-          : 'Context đã được ghi và đọc xác minh từ dữ liệu chung.',
+        message: result.superseded
+          ? (result.context
+            ? 'Yêu cầu của phiên này đã commit thành công, nhưng Context đã có revision mới hơn trước khi thiết bị đọc lại. Danh sách sẽ hiển thị bản mới nhất; không tạo thêm giao dịch.'
+            : 'Yêu cầu của phiên này đã commit thành công, nhưng Context đã bị xóa sau đó trên dữ liệu chung. Danh sách sẽ được làm mới; không tạo lại bản ghi.')
+          : frozen.command.operation === 'edit'
+            ? 'Context đã được cập nhật và đọc xác minh từ dữ liệu chung.'
+            : 'Context đã được ghi và đọc xác minh từ dữ liệu chung.',
         receipt: result.receipt,
       });
     } catch (error) {
