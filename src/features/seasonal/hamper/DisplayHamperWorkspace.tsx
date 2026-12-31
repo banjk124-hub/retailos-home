@@ -1962,6 +1962,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, in
   const basketElement = lines.length > 0 ? (
     <DisplayHamperBasket
       platform={platform}
+      locked={['saving', 'unknown', 'success'].includes(commitState.status) || Boolean(pendingCommitRef.current)}
       lines={lines}
       itemCount={activeComposition.itemCount}
       total={activeComposition.total}
