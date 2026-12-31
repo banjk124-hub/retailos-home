@@ -27,6 +27,10 @@ assert.match(data, /tx\.objectStore\(PICKED_CONTEXT_STORE\)\.index\('by-user'\)/
 assert.match(data, /Picked Hamper cache không khớp sau khi ghi/);
 assert.match(data, /export async function saveDisplayPendingCommitIntent/);
 assert.match(data, /Phiên này đã có yêu cầu Save chưa được giải quyết/);
+assert.match(data, /otherSessionIntent = rows\.find/);
+assert.match(data, /export async function readDisplayPendingCommitIntentForUser/);
+assert.match(displayWorkspace, /readDisplayPendingCommitIntentForUser\(scopeId\)/);
+assert.match(displayWorkspace, /Có yêu cầu Save chưa được xác minh trong phiên hiện tại/);
 
 assert.match(gateway, /rpc\('get_hamper_picked_list'\)/);
 assert.match(gateway, /readDisplayPickedContextCache/);
