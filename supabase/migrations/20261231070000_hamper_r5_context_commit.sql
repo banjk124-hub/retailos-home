@@ -385,6 +385,32 @@ begin
   if v_customer_id is not null then
     raise exception 'CUSTOMER_ASSOCIATION_NOT_AVAILABLE_IN_INITIAL_RELEASE' using errcode = '22023';
   end if;
+
+  if (p_payload ? 'requestedHamperQuantity'
+      and pg_catalog.jsonb_typeof(p_payload->'requestedHamperQuantity') not in ('number','null'))
+    or (p_payload ? 'budgetPerHamper'
+      and pg_catalog.jsonb_typeof(p_payload->'budgetPerHamper') not in ('number','null')) then
+    raise exception 'INVALID_CONTEXT_NUMBER_SHAPE' using errcode = '22023';
+  end if;
+  if nullif(p_payload->>'requestedHamperQuantity','') is not null
+    and (
+      (p_payload->>'requestedHamperQuantity')::numeric <= 0
+      or (p_payload->>'requestedHamperQuantity')::numeric > 2147483647
+      or trunc((p_payload->>'requestedHamperQuantity')::numeric)
+        <> (p_payload->>'requestedHamperQuantity')::numeric
+    ) then
+    raise exception 'UNSAFE_REQUESTED_HAMPER_QUANTITY' using errcode = '22023';
+  end if;
+  if nullif(p_payload->>'budgetPerHamper','') is not null
+    and (
+      (p_payload->>'budgetPerHamper')::numeric < 0
+      or (p_payload->>'budgetPerHamper')::numeric > 9007199254740991
+      or trunc((p_payload->>'budgetPerHamper')::numeric)
+        <> (p_payload->>'budgetPerHamper')::numeric
+    ) then
+    raise exception 'UNSAFE_CONTEXT_BUDGET' using errcode = '22023';
+  end if;
+
   v_evidence := p_payload->'stockEvidence';
   if pg_catalog.jsonb_typeof(v_evidence) is distinct from 'object'
     or nullif(v_evidence->>'snapshotReleaseId','') is null
@@ -442,8 +468,35 @@ begin
       or pg_catalog.jsonb_typeof(gift_set.value->'physicalQuantity') is distinct from 'number'
       or (gift_set.value ? 'budgetOverridePerHamper'
         and pg_catalog.jsonb_typeof(gift_set.value->'budgetOverridePerHamper') not in ('number','null'))
+      or (gift_set.value ? 'sortOrder'
+        and pg_catalog.jsonb_typeof(gift_set.value->'sortOrder') not in ('number','null'))
   ) then
     raise exception 'INVALID_GIFT_SET_SHAPE' using errcode = '22023';
+  end if;
+
+  if exists (
+    select 1
+    from pg_catalog.jsonb_array_elements(p_payload->'giftSets') as gift_set(value)
+    where (
+      nullif(gift_set.value->>'budgetOverridePerHamper','') is not null
+      and (
+        (gift_set.value->>'budgetOverridePerHamper')::numeric < 0
+        or (gift_set.value->>'budgetOverridePerHamper')::numeric > 9007199254740991
+        or trunc((gift_set.value->>'budgetOverridePerHamper')::numeric)
+          <> (gift_set.value->>'budgetOverridePerHamper')::numeric
+      )
+    )
+      or (
+        nullif(gift_set.value->>'sortOrder','') is not null
+        and (
+          (gift_set.value->>'sortOrder')::numeric < 0
+          or (gift_set.value->>'sortOrder')::numeric > 2147483647
+          or trunc((gift_set.value->>'sortOrder')::numeric)
+            <> (gift_set.value->>'sortOrder')::numeric
+        )
+      )
+  ) then
+    raise exception 'UNSAFE_GIFT_SET_NUMBER' using errcode = '22023';
   end if;
 
   if exists (
@@ -461,6 +514,21 @@ begin
         and pg_catalog.jsonb_typeof(product_line.value->'discountPercentage') not in ('number','null'))
   ) then
     raise exception 'INVALID_PRODUCT_LINE_SHAPE' using errcode = '22023';
+  end if;
+
+  if exists (
+    select 1
+    from pg_catalog.jsonb_array_elements(p_payload->'giftSets') as gift_set(value)
+    cross join lateral pg_catalog.jsonb_array_elements(gift_set.value->'lines') as product_line(value)
+    where nullif(product_line.value->>'discountPercentage','') is not null
+      and (
+        (product_line.value->>'discountPercentage')::numeric < 0
+        or (product_line.value->>'discountPercentage')::numeric > 100
+        or (product_line.value->>'discountPercentage')::numeric
+          <> round((product_line.value->>'discountPercentage')::numeric, 3)
+      )
+  ) then
+    raise exception 'UNSAFE_DISCOUNT_PERCENTAGE' using errcode = '22023';
   end if;
 
   if exists (
