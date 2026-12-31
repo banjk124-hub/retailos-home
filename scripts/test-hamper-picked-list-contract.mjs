@@ -137,8 +137,8 @@ assert.match(customerMigration, /create or replace function public\.get_hamper_m
 assert.match(customerMigration, /'customerAssociation', case when c\.customer_id is null then 'none' else 'associated' end/);
 assert.match(customerMigration, /private\.hamper_context_json\(c\.id\) - 'customerId'/);
 const pickedListProjection = customerMigration.slice(customerMigration.indexOf('create or replace function public.get_hamper_picked_list()'));
-assert.match(pickedListProjection, /'customerName', customer\\.customer_name/);
-assert.match(pickedListProjection, /'customerPhone', customer\\.customer_phone/);
+assert.match(pickedListProjection, /'customerName', customer\.customer_name/);
+assert.match(pickedListProjection, /'customerPhone', customer\.customer_phone/);
 assert.doesNotMatch(pickedListProjection, /'companyName'|'taxId'/);
 
 assert.match(visual, /@media\(max-width:900px\)/);
