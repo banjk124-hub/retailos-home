@@ -120,6 +120,7 @@ export function buildHamperCommitPayload(
           throw new Error('Có Product Line chưa đủ định danh, số lượng, đơn giá an toàn hoặc dữ liệu giá hợp lệ.');
         }
         return {
+          ...(optionalUuid(line.committedLineId ?? '') ? { id: line.committedLineId } : {}),
           catalogRowId: line.rowId,
           sourceFingerprint: line.sourceFingerprint,
           goldcode: line.goldcode,
