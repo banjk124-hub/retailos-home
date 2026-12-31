@@ -195,7 +195,9 @@ assert.match(displayController, /const \{ itemCount, total, unresolvedCount \} =
 assert.match(contextReviewModel, /physicalQuantity/);
 assert.match(contextReviewModel, /quantityProduct\(reviewLine\.quantity, giftSet\.physicalQuantity\)/);
 assert.doesNotMatch(contextReviewModel, /\b(?:customerId|customerName|customerPhone|destinationId|destinationAddress)\s*:/i);
-assert.match(displayView, /Commit chưa khả dụng/);
+assert.match(displayView, /onCommit/);
+assert.match(displayView, /Lưu Hamper/);
+assert.match(displayController, /saveHamperContext/);
 assert.match(displayData, /getSeasonalCatalogSnapshot/);
 assert.match(displayData, /SEASONAL_DERIVED_CACHE_UPDATED_EVENT/);
 assert.match(displayData, /startDisplayCatalogSync/);
