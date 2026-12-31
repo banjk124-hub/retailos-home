@@ -32,6 +32,8 @@ import { reviewDisplayContextWorkingState, createDisplayContextFromLines, flatte
 import type { DisplayContextWorkingState } from './contextWorkingModel';
 import { claimDisplayTabWriterIdentity } from './displayTabWriterIdentity';
 import { assessContextStock, type ContextStockSnapshot } from './contextStockReviewModel';
+import { buildHamperCommitPayload } from './hamperCommitContract';
+import { HamperCommitError, saveHamperContext, type HamperCommitReceipt } from './hamperCommitGateway';
 import { useBodyScrollLock } from '../../../shared/hooks/useBodyScrollLock';
 import { useMotionState } from '../../../shared/motion';
 import { notifyPwaUpdateSafetyChanged, registerPwaUpdateBlocker } from '../../../shared/pwa/updateSafety';
@@ -78,6 +80,12 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const [exitPromptMode, setExitPromptMode] = useState<ExitPromptMode>('exit');
   const [reviewOpen, setReviewOpen] = useState(false);
   const [stockAcknowledgementKeys, setStockAcknowledgementKeys] = useState<string[]>([]);
+  const [commitState, setCommitState] = useState<{
+    status: 'idle' | 'saving' | 'rejected' | 'unknown' | 'success';
+    message: string;
+    receipt: HamperCommitReceipt | null;
+  }>({ status: 'idle', message: '', receipt: null });
+  const pendingCommitRef = useRef<{ requestId: string; payload: ReturnType<typeof buildHamperCommitPayload> } | null>(null);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [scannerNotice, setScannerNotice] = useState('');
   const [cameraLeaseRequest, setCameraLeaseRequest] = useState<CameraLeaseRequest | null>(null);
@@ -559,10 +567,13 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   };
 
   const closeSessionSwitcher = () => closeDisplayOverlay('sessions', sessionSwitcherRef, () => setSessionSwitcherOpen(false));
-  const closeReview = () => closeDisplayOverlay('review', reviewDialogRef, () => {
-    setReviewOpen(false);
-    setStockAcknowledgementKeys([]);
-  });
+  const closeReview = () => {
+    if (['saving', 'unknown', 'success'].includes(commitState.status)) return;
+    return closeDisplayOverlay('review', reviewDialogRef, () => {
+      setReviewOpen(false);
+      setStockAcknowledgementKeys([]);
+    });
+  };
   const closeExitPrompt = () => closeDisplayOverlay('exit', exitDialogRef, () => setExitPrompt(false));
 
   const openProductDetail = (product: DisplayProduct) => {
@@ -1123,6 +1134,60 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     }
   };
 
+  const commitWorkingContext = async () => {
+    if (commitState.status === 'saving' || commitState.status === 'success') return;
+    if (!workingContext || !catalogSourceMeta) {
+      setCommitState({ status: 'rejected', message: 'Chưa có Working Context hoặc snapshot Seasonal hợp lệ để lưu.', receipt: null });
+      return;
+    }
+
+    try {
+      if (!pendingCommitRef.current) {
+        if (typeof crypto === 'undefined' || typeof crypto.randomUUID !== 'function') {
+          throw new Error('Thiết bị chưa hỗ trợ tạo khóa giao dịch an toàn.');
+        }
+        const payload = buildHamperCommitPayload(workingContext, stockReview, catalogSourceMeta);
+        pendingCommitRef.current = { requestId: crypto.randomUUID(), payload };
+      }
+      setCommitState({ status: 'saving', message: '', receipt: null });
+      const result = await saveHamperContext(
+        pendingCommitRef.current.requestId,
+        pendingCommitRef.current.payload,
+      );
+      setCommitState({
+        status: 'success',
+        message: 'Context đã được ghi và đọc xác minh từ dữ liệu chung.',
+        receipt: result.receipt,
+      });
+    } catch (error) {
+      const knownRejection = error instanceof HamperCommitError && error.outcome === 'rejected';
+      if (knownRejection) pendingCommitRef.current = null;
+      setCommitState({
+        status: knownRejection ? 'rejected' : 'unknown',
+        message: knownRejection
+          ? (error instanceof Error ? error.message : 'Máy chủ từ chối dữ liệu Hamper.')
+          : 'Chưa xác định được kết quả ghi. Giữ nguyên phiên làm việc và xác minh lại bằng cùng một yêu cầu; không tạo giao dịch mới.',
+        receipt: null,
+      });
+    }
+  };
+
+  const finishCommittedWorkingContext = async () => {
+    if (commitState.status !== 'success') return;
+    const cleared = await discardActiveWorkingSession();
+    if (!cleared) {
+      setCommitState((current) => ({
+        ...current,
+        message: 'Hamper đã lưu trên máy chủ. Chưa dọn được Working Session trên thiết bị; hãy thử Hoàn tất lại, không lưu thêm lần nữa.',
+      }));
+      return;
+    }
+    pendingCommitRef.current = null;
+    setCommitState({ status: 'idle', message: '', receipt: null });
+    setStockAcknowledgementKeys([]);
+    await closeDisplayOverlay('review', reviewDialogRef, () => setReviewOpen(false));
+  };
+
   const openScanner = () => {
     if (!scannerAvailable) {
       setScannerNotice('Quét camera hiện chỉ được cung cấp trên thiết bị Mobile được hỗ trợ.');
@@ -1235,6 +1300,9 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       reviewProjection={reviewProjection}
       stockReview={stockReview}
       onAcknowledgeStockException={acknowledgeStockException}
+      commitState={commitState}
+      onCommit={commitWorkingContext}
+      onFinishCommit={finishCommittedWorkingContext}
       closeReview={closeReview}
       exitPrompt={exitPrompt}
       exitPromptMode={exitPromptMode}
