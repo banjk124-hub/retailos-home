@@ -2,7 +2,7 @@ import { supabaseClient } from '../../auth/services/supabaseClient';
 import type { HamperCommitPayload } from './hamperCommitContract';
 import type { HamperReviewCustomerSelection } from './hamperCustomerGateway';
 
-export type HamperCommitOperation = 'create' | 'edit';
+export type HamperCommitOperation = 'create' | 'supplement' | 'edit';
 
 export type HamperCommitCommand = {
   operation: HamperCommitOperation;
@@ -152,23 +152,32 @@ function matchesCommittedPayload(
   contextId: string,
   revision: number,
   expectedCustomerId: string | null,
+  operation: HamperCommitOperation,
 ): boolean {
   if (context.id !== contextId || context.revision !== revision || context.customerId !== expectedCustomerId
     || !sameNullableInteger(context.requestedHamperQuantity, payload.requestedHamperQuantity)
     || !sameNullableInteger(context.budgetPerHamper, payload.budgetPerHamper)
     || canonicalJson(context.stockEvidence) !== canonicalJson(payload.stockEvidence)
-    || !Array.isArray(context.giftSets) || context.giftSets.length !== payload.giftSets.length) {
+    || !Array.isArray(context.giftSets)
+    || (operation === 'supplement'
+      ? context.giftSets.length < payload.giftSets.length
+      : context.giftSets.length !== payload.giftSets.length)) {
     return false;
   }
 
+  const appendedOffset = operation === 'supplement' ? context.giftSets.length - payload.giftSets.length : 0;
+  const sortOrderOffset = operation === 'supplement' && payload.giftSets.length > 0
+    ? context.giftSets[appendedOffset].sortOrder - payload.giftSets[0].sortOrder
+    : 0;
+
   for (let index = 0; index < payload.giftSets.length; index += 1) {
     const expectedSet = payload.giftSets[index];
-    const actualSet = context.giftSets[index];
+    const actualSet = context.giftSets[appendedOffset + index];
     if (!actualSet || (expectedSet.id && actualSet.id !== expectedSet.id)
       || actualSet.name !== expectedSet.name
       || actualSet.physicalQuantity !== expectedSet.physicalQuantity
       || !sameNullableInteger(actualSet.budgetOverridePerHamper, expectedSet.budgetOverridePerHamper)
-      || actualSet.sortOrder !== expectedSet.sortOrder
+      || actualSet.sortOrder !== expectedSet.sortOrder + sortOrderOffset
       || !Array.isArray(actualSet.lines) || actualSet.lines.length !== expectedSet.lines.length) {
       return false;
     }
@@ -303,7 +312,7 @@ export async function saveHamperContext(
   // do not turn a valid replay into an endless unknown state merely because the
   // authoritative Context has since advanced or was subsequently deleted.
   if (context && context.revision === receipt.revision
-    && !matchesCommittedPayload(context, payload, receipt.contextId, receipt.revision, receipt.customerId ?? null)) {
+    && !matchesCommittedPayload(context, payload, receipt.contextId, receipt.revision, receipt.customerId ?? null, command.operation)) {
     throw new HamperCommitError(
       'Read-back cùng revision không khớp đầy đủ với nội dung đã gửi. Giữ nguyên Working Session và xác minh lại.',
       'unknown',
