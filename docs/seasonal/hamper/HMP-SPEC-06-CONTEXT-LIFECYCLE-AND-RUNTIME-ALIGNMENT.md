@@ -1,13 +1,13 @@
 # HMP-SPEC-06 — Context Lifecycle, Request Routing & Runtime Alignment
 
-**Status:** Owner-confirmed business and interaction rules for Context presentation, deletion, commit batching, conflict reconciliation and final-state synchronization. R4 provider/security/recovery proof remains in progress alongside DEV runtime and ED/PCR-01 refinement.  
-**Baseline:** DEV `main` for PR #438 is `1d659e0d8090d88b55eb66b3ad47940cdc22a0bf`; PR #438 is the active integrated workstream. Query exact PR head and CI live.  
+**Status:** Current target specification for Context presentation, deletion, commit batching, conflict reconciliation and final-state synchronization. R5/R6/R7 implementation is merged and deployed to DEV; exact-head CI and isolated PostgreSQL R4/R5 proofs pass. Live private-Realtime service proof, R4E recovery/capacity proof and physical-device acceptance remain open.  
+**Baseline:** DEV `main` at `359dc8c9ecefefbdfd85db39b66f1ac345544400`; PR #440 and migration-alignment PR #441 are merged. The live DEV migration is recorded as `20261231095357 / hamper_r5_context_commit`.  
 **Scope:** One internal store, one employee-led Hamper workflow, optional Customer association, Context lifecycle and routing, and current runtime alignment.  
 **Current delivery boundary:** DEV runtime, specification, ED and PCR-01 were delivered together in dependency-ordered vertical slices. PR #440 (R5/R6/R7) is merged into DEV main; its migration is applied to the linked DEV Supabase project and its PWA is deployed to DEV Cloudflare Pages. The current release is no-Customer/no-PII; Customer association/PII workflows remain gated and Production remains excluded. Physical-device acceptance and live private-Realtime proof remain open.
 
 ## 1. Purpose and authority
 
-This specification advances the next required step after the unified Customer-first Hamper model: define how a working composition is associated with a Customer, how Review chooses a request destination, and how a committed Context may receive additional Hamper configurations.
+This specification defines the target Context lifecycle and the boundary between the current no-Customer/no-PII release and future optional Customer workflows. In the current DEV release, employees can create, edit, reconcile and delete committed Hamper configurations without associating a Customer; Customer lookup/association and Customer PII workflows remain gated. It also governs how Review routes a request and how a committed Context may receive additional Hamper configurations when that scope is enabled.
 
 Apply this document together with:
 - `OWNER_DECISIONS_AND_NEXT_PLAN.md` for binding owner decisions;
