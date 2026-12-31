@@ -1374,7 +1374,9 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
       setCommitState({ status: 'rejected', message: 'Nhập tên khách hàng hoặc chọn Hamper đơn trước khi lưu.', receipt: null });
       return;
     }
-    if (!workingContext.edit && reviewCustomerSelection.kind === 'existing' && !reviewCustomerSelection.destination) {
+    if (!workingContext.edit && reviewCustomerSelection.kind === 'existing'
+      && reviewCustomerSelection.destination?.kind !== 'new-context'
+      && reviewCustomerSelection.destination?.kind !== 'supplement') {
       setCommitState({ status: 'rejected', message: 'Chọn tạo Context mới hoặc chọn một Context hiện có để bổ sung trước khi lưu.', receipt: null });
       return;
     }
