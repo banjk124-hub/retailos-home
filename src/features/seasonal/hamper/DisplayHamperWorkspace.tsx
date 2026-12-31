@@ -58,7 +58,7 @@ type Props = {
 type FrozenHamperCommit = {
   payload: ReturnType<typeof buildHamperCommitPayload>;
   command: HamperCommitCommand;
-  /** Non-PII recovery marker only; Customer IDs and fields never enter IndexedDB. */
+  /** Customer ID is an opaque reference retained only in the short-lived, account/session-scoped pending Save intent. */
   customerAction: 'none' | 'existing' | 'new';
 };
 type MergeReviewState = {
@@ -81,7 +81,16 @@ function normalizeFrozenHamperCommit(value: unknown): FrozenHamperCommit | null 
         && typeof command.expectedRevision === 'number' && Number.isSafeInteger(command.expectedRevision)
         && command.expectedRevision > 0)) {
       const customerAction = record.customerAction === 'existing' || record.customerAction === 'new' ? record.customerAction : 'none';
-      return { payload: record.payload as ReturnType<typeof buildHamperCommitPayload>, command: command as HamperCommitCommand, customerAction };
+      const payloadRecord = record.payload as Record<string, unknown>;
+      const customerId = payloadRecord.customerId ?? null;
+      if ((customerId !== null && typeof customerId !== 'string')
+        || (customerAction === 'existing' && (typeof customerId !== 'string' || !customerId))
+        || (customerAction !== 'existing' && customerId !== null)) return null;
+      return {
+        payload: { ...payloadRecord, customerId } as ReturnType<typeof buildHamperCommitPayload>,
+        command: command as HamperCommitCommand,
+        customerAction,
+      };
     }
     return null;
   }
