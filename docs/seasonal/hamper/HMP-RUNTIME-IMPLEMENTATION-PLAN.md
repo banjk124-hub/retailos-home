@@ -501,3 +501,12 @@ Cloudflare's longer-range telemetry query found 102 estimated successful Auth Wo
 To remove one avoidable profile read from Data Worker authentication without weakening authorization, the branch adds Auth Worker GET /auth/verify. It verifies the caller JWT and calls the existing retailos_is_session_live RPC, which checks active employee status, must_change_password=false and credential freshness. Data Worker receives only a 204/401 result; it does not need employee profile fields. No live-session cache is added. Browser /auth/me profile behavior remains unchanged.
 
 This is a source/test change only. It is not deployed, so no CPU improvement is claimed. Full exact-head CI and a separately approved DEV telemetry sample are required before acceptance.
+
+
+## 2026-12-31 — R5-01 vertical slice implementation reconciliation
+
+R5-01 now has a first end-to-end source slice for the no-Customer create path: existing Display Review → frozen Save intent → authenticated Postgres aggregate RPC → receipt validation → full Context read-back → local cleanup after explicit completion → existing Hamper Kit Picked List refresh.
+
+The connected Picked List surface uses its existing landing-page section. It reads only committed server Contexts, writes the account-scoped verified replica in one IndexedDB transaction, distinguishes verified empty from never-loaded/error, and may show the last verified copy offline with an explicit stale indicator. Product/Gift Set details expand progressively in the existing output region; no new route or independent cache/database is introduced.
+
+The first slice does not close the complete R5/R6/R7/R8 scope. Committed Context edit and supplement experiences, stable child-identity reconciliation, Supabase private Broadcast, reconnect snapshot catch-up, two-device conflict behavior, detach/delete operations, Customer association and physical-device acceptance remain open. A CI pass on the exact PR head and isolated PostgreSQL fixture pass are required before merge. Live Supabase DEV migration application remains separately gated; no Production action is included.
