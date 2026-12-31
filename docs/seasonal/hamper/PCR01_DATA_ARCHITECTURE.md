@@ -1057,3 +1057,28 @@ The first runtime slice connects the existing Display Review and the existing Pi
 ### Scope limits
 
 This initial projection is no-Customer and no-PII. Broadcast invalidation and authoritative catch-up across devices remain the R6 slice; the current foreground/online refresh is not Realtime. Edit Working State, supplement, detach, deletion/tombstone and Customer lifecycle are not implied by the initial create flow. The migration remains source-only until the live DEV migration gate is separately accepted; Production is excluded.
+
+## 18. 2026-12-31 — Edit, deletion, private invalidation and authoritative catch-up
+
+### Authority and Working State
+
+- Committed Context remains the sole authoritative aggregate in Postgres. Edit opens it into local Working State with Context ID, base revision and a non-PII base snapshot. No intermediate Edit operation is written to the server.
+- Edit sends the full aggregate and exact expected revision. PostgreSQL locks the parent Context, checks the revision and updates the child projection in one transaction. Stable Gift Set and Product Line IDs are sent for retained children; new children receive new IDs.
+- On stale revision, the server rejects the write. The client obtains the latest Context and performs a three-way comparison against the original base. Non-overlapping field changes merge automatically. Same-field divergence and delete-versus-edit require an explicit employee choice. Choices remain local until a subsequent explicit Save.
+- An unresolved Save or Delete keeps its original idempotency key and frozen request. If a later commit supersedes a successful earlier request before read-back, the earlier receipt remains proof of that request and the client refreshes to the latest aggregate.
+
+### Delete semantics
+
+- Product Line removal inside Edit is staged locally and saved as part of the complete Context aggregate.
+- A Gift Set can be deleted from committed Picked List only after explicit confirmation. The delete RPC is idempotent and revision-guarded. Sibling Gift Sets are preserved; deleting the final Gift Set removes the parent Context. The database audit log records the action without Customer PII.
+
+### Realtime contract
+
+- Context INSERT/UPDATE/DELETE produces a transactional private Broadcast with exactly event_type, event_id, context_id and revision. No Product Line, price, quantity, Customer or employee PII is broadcast.
+- Topic is retailos:hamper:store:v1. Receiver authorization is SELECT RLS on realtime.messages for active operational employees and the exact topic. The client is not granted INSERT.
+- Events are invalidation hints only. The receiver fetches the complete authoritative Picked List/Context through RPC and atomically replaces its local committed projection. Duplicate/out-of-order event IDs and revisions are ignored.
+- Catch-up runs after subscription, online recovery, foreground return and invalidation. When server access fails, only a previously verified cache may be displayed, with verification time and offline/stale status visible.
+
+### Post-merge environment gates
+
+The additive migration currently exists only on the DEV PR branch. After merge, apply it only to linked DEV Supabase, review SQL privileges/advisors, and disable Supabase Realtime Allow public access to channels before live private-channel verification. No Production operation is included.
