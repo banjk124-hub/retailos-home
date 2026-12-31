@@ -370,6 +370,99 @@ begin
     raise exception 'GIFT_SET_REQUIRED' using errcode = '22023';
   end if;
 
+  if exists (
+    select 1
+    from pg_catalog.jsonb_array_elements(p_payload->'giftSets') as gift_set(value)
+    where pg_catalog.jsonb_typeof(gift_set.value) is distinct from 'object'
+      or pg_catalog.jsonb_typeof(gift_set.value->'lines') is distinct from 'array'
+      or pg_catalog.jsonb_typeof(gift_set.value->'physicalQuantity') is distinct from 'number'
+      or (gift_set.value ? 'budgetOverridePerHamper'
+        and pg_catalog.jsonb_typeof(gift_set.value->'budgetOverridePerHamper') not in ('number','null'))
+  ) then
+    raise exception 'INVALID_GIFT_SET_SHAPE' using errcode = '22023';
+  end if;
+
+  if exists (
+    select 1
+    from pg_catalog.jsonb_array_elements(p_payload->'giftSets') as gift_set(value)
+    cross join lateral pg_catalog.jsonb_array_elements(gift_set.value->'lines') as product_line(value)
+    where pg_catalog.jsonb_typeof(product_line.value) is distinct from 'object'
+      or nullif(btrim(product_line.value->>'catalogRowId'), '') is null
+      or nullif(btrim(product_line.value->>'sourceFingerprint'), '') is null
+      or pg_catalog.jsonb_typeof(product_line.value->'quantityPerHamper') is distinct from 'number'
+      or pg_catalog.jsonb_typeof(product_line.value->'appliedUnitPrice') is distinct from 'number'
+      or (product_line.value ? 'regularUnitPrice'
+        and pg_catalog.jsonb_typeof(product_line.value->'regularUnitPrice') not in ('number','null'))
+      or (product_line.value ? 'discountPercentage'
+        and pg_catalog.jsonb_typeof(product_line.value->'discountPercentage') not in ('number','null'))
+  ) then
+    raise exception 'INVALID_PRODUCT_LINE_SHAPE' using errcode = '22023';
+  end if;
+
+  if exists (
+    select 1
+    from pg_catalog.jsonb_array_elements(p_payload->'giftSets') as gift_set(value)
+    cross join lateral pg_catalog.jsonb_array_elements(gift_set.value->'lines') as product_line(value)
+    where (gift_set.value->>'physicalQuantity')::numeric <= 0
+      or (gift_set.value->>'physicalQuantity')::numeric > 2147483647
+      or trunc((gift_set.value->>'physicalQuantity')::numeric) <> (gift_set.value->>'physicalQuantity')::numeric
+      or (product_line.value->>'quantityPerHamper')::numeric <= 0
+      or (product_line.value->>'quantityPerHamper')::numeric > 2147483647
+      or trunc((product_line.value->>'quantityPerHamper')::numeric) <> (product_line.value->>'quantityPerHamper')::numeric
+      or (product_line.value->>'appliedUnitPrice')::numeric < 0
+      or (product_line.value->>'appliedUnitPrice')::numeric > 9007199254740991
+      or (
+        nullif(product_line.value->>'regularUnitPrice','') is not null
+        and (
+          (product_line.value->>'regularUnitPrice')::numeric < (product_line.value->>'appliedUnitPrice')::numeric
+          or (product_line.value->>'regularUnitPrice')::numeric > 9007199254740991
+        )
+      )
+  ) then
+    raise exception 'UNSAFE_PRODUCT_LINE_NUMBER' using errcode = '22023';
+  end if;
+
+  if exists (
+    select 1
+    from pg_catalog.jsonb_array_elements(v_evidence->'assessments') as assessment(value)
+    where pg_catalog.jsonb_typeof(assessment.value->'requiredQuantity') is distinct from 'number'
+  ) then
+    raise exception 'INVALID_STOCK_ASSESSMENT_QUANTITY' using errcode = '22023';
+  end if;
+
+  if exists (
+    with demand as (
+      select
+        product_line.value->>'catalogRowId' as row_id,
+        min(product_line.value->>'sourceFingerprint') as source_fingerprint_min,
+        max(product_line.value->>'sourceFingerprint') as source_fingerprint_max,
+        sum(
+          (product_line.value->>'quantityPerHamper')::numeric
+          * (gift_set.value->>'physicalQuantity')::numeric
+        ) as required_quantity
+      from pg_catalog.jsonb_array_elements(p_payload->'giftSets') as gift_set(value)
+      cross join lateral pg_catalog.jsonb_array_elements(gift_set.value->'lines') as product_line(value)
+      group by product_line.value->>'catalogRowId'
+    ),
+    assessment as (
+      select
+        value->>'rowId' as row_id,
+        value->>'sourceFingerprint' as source_fingerprint,
+        (value->>'requiredQuantity')::numeric as required_quantity
+      from pg_catalog.jsonb_array_elements(v_evidence->'assessments')
+    )
+    select 1
+    from demand
+    full outer join assessment using (row_id)
+    where demand.row_id is null
+      or assessment.row_id is null
+      or demand.source_fingerprint_min is distinct from demand.source_fingerprint_max
+      or assessment.source_fingerprint is distinct from demand.source_fingerprint_min
+      or assessment.required_quantity is distinct from demand.required_quantity
+  ) then
+    raise exception 'STOCK_ASSESSMENT_DOES_NOT_MATCH_COMPOSITION' using errcode = '22023';
+  end if;
+
   if p_operation = 'create' then
     if p_context_id is not null or p_expected_revision is not null then
       raise exception 'CREATE_MUST_NOT_TARGET_EXISTING_CONTEXT' using errcode = '22023';
