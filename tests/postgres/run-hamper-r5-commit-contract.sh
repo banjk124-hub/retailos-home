@@ -576,6 +576,11 @@ declare
   v_customer jsonb;
   v_payload jsonb;
   v_bad_payload jsonb;
+  v_supplement_payload jsonb;
+  v_targets jsonb;
+  v_original_gift_set_id uuid := '40000000-0000-4000-8000-000000000040';
+  v_supplement_gift_set_id uuid := '40000000-0000-4000-8000-000000000042';
+  v_original_line_id uuid;
   v_customer_id uuid;
   v_context_id uuid;
   v_events_before bigint;
@@ -684,6 +689,11 @@ begin
     or v_customer->>'customerPhone' <> '0912345678' then
     raise exception 'Targeted Customer detail read failed';
   end if;
+  v_targets := public.get_hamper_customer_contexts(v_customer_id);
+  if jsonb_array_length(v_targets->'contexts') <> 1
+    or (v_targets->'contexts'->0->>'contextId')::uuid <> v_context_id then
+    raise exception 'Customer-scoped supplement candidate list failed';
+  end if;
 
   v_list := public.get_hamper_picked_list();
   if not exists (
@@ -726,6 +736,101 @@ begin
     raise exception 'Idempotent Customer retry created a duplicate Customer';
   end if;
 
+  -- Supplement appends a new configuration and preserves every prior child ID.
+  select (line.value->>'id')::uuid into v_original_line_id
+  from pg_catalog.jsonb_array_elements(
+    public.get_hamper_context(v_context_id)->'giftSets'->0->'lines'
+  ) line(value)
+  limit 1;
+
+  v_supplement_payload := jsonb_build_object(
+    'customerId', v_customer_id,
+    'requestedHamperQuantity', 1,
+    'budgetPerHamper', 50000,
+    'stockEvidence', jsonb_build_object(
+      'snapshotReleaseId', 'release-2026-12-31',
+      'snapshotDate', '2026-12-31',
+      'snapshotCommitId', 'snapshot-commit-supplement-1',
+      'sourceSchemaVersion', '1',
+      'sourceProcessorVersion', 1,
+      'sourceRowSetFingerprint', 'source-rows-supplement',
+      'parserVersion', 7,
+      'processedAt', '2026-12-31T05:10:00.000Z',
+      'projectionFingerprint', 'projection-supplement',
+      'assessments', jsonb_build_array(jsonb_build_object(
+        'rowId', 'row-customer-supplement-40',
+        'name', 'Supplement Fixture Product',
+        'sourceFingerprint', 'supplement-source-fingerprint-40',
+        'snapshotReleaseId', 'release-2026-12-31',
+        'snapshotDate', '2026-12-31',
+        'snapshotSourceFingerprint', 'supplement-source-fingerprint-40',
+        'state', 'sufficient',
+        'requiredQuantity', 1,
+        'availableStock', 7,
+        'shortageQuantity', null,
+        'acknowledged', false,
+        'giftSetIds', jsonb_build_array(v_supplement_gift_set_id::text)
+      ))
+    ),
+    'giftSets', jsonb_build_array(jsonb_build_object(
+      'id', v_supplement_gift_set_id,
+      'name', 'Supplement Set 42',
+      'physicalQuantity', 1,
+      'budgetOverridePerHamper', null,
+      'sortOrder', 0,
+      'lines', jsonb_build_array(jsonb_build_object(
+        'catalogRowId', 'row-customer-supplement-40',
+        'sourceFingerprint', 'supplement-source-fingerprint-40',
+        'goldcode', '000042',
+        'barcode', '8930000000042',
+        'productName', 'Supplement Fixture Product',
+        'quantityPerHamper', 1,
+        'appliedUnitPrice', 42000,
+        'regularUnitPrice', null,
+        'discountPercentage', null,
+        'rawDisplayPrice', '42000',
+        'promotionNote', null,
+        'pricePresentation', 'single'
+      ))
+    ))
+  );
+
+  v_events_before := (select count(*) from realtime.messages where topic = 'retailos:hamper:store:v1');
+  v_replay := public.save_hamper_context(
+    '30000000-0000-4000-8000-000000000042',
+    'supplement',
+    v_context_id,
+    (v_receipt->>'revision')::bigint,
+    v_supplement_payload
+  );
+  if v_replay->>'operation' <> 'supplement'
+    or (v_replay->>'contextId')::uuid <> v_context_id
+    or (v_replay->>'revision')::bigint <> (v_receipt->>'revision')::bigint + 1 then
+    raise exception 'Supplement did not advance the target Context revision';
+  end if;
+  v_context := public.get_hamper_context(v_context_id);
+  if jsonb_array_length(v_context->'giftSets') <> 2
+    or (v_context->'giftSets'->0->>'id')::uuid <> v_original_gift_set_id
+    or (v_context->'giftSets'->1->>'id')::uuid <> v_supplement_gift_set_id
+    or (v_context->'giftSets'->0->'lines'->0->>'id')::uuid <> v_original_line_id
+    or (v_context->'giftSets'->1->>'sortOrder')::integer <= (v_context->'giftSets'->0->>'sortOrder')::integer then
+    raise exception 'Supplement must append a new Gift Set and preserve original Gift Set/Product Line identity';
+  end if;
+  if (select count(*) from realtime.messages where topic = 'retailos:hamper:store:v1') <> v_events_before+1 then
+    raise exception 'One supplement transaction must emit one final-state invalidation';
+  end if;
+  v_replay := public.save_hamper_context(
+    '30000000-0000-4000-8000-000000000042',
+    'supplement',
+    v_context_id,
+    (v_receipt->>'revision')::bigint,
+    v_supplement_payload
+  );
+  if v_replay->>'replayed' <> 'true'
+    or jsonb_array_length(public.get_hamper_context(v_context_id)->'giftSets') <> 2 then
+    raise exception 'Supplement idempotency replay duplicated a Gift Set';
+  end if;
+
   v_replay := public.get_hamper_mutation_result(v_request_id);
   if (v_replay->>'customerId')::uuid <> v_customer_id
     or v_replay ? 'customerName' or v_replay ? 'customerPhone' then
@@ -753,7 +858,8 @@ begin
   end if;
   if has_function_privilege('anon','public.search_hamper_customers(text)','execute')
     or has_function_privilege('anon','public.get_hamper_customer(uuid)','execute')
-    or has_function_privilege('anon','public.get_hamper_mutation_result(uuid)','execute') then
+    or has_function_privilege('anon','public.get_hamper_mutation_result(uuid)','execute')
+    or has_function_privilege('anon','public.get_hamper_customer_contexts(uuid)','execute') then
     raise exception 'Customer and idempotency lookup RPCs must not be executable by anon';
   end if;
 end
