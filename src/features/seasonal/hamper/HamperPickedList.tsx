@@ -181,7 +181,7 @@ export function HamperPickedList({ refreshToken }: Props) {
           </div>
           <div className="hamper-picked-list__footer">
             {result.source === 'server' ? 'Đã xác minh với dữ liệu chung' : 'Bản lưu cục bộ đã xác minh trước đó'}
-            <span>{result.entries.length} Context</span>
+            <span>{result.entries.length} bản ghi</span>
           </div>
         </>
       )}
