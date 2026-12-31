@@ -10,6 +10,11 @@ const displayWorkspace = read('src/features/seasonal/hamper/DisplayHamperWorkspa
 const reviewPresentation = read('src/features/seasonal/hamper/DisplayHamperPresentation.tsx');
 const migration = read('supabase/migrations/20261231070000_hamper_r5_context_commit.sql');
 const visual = read('src/features/seasonal/hamper/HamperPickedList.css');
+const realtime = read('src/features/seasonal/hamper/hamperRealtime.ts');
+const commitGateway = read('src/features/seasonal/hamper/hamperCommitGateway.ts');
+const editAdapter = read('src/features/seasonal/hamper/hamperEditAdapter.ts');
+const mergeModel = read('src/features/seasonal/hamper/contextThreeWayMerge.ts');
+const reviewCss = read('src/features/seasonal/hamper/display-hamper-workspace.css');
 
 assert.match(data, /const DATABASE_VERSION = 5/);
 assert.match(data, /const PICKED_CONTEXT_STORE = 'picked-contexts'/);
@@ -54,4 +59,44 @@ assert.doesNotMatch(migration, /'customerName'/);
 assert.match(visual, /@media\(max-width:900px\)/);
 assert.match(visual, /prefers-reduced-motion:reduce/);
 
-console.log('HMP-R5 Picked List, verified cache, recovery and RPC boundary contract tests passed.');
+assert.match(displayWorkspace, /initialEditContextId/);
+assert.match(displayWorkspace, /toDisplayContextEditState/);
+assert.match(displayWorkspace, /mergeCommittedContextThreeWay/);
+assert.match(displayWorkspace, /applyContextMergeConflictChoice/);
+assert.match(displayWorkspace, /contextInvalidations\[edit\.contextId\]/);
+assert.match(displayWorkspace, /status: 'conflict'/);
+assert.match(reviewPresentation, /Đối chiếu thay đổi trên các thiết bị/);
+assert.match(reviewPresentation, /Giữ bản đang sửa/);
+assert.match(reviewPresentation, /Dùng bản chung/);
+assert.match(reviewPresentation, /Lưu cập nhật/);
+assert.match(reviewPresentation, /onRetryEditConflict/);
+
+assert.match(commitGateway, /p_operation: command\.operation/);
+assert.match(commitGateway, /p_expected_revision: command\.expectedRevision/);
+assert.match(commitGateway, /rpc\('delete_hamper_gift_set'/);
+assert.match(commitGateway, /superseded: context\.revision > receipt\.revision/);
+assert.match(editAdapter, /committedLineId: line\.id/);
+assert.match(editAdapter, /baseRevision: committed\.revision/);
+assert.match(mergeModel, /mergeCommittedContextThreeWay/);
+assert.match(mergeModel, /applyContextMergeConflictChoice/);
+assert.match(mergeModel, /localValue/);
+assert.match(mergeModel, /remoteValue/);
+
+assert.match(realtime, /realtime\.setAuth\(\)/);
+assert.match(realtime, /config: \{ private: true \}/);
+assert.match(realtime, /retailos:hamper:store:v1/);
+assert.match(realtime, /context\.changed/);
+assert.match(realtime, /seenEvents/);
+assert.match(realtime, /latestRevisionByContext/);
+
+assert.match(migration, /create or replace function private\.broadcast_hamper_context_invalidation/);
+assert.match(migration, /after insert or update or delete on public\.hamper_contexts/i);
+assert.match(migration, /realtime\.send\(/);
+assert.match(migration, /'event_type', 'context\.changed'[\s\S]*?'event_id'[\s\S]*?'context_id'[\s\S]*?'revision'/);
+assert.match(migration, /create policy hamper_receive_private_broadcast[\s\S]*?extension = 'broadcast'[\s\S]*?retailos:hamper:store:v1/);
+assert.match(migration, /create or replace function public\.delete_hamper_gift_set/);
+assert.match(reviewCss, /display-hamper__merge-review/);
+assert.match(reviewCss, /display-hamper__merge-values/);
+
+
+console.log('HMP-R5/R6/R7 committed lifecycle, realtime, merge and Picked List contract tests passed.');
