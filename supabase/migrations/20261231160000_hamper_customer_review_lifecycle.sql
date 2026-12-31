@@ -6,6 +6,9 @@ create index if not exists hamper_customers_name_prefix_idx
 create index if not exists hamper_customers_phone_digits_idx
   on public.hamper_customers ((pg_catalog.regexp_replace(customer_phone, '[^0-9]', '', 'g')))
   where customer_phone is not null;
+create index if not exists hamper_contexts_customer_updated_idx
+  on public.hamper_contexts (customer_id, updated_at desc)
+  where customer_id is not null;
 
 create or replace function private.save_hamper_context_impl(
   p_request_id uuid,
@@ -37,6 +40,7 @@ declare
   v_gift_set_id uuid;
   v_line_id uuid;
   v_gift_set_count integer;
+  v_gift_set_offset integer;
   v_line_count integer;
   v_evidence jsonb;
   v_result jsonb;
@@ -518,6 +522,13 @@ begin
   end if;
 
   v_gift_set_count := 0;
+  v_gift_set_offset := 0;
+  if p_operation = 'supplement' then
+    select coalesce(max(gs.sort_order) + 1, 0)
+    into v_gift_set_offset
+    from public.hamper_gift_sets gs
+    where gs.context_id = v_context_id;
+  end if;
   for v_gift_set in
     select value from pg_catalog.jsonb_array_elements(p_payload->'giftSets')
   loop
@@ -530,7 +541,7 @@ begin
       v_gift_set->>'name',
       (v_gift_set->>'physicalQuantity')::integer,
       nullif(v_gift_set->>'budgetOverridePerHamper','')::bigint,
-      coalesce(nullif(v_gift_set->>'sortOrder','')::integer, v_gift_set_count)
+      coalesce(nullif(v_gift_set->>'sortOrder','')::integer, v_gift_set_count) + v_gift_set_offset
     );
     if pg_catalog.jsonb_typeof(v_gift_set->'lines') is distinct from 'array'
       or pg_catalog.jsonb_array_length(v_gift_set->'lines') < 1 then
@@ -768,3 +779,69 @@ end;
 $function$;
 revoke all on function public.get_hamper_picked_list() from public, anon, authenticated;
 grant execute on function public.get_hamper_picked_list() to authenticated;
+
+-- Review-time supplement candidates are scoped to the selected Customer and
+-- return only Context summaries. The detailed PII read remains a separate call.
+create or replace function public.get_hamper_customer_contexts(p_customer_id uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+declare
+  v_contexts jsonb;
+begin
+  if auth.uid() is null or not (select private.retailos_can_access_operational_data()) then
+    raise exception 'Operational employee session required.' using errcode = '42501';
+  end if;
+  if p_customer_id is null then
+    raise exception 'CUSTOMER_ID_REQUIRED' using errcode = '22023';
+  end if;
+  if not exists (select 1 from public.hamper_customers c where c.id = p_customer_id) then
+    raise exception 'CUSTOMER_NOT_FOUND' using errcode = 'P0002';
+  end if;
+
+  select coalesce(
+    pg_catalog.jsonb_agg(
+      pg_catalog.jsonb_build_object(
+        'contextId', c.id,
+        'contextLabel', (
+          select gs.name
+          from public.hamper_gift_sets gs
+          where gs.context_id = c.id
+          order by gs.sort_order, gs.created_at, gs.id
+          limit 1
+        ),
+        'requestedHamperQuantity', c.requested_hamper_quantity,
+        'budgetPerHamper', c.budget_per_hamper,
+        'giftSetCount', (
+          select count(*) from public.hamper_gift_sets gs where gs.context_id = c.id
+        ),
+        'physicalHamperCount', (
+          select coalesce(sum(gs.physical_quantity),0)
+          from public.hamper_gift_sets gs where gs.context_id = c.id
+        ),
+        'productLineCount', (
+          select count(*)
+          from public.hamper_product_lines pl
+          join public.hamper_gift_sets gs on gs.id = pl.gift_set_id
+          where gs.context_id = c.id
+        ),
+        'revision', c.revision,
+        'createdAt', c.created_at,
+        'updatedAt', c.updated_at
+      )
+      order by c.updated_at desc
+    ),
+    '[]'::jsonb
+  )
+  into v_contexts
+  from public.hamper_contexts c
+  where c.customer_id = p_customer_id;
+
+  return pg_catalog.jsonb_build_object('contexts', coalesce(v_contexts,'[]'::jsonb));
+end;
+$function$;
+revoke all on function public.get_hamper_customer_contexts(uuid) from public, anon, authenticated;
+grant execute on function public.get_hamper_customer_contexts(uuid) to authenticated;
