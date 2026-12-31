@@ -188,4 +188,61 @@ assert.match(reviewCss, /display-hamper__decision--mobile\.display-hamper__revie
 assert.match(reviewCss, /safe-area-inset-bottom/);
 
 
+
+assert.match(displayWorkspace, /latest\.customerId !== locallySelectedCustomerId/);
+assert.match(displayWorkspace, /Khách hàng đã được gỡ khỏi đơn trên thiết bị khác/);
+assert.match(displayWorkspace, /onBack\(committedContextId\)/);
+assert.match(workspace, /focusPickedContextId/);
+assert.match(workspace, /onFocusHandled=\{handlePickedFocusHandled\}/);
+assert.match(presentation, /focusContextId = null, onFocusHandled/);
+assert.match(presentation, /entry\.scrollIntoView\(\{ behavior: 'smooth', block: 'center' \}\)/);
+assert.match(presentation, /data-context-id=\{entry\.contextId\}/);
+
+// Exercise the actual three-way merge implementation for the concurrent-delete
+// case: preserve A's edited row, expose a conflict, and honor an explicit remote
+// choice without resurrecting the row.
+const mergeSource = read('src/features/seasonal/hamper/contextThreeWayMerge.ts');
+const mergeJavascript = (await import('typescript')).default.transpile(mergeSource, {
+  module: (await import('typescript')).default.ModuleKind.ESNext,
+  target: (await import('typescript')).default.ScriptTarget.ES2022,
+});
+const mergeRuntime = await import('data:text/javascript;base64,' + Buffer.from(mergeJavascript).toString('base64'));
+const baseLine = {
+  rowId: 'row-x', name: 'Sản phẩm X', goldcode: '000123', barcode: '8930000000000',
+  quantity: 1, appliedUnitPrice: 10000, regularUnitPrice: 12000, discountPercentage: 17,
+  rawDisplayPrice: '10000', promotionNote: null, pricePresentation: 'discount',
+  committedLineId: 'line-x', sourceFingerprint: 'source-x', stockAtSelection: 8,
+  sourceMissing: false, sourceChanged: false, collectionState: 'not-collected',
+};
+const baseSnapshot = {
+  requestedHamperQuantity: 1, budgetPerHamper: 50000,
+  giftSets: [{ id: 'set-x', name: 'Bộ X', physicalQuantity: 1, budgetOverridePerHamper: null, lines: [baseLine] }],
+};
+const localEdit = {
+  id: 'context-x', requestedHamperQuantity: 1, budgetPerHamper: 50000,
+  activeGiftSetId: 'set-x',
+  giftSets: [{ ...baseSnapshot.giftSets[0], lines: [{ ...baseLine, quantity: 3 }] }],
+  edit: { contextId: 'context-x', baseRevision: 1, base: baseSnapshot },
+};
+const remoteDelete = {
+  id: 'context-x', requestedHamperQuantity: 1, budgetPerHamper: 50000,
+  activeGiftSetId: 'set-x',
+  giftSets: [{ ...baseSnapshot.giftSets[0], lines: [] }],
+};
+const deleteMerge = mergeRuntime.mergeCommittedContextThreeWay(baseSnapshot, localEdit, remoteDelete, 2);
+assert.equal(deleteMerge.conflicts.length, 1, 'A's changed row deleted by B must require an explicit resolution');
+assert.equal(deleteMerge.context.giftSets[0].lines.length, 1, 'A's local work stays visible while conflict is unresolved');
+const useRemoteDelete = mergeRuntime.applyContextMergeConflictChoice(deleteMerge.context, deleteMerge.conflicts[0], 'remote');
+assert.equal(useRemoteDelete.giftSets[0].lines.length, 0, 'Choosing the latest server state must not resurrect B's deleted row');
+const useLocalEdit = mergeRuntime.applyContextMergeConflictChoice(deleteMerge.context, deleteMerge.conflicts[0], 'local');
+assert.equal(useLocalEdit.giftSets[0].lines[0].quantity, 3, 'Choosing local explicitly preserves A's intended change for a later Save');
+const remotePriceChange = {
+  ...remoteDelete,
+  giftSets: [{ ...baseSnapshot.giftSets[0], lines: [{ ...baseLine, appliedUnitPrice: 11000 }] }],
+};
+const disjointMerge = mergeRuntime.mergeCommittedContextThreeWay(baseSnapshot, localEdit, remotePriceChange, 2);
+assert.equal(disjointMerge.conflicts.length, 0, 'Disjoint local quantity and remote price changes auto-merge');
+assert.equal(disjointMerge.context.giftSets[0].lines[0].quantity, 3);
+assert.equal(disjointMerge.context.giftSets[0].lines[0].appliedUnitPrice, 11000);
+
 console.log('HMP-R5/R6/R7 committed lifecycle, realtime, merge and Picked List contract tests passed.');
