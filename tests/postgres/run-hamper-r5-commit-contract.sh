@@ -11,6 +11,7 @@ create schema auth;
 create schema private;
 create schema extensions;
 create schema realtime;
+grant usage on schema realtime to authenticated;
 create extension if not exists pgcrypto with schema extensions;
 
 -- Supabase Realtime test double. Production migration adds policy and trigger;
@@ -214,8 +215,79 @@ begin
 end
 $$;
 
+-- Full Context edit uses optimistic revision, preserves stable child IDs and emits one invalidation.
+do $
+declare
+  v_context_id uuid;
+  v_context jsonb;
+  v_gift_set_id uuid;
+  v_line_id uuid;
+  v_payload jsonb;
+  v_receipt jsonb;
+  v_after jsonb;
+begin
+  v_context := public.get_hamper_context(
+    (public.get_hamper_picked_list()->'contexts'->0->>'contextId')::uuid
+  );
+  v_context_id := (v_context->>'id')::uuid;
+  v_gift_set_id := (v_context->'giftSets'->0->>'id')::uuid;
+  v_line_id := (v_context->'giftSets'->0->'lines'->0->>'id')::uuid;
+
+  v_payload := jsonb_build_object(
+    'customerId', null,
+    'requestedHamperQuantity', 5,
+    'budgetPerHamper', 250000,
+    'stockEvidence', jsonb_build_object(
+      'snapshotReleaseId','release-2026-12-31',
+      'snapshotDate','2026-12-31',
+      'snapshotCommitId','snapshot-commit-1',
+      'sourceSchemaVersion','1',
+      'sourceProcessorVersion',1,
+      'sourceRowSetFingerprint','source-rows-fingerprint',
+      'parserVersion',7,
+      'processedAt','2026-12-31T05:00:00.000Z',
+      'projectionFingerprint','projection-fingerprint',
+      'assessments',jsonb_build_array(jsonb_build_object(
+        'rowId','row-1','sourceFingerprint','source-fingerprint-1',
+        'snapshotReleaseId','release-2026-12-31','snapshotDate','2026-12-31',
+        'state','sufficient','requiredQuantity',5,'availableStock',10,'acknowledged',false
+      ))
+    ),
+    'giftSets',jsonb_build_array(jsonb_build_object(
+      'id',v_gift_set_id,'name','Hamper 1 đã sửa','physicalQuantity',5,
+      'budgetOverridePerHamper',null,'sortOrder',0,
+      'lines',jsonb_build_array(jsonb_build_object(
+        'id',v_line_id,'catalogRowId','row-1','sourceFingerprint','source-fingerprint-1',
+        'goldcode','00012345','barcode','8930000000000','productName','Fixture Product',
+        'quantityPerHamper',1,'appliedUnitPrice',0,'regularUnitPrice',null,
+        'discountPercentage',null,'rawDisplayPrice','0','promotionNote',null,
+        'pricePresentation','single'
+      ))
+    ))
+  );
+
+  v_receipt := public.save_hamper_context(
+    '30000000-0000-4000-8000-000000000020',
+    'edit',v_context_id,1,v_payload
+  );
+  if v_receipt->>'operation' <> 'edit' or (v_receipt->>'revision')::bigint <> 2 then
+    raise exception 'Edit must commit the next Context revision';
+  end if;
+  v_after := public.get_hamper_context(v_context_id);
+  if (v_after->>'requestedHamperQuantity')::integer <> 5
+    or (v_after->'giftSets'->0->>'physicalQuantity')::integer <> 5
+    or v_after->'giftSets'->0->>'id' <> v_gift_set_id::text
+    or v_after->'giftSets'->0->'lines'->0->>'id' <> v_line_id::text then
+    raise exception 'Edit must persist new values and preserve Gift Set/Product Line identity';
+  end if;
+  if (select count(*) from realtime.messages where topic='retailos:hamper:store:v1') <> 2 then
+    raise exception 'One successful aggregate edit must emit exactly one additional invalidation';
+  end if;
+end
+$;
+
 -- Reusing one actor/request key with a different payload must fail without a second Context.
-do $$
+do $
 begin
   begin
     perform public.save_hamper_context(
