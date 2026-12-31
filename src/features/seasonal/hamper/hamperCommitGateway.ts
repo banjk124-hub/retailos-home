@@ -339,7 +339,8 @@ export async function deleteHamperGiftSet(
     // Gift Set delete. The idempotency receipt still proves this delete ran.
     return { receipt: receipt as HamperGiftSetDeleteReceipt, context: null, superseded: true };
   }
-  if (context.revision < receipt.revision || context.giftSets.some((giftSet) => giftSet.id === giftSetId)) {
+  if (context.revision < receipt.revision
+    || (context.revision === receipt.revision && context.giftSets.some((giftSet) => giftSet.id === giftSetId))) {
     throw new HamperCommitError(
       'Read-back sau xóa chưa khớp. Không gửi yêu cầu xóa mới; hãy xác minh lại bằng cùng request ID.',
       'unknown',
