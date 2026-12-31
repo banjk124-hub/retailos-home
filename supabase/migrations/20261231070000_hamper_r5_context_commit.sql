@@ -668,7 +668,7 @@ begin
         (value->>'requiredQuantity')::numeric as required_quantity,
         array(
           select gift_set_id.value #>> '{}'
-          from pg_catalog.jsonb_array_elements(value->'giftSetIds') as gift_set_id(value)
+          from pg_catalog.jsonb_array_elements(assessment_item.value->'giftSetIds') as gift_set_id(value)
           order by gift_set_id.value #>> '{}'
         ) as gift_set_ids
       from pg_catalog.jsonb_array_elements(v_evidence->'assessments') as assessment_item(value)
