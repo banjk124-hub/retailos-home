@@ -1272,3 +1272,31 @@ This release remains the R4B-approved no-Customer/no-PII slice. Customer associa
 - The migration is source-only until merge. After merge, apply it only to the linked DEV Supabase project, then review security/performance advisors and verify live RPC behavior. Production remains excluded.
 - Before staff use of the private channel, Supabase project setting Allow public access to channels must be Disabled. The application subscribes with private=true, but the project-level switch is outside the SQL migration.
 - Physical iOS Safari, Android Chrome, low/medium device, real Wi-Fi/mobile reconnect, simultaneous device edits, accessibility and store-staff acceptance are deliberately deferred until implementation is complete and merged, as requested. Playwright and PostgreSQL runs are pre-merge regression evidence, not physical-device acceptance.
+
+## 2026-12-31 — PR #443 Customer Review / Supplement source intervention
+
+**Status: implemented on source branch; not merged, not deployed to live Supabase DEV, and not device-accepted.** PR #443 is `fix/hamper-vertical-reconstruction-20261231`.
+
+### Connected source behavior
+
+- Review supports no-Customer Context, new Customer entry, existing Customer lookup, existing Customer → new Context, and explicit supplement of an eligible Context. Customer details are entered only at Review; no Customer record is created before the aggregate Save transaction.
+- Existing Context candidates are loaded through a Customer-scoped RPC. A lookup failure or empty candidate list never silently redirects to a new Context. Save remains disabled until the employee selects a valid destination.
+- Supplement appends new Gift Sets and Product Lines. Existing child identities remain intact. Context-level requested quantity and common budget are preserved; prior stock assessments are retained and incoming assessments are appended.
+- The authoritative read-back matcher verifies the appended Gift Sets and appended stock evidence while respecting preserved Context-level fields.
+- Unknown Customer Save outcomes retain the same idempotency request. The pending intent stores no Customer name/phone/MST; an existing Customer UUID is retained only in the separate account/session-scoped pending-commit record. One unresolved pending Save is enforced per account. Session switching/deletion is blocked where it could orphan an unresolved intent.
+- Review UI exposes explicit route state, disabled Save behavior, Context quantity/budget summary, loading/error/empty states, and responsive destination selection. Browser coverage exercises existing Customer lookup, supplement target selection, new Context, new Customer and no-Customer routes.
+
+### Verification
+
+- Hamper R4 PostgreSQL transaction proof and R5 Context commit contract passed on the last completed pre-final-head run.
+- A subsequent RetailOS CI run exposed a TypeScript payload-type mismatch for the opaque Customer UUID. The payload type was widened from literal `null` to `string | null`; exact-final-head CI and PostgreSQL reruns are pending.
+- Isolated PostgreSQL tests do not establish live-provider Realtime behavior or physical-device acceptance.
+
+### Deployment gates — remain open
+
+- R4B still requires accepted Customer PII visibility/handling and destructive Customer lifecycle operations (detach versus cascade delete, explicit scope confirmation, audit and concurrency protection).
+- R4E still requires finite encrypted backup retention and restore-time deletion replay/verification so a deleted Customer cannot be resurrected.
+- The project-level Supabase setting **Allow public access to channels** must be verified Disabled. SQL RLS policies exist, but the connected project metadata does not expose this setting.
+- Physical iOS Safari, Android Chrome, low/medium device, real network reconnect and multi-device staff acceptance remain outstanding.
+
+The Customer Lifecycle migration `20261231160000_hamper_customer_review_lifecycle.sql` remains source-only. The linked Supabase project migration history does not yet include it. No live DEV schema changes or Production changes have been made. Do not merge or apply this migration until the gates above are closed and exact-final-head CI is green.
