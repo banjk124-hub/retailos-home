@@ -410,9 +410,23 @@ async function runHamperJourney(
   page.on('requestfailed', (request) => {
     const url = request.url();
     const failure = request.failure()?.errorText ?? 'unknown request failure';
+    let parsedUrl: URL | null = null;
+    try {
+      parsedUrl = new URL(url);
+    } catch {
+      // Keep malformed or non-URL request failures visible as runtime failures.
+    }
+    const isExpectedCiPlaceholderFailure = parsedUrl?.origin === 'https://retailos-auth-ci.invalid'
+      && failure.includes('ERR_NAME_NOT_RESOLVED')
+      && (
+        (parsedUrl.pathname === '/realtime/v1/websocket'
+          && parsedUrl.searchParams.get('apikey') === 'sb_publishable_ci_placeholder')
+        || (parsedUrl.pathname === '/rest/v1/rpc/get_hamper_picked_list'
+          && request.method() === 'POST')
+      );
     if (
-      (url.startsWith('wss://retailos-data-dev.go-retailos.workers.dev/ws') && failure.includes('403'))
-      || (url.startsWith('https://retailos-auth-ci.invalid/realtime/v1/websocket') && failure.includes('ERR_NAME_NOT_RESOLVED'))
+      isExpectedCiPlaceholderFailure
+      || (url.startsWith('wss://retailos-data-dev.go-retailos.workers.dev/ws') && failure.includes('403'))
     ) {
       externalTransportErrors.push(`${url}: ${failure}`);
       return;
@@ -422,9 +436,15 @@ async function runHamperJourney(
   page.on('console', (message) => {
     if (message.type() !== 'error') return;
     const value = message.text();
-    // Chromium emits this generic console line without the failed resource URL.
-    // Failed requests are classified with their exact URL in the requestfailed handler.
-    if (value === 'Failed to load resource: net::ERR_NAME_NOT_RESOLVED') return;
+    // CI deliberately supplies a non-routable placeholder Supabase origin. Match
+    // only its exact Realtime endpoint, placeholder key and DNS failure signature.
+    if (
+      value.includes("WebSocket connection to 'wss://retailos-auth-ci.invalid/realtime/v1/websocket?apikey=sb_publishable_ci_placeholder&vsn=2.0.0'")
+      && value.includes('net::ERR_NAME_NOT_RESOLVED')
+    ) {
+      externalTransportErrors.push(value);
+      return;
+    }
     if (value.includes('Unexpected response code: 403')) {
       externalTransportErrors.push(value);
       return;
