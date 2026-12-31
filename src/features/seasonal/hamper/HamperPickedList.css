@@ -69,3 +69,32 @@
  .hamper-picked-list__entry,.hamper-picked-list__loading>span{transition:none;animation:none}
  .hamper-picked-list__entry-panel{animation:none}
 }
+
+.hamper-picked-list__toolbar-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.hamper-picked-list__realtime-state{display:inline-flex;align-items:center;gap:5px;color:rgba(255,238,218,.56);font-size:8px;font-weight:750;white-space:nowrap}
+.hamper-picked-list__realtime-state.is-connected{color:#B9DFC0}
+.hamper-picked-list__realtime-state.is-offline,.hamper-picked-list__realtime-state.is-reconnecting{color:#F2C28F}
+.hamper-picked-list__realtime-state.is-unavailable{color:rgba(255,238,218,.45)}
+.hamper-picked-list__entry-actions{display:flex;justify-content:flex-end;padding:0 13px 10px}
+.hamper-picked-list__entry-actions button{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 11px;border:1px solid rgba(255,230,195,.22);border-radius:999px;background:rgba(255,231,198,.08);color:#FFE9CE;font:inherit;font-size:9px;font-weight:800;cursor:pointer}
+.hamper-picked-list__entry-actions button:disabled{opacity:.55;cursor:wait}
+.hamper-picked-list__gift-set-delete{display:grid;flex:0 0 30px;width:30px;height:30px;place-items:center;border:1px solid rgba(245,173,151,.22);border-radius:9px;background:rgba(160,48,47,.12);color:#F5C3B2;cursor:pointer}
+.hamper-picked-list__gift-set-delete:disabled{opacity:.42;cursor:wait}
+.hamper-picked-list__busy{color:#F0C18F;font-size:8px}
+.hamper-picked-list__delete-confirm{position:fixed;z-index:2147483000;left:50%;top:50%;display:grid;gap:16px;width:min(420px,calc(100vw - 32px));padding:20px;transform:translate(-50%,-50%);border:1px solid rgba(245,211,177,.3);border-radius:18px;background:linear-gradient(145deg,#3A1118,#241016);box-shadow:0 24px 80px rgba(12,3,5,.48);color:#FFF2DE}
+.hamper-picked-list__delete-confirm>div:first-child{display:grid;gap:7px}
+.hamper-picked-list__delete-confirm>div:first-child>span{color:#E7B88D;font-size:8px;font-weight:850;letter-spacing:.16em}
+.hamper-picked-list__delete-confirm strong{font-size:15px}
+.hamper-picked-list__delete-confirm p{margin:0;color:rgba(255,238,218,.72);font-size:11px;line-height:1.55}
+.hamper-picked-list__delete-confirm small{color:#F2B3A0;font-size:10px;line-height:1.5}
+.hamper-picked-list__delete-confirm>div:last-child{display:flex;justify-content:flex-end;gap:9px}
+.hamper-picked-list__delete-confirm button{min-height:38px;padding:0 14px;border:1px solid rgba(255,230,195,.24);border-radius:999px;background:rgba(255,255,255,.08);color:#FFE9CE;font:inherit;font-size:10px;font-weight:800;cursor:pointer}
+.hamper-picked-list__delete-confirm button:last-child{border-color:rgba(245,174,146,.34);background:rgba(169,54,48,.28);color:#FFE4D5}
+.hamper-picked-list__delete-confirm button:disabled{opacity:.5;cursor:wait}
+@media(max-width:560px){
+ .hamper-picked-list__toolbar-actions{gap:6px}
+ .hamper-picked-list__realtime-state{font-size:0}
+ .hamper-picked-list__realtime-state svg{width:15px;height:15px}
+ .hamper-picked-list__entry-actions{padding:0 10px 9px}
+ .hamper-picked-list__delete-confirm{padding:17px}
+}
