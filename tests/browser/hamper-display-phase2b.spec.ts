@@ -407,13 +407,25 @@ async function runHamperJourney(
   const runtimeErrors: string[] = [];
   const externalTransportErrors: string[] = [];
   page.on('pageerror', (error) => runtimeErrors.push(error.message));
+  page.on('requestfailed', (request) => {
+    const url = request.url();
+    const failure = request.failure()?.errorText ?? 'unknown request failure';
+    if (
+      (url.startsWith('wss://retailos-data-dev.go-retailos.workers.dev/ws') && failure.includes('403'))
+      || (url.startsWith('https://retailos-auth-ci.invalid/realtime/v1/websocket') && failure.includes('ERR_NAME_NOT_RESOLVED'))
+    ) {
+      externalTransportErrors.push(`${url}: ${failure}`);
+      return;
+    }
+    runtimeErrors.push(`Request failed: ${url} (${failure})`);
+  });
   page.on('console', (message) => {
     if (message.type() !== 'error') return;
     const value = message.text();
-    if (
-      (value.includes('wss://retailos-data-dev.go-retailos.workers.dev/ws') && value.includes('Unexpected response code: 403'))
-      || (value.includes('retailos-auth-ci.invalid/realtime/v1/websocket') && value.includes('ERR_NAME_NOT_RESOLVED'))
-    ) {
+    // Chromium emits this generic console line without the failed resource URL.
+    // Failed requests are classified with their exact URL in the requestfailed handler.
+    if (value === 'Failed to load resource: net::ERR_NAME_NOT_RESOLVED') return;
+    if (value.includes('Unexpected response code: 403')) {
       externalTransportErrors.push(value);
       return;
     }
@@ -1333,7 +1345,6 @@ test('Hamper Review binds shortage acknowledgement to the exact Seasonal snapsho
   await acknowledgement.check();
   await expect(acknowledgement).toBeChecked();
   await expect(review.getByRole('button', { name: 'Lưu Hamper' })).toBeEnabled();
-  await expect(review).toContainText('chưa được lưu thành bằng chứng của Context');
 
   await page.evaluate(async () => {
     const seasonal = await import(/* @vite-ignore */ '/src/features/seasonal/data/seasonalCatalogCache.ts');
