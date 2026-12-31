@@ -1,10 +1,17 @@
-import { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, ChevronDown, ChevronRight, CloudOff, PackageCheck, RefreshCw } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  AlertCircle, ChevronDown, ChevronRight, CloudOff, PackageCheck,
+  RefreshCw, Pencil, Trash2, Wifi, WifiOff,
+} from 'lucide-react';
 import { fetchHamperPickedList, type HamperPickedListEntry, type HamperPickedListResult } from './hamperPickedListGateway';
+import { subscribeHamperContextInvalidations, type HamperContextInvalidation, type HamperRealtimeStatus } from './hamperRealtime';
 import './HamperPickedList.css';
 
 type Props = {
   refreshToken: number;
+  onEdit: (contextId: string) => void;
+  onDeleteGiftSet: (contextId: string, giftSetId: string) => Promise<void>;
+  onInvalidation?: (event: HamperContextInvalidation | null) => void;
 };
 
 function money(value: number): string {
@@ -15,7 +22,15 @@ function formatDate(value: string): string {
   return new Date(value).toLocaleString('vi-VN', { dateStyle: 'medium', timeStyle: 'short' });
 }
 
-function GiftSetDetail({ entry }: { entry: HamperPickedListEntry }) {
+function GiftSetDetail({
+  entry,
+  onDelete,
+  deletingGiftSetId,
+}: {
+  entry: HamperPickedListEntry;
+  onDelete: (giftSetId: string) => void;
+  deletingGiftSetId: string | null;
+}) {
   return (
     <div className="hamper-picked-list__detail">
       {entry.context.giftSets.map((giftSet) => {
@@ -23,6 +38,7 @@ function GiftSetDetail({ entry }: { entry: HamperPickedListEntry }) {
           (sum, line) => sum + line.quantityPerHamper * line.appliedUnitPrice,
           0,
         );
+        const deleting = deletingGiftSetId === giftSet.id;
         return (
           <section className="hamper-picked-list__gift-set" key={giftSet.id}>
             <header>
@@ -34,6 +50,16 @@ function GiftSetDetail({ entry }: { entry: HamperPickedListEntry }) {
                 <strong>{giftSet.physicalQuantity} Hamper</strong>
                 <small>{money(perHamperTotal)} / Hamper</small>
               </div>
+              <button
+                type="button"
+                className="hamper-picked-list__gift-set-delete"
+                onClick={() => onDelete(giftSet.id)}
+                disabled={Boolean(deletingGiftSetId)}
+                aria-label={'Xóa ' + giftSet.name}
+              >
+                <Trash2 size={14} />
+              </button>
+              {deleting && <span className="hamper-picked-list__busy">Đang xóa…</span>}
             </header>
             <div className="hamper-picked-list__lines">
               {giftSet.lines.map((line) => (
@@ -60,41 +86,104 @@ function GiftSetDetail({ entry }: { entry: HamperPickedListEntry }) {
   );
 }
 
-export function HamperPickedList({ refreshToken }: Props) {
+export function HamperPickedList({ refreshToken, onEdit, onDeleteGiftSet, onInvalidation }: Props) {
   const [result, setResult] = useState<HamperPickedListResult | null>(null);
   const [loading, setLoading] = useState(true);
+  const [catchingUp, setCatchingUp] = useState(false);
   const [error, setError] = useState('');
   const [expandedIds, setExpandedIds] = useState<string[]>([]);
+  const [realtimeStatus, setRealtimeStatus] = useState<HamperRealtimeStatus>('connecting');
+  const [pendingDelete, setPendingDelete] = useState<{ contextId: string; giftSetId: string } | null>(null);
+  const [deletingGiftSetId, setDeletingGiftSetId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState('');
+  const catchUpTimerRef = useRef<number | null>(null);
+  const inFlightRef = useRef<Promise<void> | null>(null);
+  const queuedCatchUpRef = useRef(false);
+  const mountedRef = useRef(true);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const next = await fetchHamperPickedList();
-      setResult(next);
-      setExpandedIds((current) => current.filter((id) => next.entries.some((entry) => entry.contextId === id)));
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Không thể tải Danh sách Hamper đã pick.');
-    } finally {
-      setLoading(false);
+  const load = useCallback((): Promise<void> => {
+    if (inFlightRef.current) {
+      queuedCatchUpRef.current = true;
+      return inFlightRef.current;
     }
-  }, []);
+    setLoading(true);
+    setCatchingUp(Boolean(result));
+    setError('');
+    const task = (async () => {
+      try {
+        const next = await fetchHamperPickedList();
+        if (!mountedRef.current) return;
+        setResult(next);
+        setExpandedIds((current) => current.filter((id) => next.entries.some((entry) => entry.contextId === id)));
+        setDeleteError('');
+      } catch (caught) {
+        if (!mountedRef.current) return;
+        setError(caught instanceof Error ? caught.message : 'Không thể tải Danh sách Hamper đã pick.');
+      } finally {
+        if (mountedRef.current) {
+          setLoading(false);
+          setCatchingUp(false);
+        }
+      }
+    })();
+    inFlightRef.current = task;
+    void task.finally(() => {
+      inFlightRef.current = null;
+      if (queuedCatchUpRef.current && mountedRef.current) {
+        queuedCatchUpRef.current = false;
+        void load();
+      }
+    });
+    return task;
+  }, [result]);
 
-  useEffect(() => { void load(); }, [load, refreshToken]);
+  const scheduleCatchUp = useCallback(() => {
+    if (catchUpTimerRef.current !== null) window.clearTimeout(catchUpTimerRef.current);
+    catchUpTimerRef.current = window.setTimeout(() => {
+      catchUpTimerRef.current = null;
+      void load();
+    }, 100);
+  }, [load]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    void load();
+    return () => {
+      mountedRef.current = false;
+      if (catchUpTimerRef.current !== null) window.clearTimeout(catchUpTimerRef.current);
+    };
+  }, [load]);
+
+  useEffect(() => {
+    scheduleCatchUp();
+  }, [refreshToken, scheduleCatchUp]);
+
+  useEffect(() => {
+    const stop = subscribeHamperContextInvalidations((event) => {
+      onInvalidation?.(event);
+      // An invalidation is a hint only. Never patch a committed record from the
+      // event body; always fetch a complete authoritative Picked List snapshot.
+      scheduleCatchUp();
+    }, (status) => {
+      setRealtimeStatus(status);
+      if (status === 'connected') scheduleCatchUp();
+    });
+    return stop;
+  }, [onInvalidation, scheduleCatchUp]);
 
   useEffect(() => {
     const onForeground = () => {
-      if (document.visibilityState === 'visible') void load();
+      if (document.visibilityState === 'visible') scheduleCatchUp();
     };
-    window.addEventListener('online', load);
+    window.addEventListener('online', scheduleCatchUp);
     window.addEventListener('pageshow', onForeground);
     document.addEventListener('visibilitychange', onForeground);
     return () => {
-      window.removeEventListener('online', load);
+      window.removeEventListener('online', scheduleCatchUp);
       window.removeEventListener('pageshow', onForeground);
       document.removeEventListener('visibilitychange', onForeground);
     };
-  }, [load]);
+  }, [scheduleCatchUp]);
 
   const toggleExpanded = (contextId: string) => {
     setExpandedIds((current) => current.includes(contextId)
@@ -102,15 +191,53 @@ export function HamperPickedList({ refreshToken }: Props) {
       : [...current, contextId]);
   };
 
+  const confirmDelete = async () => {
+    if (!pendingDelete || deletingGiftSetId) return;
+    setDeletingGiftSetId(pendingDelete.giftSetId);
+    setDeleteError('');
+    try {
+      await onDeleteGiftSet(pendingDelete.contextId, pendingDelete.giftSetId);
+      setPendingDelete(null);
+      scheduleCatchUp();
+    } catch (caught) {
+      setDeleteError(caught instanceof Error ? caught.message : 'Không thể xóa Gift Set.');
+    } finally {
+      setDeletingGiftSetId(null);
+    }
+  };
+
+  const pendingEntry = pendingDelete
+    ? result?.entries.find((entry) => entry.contextId === pendingDelete.contextId) ?? null
+    : null;
+  const pendingGiftSet = pendingEntry?.context.giftSets.find((giftSet) => giftSet.id === pendingDelete?.giftSetId) ?? null;
+
   return (
     <div className="hamper-picked-list" aria-live="polite">
       <div className="hamper-picked-list__toolbar">
         <p>Chỉ hiển thị Hamper đã được lưu và xác minh từ dữ liệu chung.</p>
-        <button type="button" onClick={() => void load()} disabled={loading} aria-label="Làm mới danh sách Hamper">
-          <RefreshCw size={15} className={loading ? 'is-spinning' : ''} />
-          <span>{loading ? 'Đang cập nhật' : 'Làm mới'}</span>
-        </button>
+        <div className="hamper-picked-list__toolbar-actions">
+          <span className={'hamper-picked-list__realtime-state is-' + realtimeStatus}>
+            {realtimeStatus === 'connected'
+              ? <><Wifi size={13} /> Đồng bộ sự kiện</>
+              : realtimeStatus === 'offline'
+                ? <><WifiOff size={13} /> Ngoại tuyến</>
+                : realtimeStatus === 'unavailable'
+                  ? <><CloudOff size={13} /> Chưa kết nối</>
+                  : <><RefreshCw size={12} className="is-spinning" /> Đang kết nối</>}
+          </span>
+          <button type="button" onClick={scheduleCatchUp} disabled={loading} aria-label="Làm mới danh sách Hamper">
+            <RefreshCw size={15} className={loading ? 'is-spinning' : ''} />
+            <span>{loading ? 'Đang cập nhật' : 'Làm mới'}</span>
+          </button>
+        </div>
       </div>
+
+      {catchingUp && result && (
+        <div className="hamper-picked-list__sync-note" role="status">
+          <RefreshCw size={14} className="is-spinning" />
+          <span>Đang đối chiếu lại bản ghi với dữ liệu chung. Nội dung đang xem là bản xác minh gần nhất.</span>
+        </div>
+      )}
 
       {loading && !result && (
         <div className="hamper-picked-list__loading" role="status">
@@ -123,7 +250,7 @@ export function HamperPickedList({ refreshToken }: Props) {
         <div className="hamper-picked-list__state is-error" role="alert">
           <AlertCircle size={20} />
           <div><strong>Chưa thể tải danh sách</strong><p>{error || 'Không có dữ liệu đã xác minh trên thiết bị.'}</p></div>
-          <button type="button" onClick={() => void load()}>Thử lại</button>
+          <button type="button" onClick={scheduleCatchUp}>Thử lại</button>
         </div>
       )}
 
@@ -172,7 +299,16 @@ export function HamperPickedList({ refreshToken }: Props) {
                   </button>
                   {expanded && (
                     <div id={'hamper-picked-detail-' + entry.contextId} className="hamper-picked-list__entry-panel">
-                      <GiftSetDetail entry={entry} />
+                      <div className="hamper-picked-list__entry-actions">
+                        <button type="button" onClick={() => onEdit(entry.contextId)} disabled={Boolean(deletingGiftSetId)}>
+                          <Pencil size={14} /> Chỉnh sửa toàn bộ Context
+                        </button>
+                      </div>
+                      <GiftSetDetail
+                        entry={entry}
+                        onDelete={(giftSetId) => { setDeleteError(''); setPendingDelete({ contextId: entry.contextId, giftSetId }); }}
+                        deletingGiftSetId={deletingGiftSetId}
+                      />
                     </div>
                   )}
                 </article>
@@ -184,6 +320,25 @@ export function HamperPickedList({ refreshToken }: Props) {
             <span>{result.entries.length} bản ghi</span>
           </div>
         </>
+      )}
+
+      {pendingDelete && pendingEntry && (
+        <div className="hamper-picked-list__delete-confirm" role="alertdialog" aria-modal="true" aria-labelledby="hamper-picked-delete-title">
+          <div>
+            <span>XÁC NHẬN XÓA DỮ LIỆU CHUNG</span>
+            <strong id="hamper-picked-delete-title">Xóa “{pendingGiftSet?.name || 'Gift Set'}”?</strong>
+            <p>{pendingEntry.giftSetCount === 1
+              ? 'Đây là Gift Set cuối cùng. Xóa cấu hình này sẽ xóa toàn bộ Context khỏi Picked List.'
+              : 'Chỉ Gift Set được chọn và các Product Line thuộc nó bị xóa. Những Gift Set còn lại được giữ nguyên.'}</p>
+            {deleteError && <small role="alert">{deleteError}</small>}
+          </div>
+          <div>
+            <button type="button" onClick={() => setPendingDelete(null)} disabled={Boolean(deletingGiftSetId)}>Giữ lại</button>
+            <button type="button" onClick={() => void confirmDelete()} disabled={Boolean(deletingGiftSetId)}>
+              {deletingGiftSetId ? 'Đang xóa…' : 'Xác nhận xóa'}
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );
