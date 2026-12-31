@@ -505,8 +505,14 @@ begin
 
     v_before_revision := v_context.revision;
     update public.hamper_contexts
-    set requested_hamper_quantity = nullif(p_payload->>'requestedHamperQuantity','')::integer,
-        budget_per_hamper = nullif(p_payload->>'budgetPerHamper','')::bigint,
+    set requested_hamper_quantity = case
+          when p_operation = 'supplement' then requested_hamper_quantity
+          else nullif(p_payload->>'requestedHamperQuantity','')::integer
+        end,
+        budget_per_hamper = case
+          when p_operation = 'supplement' then budget_per_hamper
+          else nullif(p_payload->>'budgetPerHamper','')::bigint
+        end,
         stock_evidence = v_evidence,
         revision = revision + 1,
         updated_by = v_actor_id,
