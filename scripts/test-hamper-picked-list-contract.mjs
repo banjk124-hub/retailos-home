@@ -39,7 +39,7 @@ assert.match(workspace, /setPickedListRefreshToken\(\(current\) => current \+ 1\
 assert.match(displayWorkspace, /readDisplayPendingCommitIntent/);
 assert.match(displayWorkspace, /saveDisplayPendingCommitIntent/);
 assert.match(displayWorkspace, /clearDisplayPendingCommitIntent/);
-assert.match(displayWorkspace, /Xác minh chính yêu cầu đó/);
+assert.match(displayWorkspace, /kiểm tra lại bằng đúng yêu cầu cũ, không tạo bản ghi mới/);
 assert.match(reviewPresentation, /commitState\.status !== 'unknown'/);
 
 assert.match(migration, /jsonb_typeof\(v_evidence->'assessments'\) is distinct from 'array'/i);
