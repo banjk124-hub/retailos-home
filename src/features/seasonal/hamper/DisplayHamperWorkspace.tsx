@@ -1569,13 +1569,17 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
       let knownRejection = error instanceof HamperCommitError && error.outcome === 'rejected';
       let message = isRevisionConflict
         ? 'Đơn này vừa được cập nhật ở thiết bị khác. Hãy xem lại nội dung mới nhất trước khi lưu.'
-        : !knownRejection
-          ? 'Chưa xác định được kết quả lưu. Nội dung vẫn được giữ trên thiết bị; hãy kiểm tra đơn trước khi thử tiếp.'
-          : error instanceof HamperCommitError && error.code === '42501'
-            ? 'Tài khoản hiện không có quyền lưu đơn này.'
-            : error instanceof HamperCommitError && ['22003', '22023', '22P02', '23514', '23505'].includes(error.code ?? '')
-              ? 'Một số thông tin chưa hợp lệ. Kiểm tra sản phẩm, số lượng và giá rồi thử lại.'
-              : 'Chưa thể lưu đơn lúc này. Kiểm tra thông tin rồi thử lại.';
+        : error instanceof HamperCommitError && error.code === 'CUSTOMER_REPLAY_IDENTITY_MISMATCH'
+          ? 'Lần lưu trước đã gắn đơn với thông tin khách hàng khác. Đơn cũ vẫn được giữ; hãy đóng phần rà soát và mở danh sách để kiểm tra. Không lưu lại.'
+          : error instanceof HamperCommitError && ['CUSTOMER_READ_BACK_UNAVAILABLE', 'CUSTOMER_RECEIPT_ID_MISSING'].includes(error.code ?? '')
+            ? 'Đơn đã được ghi nhận nhưng chưa thể kiểm tra lại thông tin khách hàng. Hãy xác minh trước khi tiếp tục; không tạo đơn mới.'
+            : !knownRejection
+              ? 'Chưa xác định được kết quả lưu. Nội dung vẫn được giữ trên thiết bị; hãy kiểm tra đơn trước khi thử tiếp.'
+              : error instanceof HamperCommitError && error.code === '42501'
+                ? 'Tài khoản hiện không có quyền lưu đơn này.'
+                : error instanceof HamperCommitError && ['22003', '22023', '22P02', '23514', '23505'].includes(error.code ?? '')
+                  ? 'Một số thông tin chưa hợp lệ. Kiểm tra sản phẩm, số lượng và giá rồi thử lại.'
+                  : 'Chưa thể lưu đơn lúc này. Kiểm tra thông tin rồi thử lại.';
 
       if (knownRejection && pendingCommitRef.current && scopeId && sessionIdRef.current) {
         try {

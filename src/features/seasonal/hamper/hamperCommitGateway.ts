@@ -1,5 +1,6 @@
 import { supabaseClient } from '../../auth/services/supabaseClient';
 import type { HamperCommitPayload } from './hamperCommitContract';
+import { getHamperCustomer, matchesHamperCustomerDraft } from './hamperCustomerGateway';
 import type { HamperReviewCustomerSelection } from './hamperCustomerGateway';
 
 export type HamperCommitOperation = 'create' | 'supplement' | 'edit';
@@ -334,6 +335,36 @@ export async function saveHamperContext(
       'Máy chủ đã phản hồi nhưng biên nhận chưa đầy đủ. Hãy xác minh lại bằng chính yêu cầu lưu này.',
       'unknown',
     );
+  }
+
+  if (customerSelection.kind === 'new') {
+    if (typeof receipt.customerId !== 'string' || !receipt.customerId) {
+      throw new HamperCommitError(
+        'Máy chủ chưa trả về mã khách hàng để kiểm tra kết quả lưu. Giữ nguyên nội dung và xác minh lại.',
+        'unknown',
+        'CUSTOMER_RECEIPT_ID_MISSING',
+      );
+    }
+    let savedCustomer;
+    try {
+      savedCustomer = await getHamperCustomer(receipt.customerId);
+    } catch {
+      throw new HamperCommitError(
+        'Đơn đã được ghi nhận, nhưng chưa thể kiểm tra lại thông tin khách hàng. Hãy kiểm tra kết nối rồi xác minh lại; không tạo đơn mới.',
+        'unknown',
+        'CUSTOMER_READ_BACK_UNAVAILABLE',
+      );
+    }
+    if (!matchesHamperCustomerDraft(savedCustomer, {
+      customerName: customerSelection.customerName,
+      customerPhone: customerSelection.customerPhone || null,
+    })) {
+      throw new HamperCommitError(
+        'Lần lưu trước đã gắn đơn với thông tin khách hàng khác. Đơn đã lưu vẫn được giữ nguyên; hãy mở danh sách để kiểm tra, không lưu lại.',
+        'unknown',
+        'CUSTOMER_REPLAY_IDENTITY_MISMATCH',
+      );
+    }
   }
 
   const context = await getHamperContext(receipt.contextId);

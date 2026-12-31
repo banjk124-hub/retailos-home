@@ -34,6 +34,26 @@ export type HamperReviewCustomerSelection =
   | { kind: 'existing'; customer: HamperCustomerProfile; destination: HamperReviewDestination | null }
   | { kind: 'new'; customerName: string; customerPhone: string };
 
+function normalizeCustomerName(value: string | null | undefined): string {
+  return (value ?? '').normalize('NFC').trim().replace(/\\s+/g, ' ').toLocaleLowerCase('vi-VN');
+}
+
+function normalizeCustomerPhone(value: string | null | undefined): string {
+  return (value ?? '').replace(/\\D/g, '');
+}
+
+/** Compare a re-entered Customer draft with the server profile during Save recovery. */
+export function matchesHamperCustomerDraft(
+  profile: HamperCustomerProfile | null,
+  draft: HamperCustomerDraft,
+): boolean {
+  if (!profile) return false;
+  const expectedName = normalizeCustomerName(draft.customerName);
+  return expectedName.length > 0
+    && normalizeCustomerName(profile.customerName) === expectedName
+    && normalizeCustomerPhone(profile.customerPhone) === normalizeCustomerPhone(draft.customerPhone);
+}
+
 function parseCustomer(value: unknown): HamperCustomerProfile | null {
   if (!value || typeof value !== 'object') return null;
   const entry = value as Record<string, unknown>;

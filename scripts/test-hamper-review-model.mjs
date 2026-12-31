@@ -15,6 +15,35 @@ const stockReviewJavascript = ts.transpile(stockReviewSource, { module: ts.Modul
 const javascript = compositionJavascript + '\n' + reviewJavascript + '\n' + contextReviewJavascript + '\n' + stockReviewJavascript;
 const model = await import('data:text/javascript;base64,' + Buffer.from(javascript).toString('base64'));
 
+const customerGatewaySource = fs.readFileSync('src/features/seasonal/hamper/hamperCustomerGateway.ts', 'utf8');
+const customerGatewayJavascript = ts.transpile(customerGatewaySource, {
+  module: ts.ModuleKind.ESNext,
+  target: ts.ScriptTarget.ES2022,
+}).replace("import { supabaseClient } from '../../auth/services/supabaseClient';", '');
+const customerGateway = await import('data:text/javascript;base64,' + Buffer.from(customerGatewayJavascript).toString('base64'));
+const savedCustomer = {
+  id: 'customer-1',
+  customerName: 'Nguyễn Văn An',
+  customerPhone: '0912 345 678',
+};
+assert.equal(customerGateway.matchesHamperCustomerDraft(savedCustomer, {
+  customerName: '  NGUYỄN   VĂN AN  ',
+  customerPhone: '0912345678',
+}), true, 'Equivalent re-entered name and phone match the saved Customer');
+assert.equal(customerGateway.matchesHamperCustomerDraft(savedCustomer, {
+  customerName: 'Nguyễn Văn Bình',
+  customerPhone: '0912345678',
+}), false, 'A different name must not be treated as the original Customer draft');
+assert.equal(customerGateway.matchesHamperCustomerDraft(savedCustomer, {
+  customerName: 'Nguyễn Văn An',
+  customerPhone: '0999999999',
+}), false, 'A different phone must not be treated as the original Customer draft');
+assert.equal(customerGateway.matchesHamperCustomerDraft(null, {
+  customerName: 'Nguyễn Văn An',
+  customerPhone: '0912345678',
+}), false, 'A missing saved Customer cannot confirm a retry');
+console.log('HMP Customer retry identity comparison matrix passed.');
+
 function line(overrides = {}) {
   return {
     rowId: 'row-1', name: 'Sản phẩm A', goldcode: '000123', barcode: '893000000001',
@@ -179,6 +208,10 @@ assert.match(presentation, /onCommit/);
 assert.match(presentation, /Lưu Hamper/);
 assert.match(presentation, /Kiểm tra lần lưu trước/);
 assert.match(workspace, /saveHamperContext/);
+const commitGateway = fs.readFileSync('src/features/seasonal/hamper/hamperCommitGateway.ts', 'utf8');
+assert.match(commitGateway, /getHamperCustomer, matchesHamperCustomerDraft/);
+assert.match(commitGateway, /CUSTOMER_REPLAY_IDENTITY_MISMATCH/);
+assert.match(commitGateway, /CUSTOMER_READ_BACK_UNAVAILABLE/);
 console.log('HMP-NEXT-02 existing modal choreography boundary and projection-only rendering contract passed.');
 
 const overflowReview = model.buildReview([line({ unitPrice: Number.MAX_SAFE_INTEGER, quantity: 2 })]);
