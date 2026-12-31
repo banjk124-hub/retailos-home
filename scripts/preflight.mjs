@@ -84,6 +84,11 @@ const checks = [
     args: ["scripts/test-hamper-context-review-routing-model.mjs"],
   },
   {
+    name: "HMP-R5/R6 field-aware three-way Context merge",
+    command: process.execPath,
+    args: ["scripts/test-hamper-three-way-merge.mjs"],
+  },
+  {
     name: "HMP-R5 frozen Context commit payload and stock evidence contract",
     command: process.execPath,
     args: ["scripts/test-hamper-commit-contract.mjs"],
