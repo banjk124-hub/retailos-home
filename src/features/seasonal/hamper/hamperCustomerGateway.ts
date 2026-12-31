@@ -11,9 +11,26 @@ export type HamperCustomerDraft = {
   customerPhone: string | null;
 };
 
+export type HamperCustomerContextSummary = {
+  contextId: string;
+  contextLabel: string | null;
+  requestedHamperQuantity: number | null;
+  budgetPerHamper: number | null;
+  giftSetCount: number;
+  physicalHamperCount: number;
+  productLineCount: number;
+  revision: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type HamperReviewDestination =
+  | { kind: 'new-context' }
+  | { kind: 'supplement'; context: HamperCustomerContextSummary };
+
 export type HamperReviewCustomerSelection =
   | { kind: 'none' }
-  | { kind: 'existing'; customer: HamperCustomerProfile }
+  | { kind: 'existing'; customer: HamperCustomerProfile; destination: HamperReviewDestination | null }
   | { kind: 'new'; customerName: string; customerPhone: string };
 
 function parseCustomer(value: unknown): HamperCustomerProfile | null {
@@ -55,4 +72,42 @@ export async function getHamperCustomer(customerId: string): Promise<HamperCusto
   const customer = parseCustomer(data);
   if (!customer) throw new Error('Hồ sơ khách hàng trả về không đúng cấu trúc.');
   return customer;
+}
+
+
+function parseCustomerContext(value: unknown): HamperCustomerContextSummary | null {
+  if (!value || typeof value !== 'object') return null;
+  const entry = value as Partial<HamperCustomerContextSummary>;
+  const nullableCount = (value: unknown) => value === null
+    || (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0);
+  if (typeof entry.contextId !== 'string' || !entry.contextId.trim()
+    || (entry.contextLabel !== null && typeof entry.contextLabel !== 'string')
+    || !nullableCount(entry.requestedHamperQuantity)
+    || !nullableCount(entry.budgetPerHamper)
+    || !Number.isSafeInteger(entry.giftSetCount) || (entry.giftSetCount ?? -1) < 1
+    || !Number.isSafeInteger(entry.physicalHamperCount) || (entry.physicalHamperCount ?? -1) < 1
+    || !Number.isSafeInteger(entry.productLineCount) || (entry.productLineCount ?? -1) < 1
+    || !Number.isSafeInteger(entry.revision) || (entry.revision ?? 0) < 1
+    || typeof entry.createdAt !== 'string' || !Number.isFinite(Date.parse(entry.createdAt))
+    || typeof entry.updatedAt !== 'string' || !Number.isFinite(Date.parse(entry.updatedAt))) return null;
+  return entry as HamperCustomerContextSummary;
+}
+
+/** Targeted, read-only list of supplement targets belonging to one selected Customer. */
+export async function getHamperCustomerContexts(customerId: string): Promise<HamperCustomerContextSummary[]> {
+  if (!customerId.trim()) throw new Error('Chưa chọn khách hàng để tải các đơn hiện có.');
+  if (!supabaseClient) throw new Error('Kết nối dữ liệu khách hàng chưa sẵn sàng.');
+  const { data, error } = await supabaseClient.rpc('get_hamper_customer_contexts', { p_customer_id: customerId });
+  if (error) throw new Error(error.message || 'Không thể tải các đơn Hamper của khách hàng.');
+  if (!data || typeof data !== 'object' || !Array.isArray((data as { contexts?: unknown }).contexts)) {
+    throw new Error('Danh sách đơn Hamper của khách hàng trả về không đúng cấu trúc.');
+  }
+  const contexts = (data as { contexts: unknown[] }).contexts.map(parseCustomerContext);
+  if (contexts.some((entry) => entry === null)) throw new Error('Có Context không đủ dữ liệu để xác minh.');
+  const ids = new Set<string>();
+  for (const entry of contexts as HamperCustomerContextSummary[]) {
+    if (ids.has(entry.contextId)) throw new Error('Danh sách Context có phần tử trùng lặp.');
+    ids.add(entry.contextId);
+  }
+  return contexts as HamperCustomerContextSummary[];
 }
