@@ -52,7 +52,7 @@ import './display-hamper-workspace.css';
 import './display-hamper-sessions.css';
 
 type Props = {
-  onBack: () => void;
+  onBack: (committedContextId?: string) => void;
   initialEditContextId?: string | null;
   initialSupplementContextId?: string | null;
   contextInvalidations?: Record<string, HamperContextInvalidation>;
@@ -1511,6 +1511,24 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, in
         });
         return;
       }
+      let customerNotice = '';
+      const locallySelectedCustomerId = reviewCustomerSelection.kind === 'existing'
+        ? reviewCustomerSelection.customer.id
+        : null;
+      if (latest.customerId !== locallySelectedCustomerId) {
+        const latestCustomer = latest.customerId ? await getHamperCustomer(latest.customerId) : null;
+        if (latest.customerId && !latestCustomer) {
+          throw new Error('The latest Customer association could not be verified.');
+        }
+        setReviewCustomerSelection(latestCustomer
+          ? { kind: 'existing', customer: latestCustomer }
+          : { kind: 'none' });
+        setReviewCustomerLocked(true);
+        customerNotice = latestCustomer
+          ? 'Khách hàng liên kết với đơn đã thay đổi trên thiết bị khác; rà soát đang dùng liên kết mới nhất.'
+          : 'Khách hàng đã được gỡ khỏi đơn trên thiết bị khác; rà soát đã cập nhật sang đơn không gắn khách hàng.';
+      }
+
       const remoteContext = toDisplayContextEditState(latest);
       const merged = mergeCommittedContextThreeWay(
         localContext.edit.base,
@@ -1522,7 +1540,10 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, in
       setStockAcknowledgementKeys([]);
       persistedFingerprintRef.current = null;
       if (merged.conflicts.length > 0) {
-        const message = 'Đơn này vừa được cập nhật ở nơi khác. Hãy chọn nội dung muốn giữ ở những mục đang khác nhau.';
+        const message = [
+          customerNotice,
+          'Đơn này vừa được cập nhật ở nơi khác. Hãy chọn nội dung muốn giữ ở những mục đang khác nhau.',
+        ].filter(Boolean).join(' ');
         setMergeReview({
           context: merged.context,
           conflicts: merged.conflicts,
@@ -1533,7 +1554,10 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, in
         setCommitState({ status: 'conflict', message, receipt: null });
         return;
       }
-      const message = 'Các thay đổi không trùng nhau đã được giữ lại. Hãy rà soát đơn rồi nhấn Lưu thay đổi.';
+      const message = [
+        customerNotice,
+        'Các thay đổi không trùng nhau đã được giữ lại. Hãy rà soát đơn rồi nhấn Lưu thay đổi.',
+      ].filter(Boolean).join(' ');
       setWorkingContext(merged.context);
       setMergeReview(null);
       setWorkingStateError(message);
@@ -1547,7 +1571,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, in
     } finally {
       editReconcileRef.current = false;
     }
-  }, [workingContext, contextInvalidations]);
+  }, [workingContext, contextInvalidations, reviewCustomerSelection]);
 
   useEffect(() => {
     const edit = workingContext?.edit;
@@ -1823,6 +1847,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, in
 
   const finishCommittedWorkingContext = async () => {
     if (commitState.status !== 'success') return;
+    const committedContextId = commitState.receipt?.contextId;
     const committedRequestId = pendingCommitRef.current?.requestId;
     const cleared = await discardActiveWorkingSession(committedRequestId);
     if (!cleared) {
@@ -1838,7 +1863,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, in
     setReviewCustomerSelection({ kind: 'none' });
     setReviewCustomerLocked(false);
     await closeDisplayOverlay('review', reviewDialogRef, () => setReviewOpen(false));
-    onBack();
+    onBack(committedContextId);
   };
 
   const openScanner = () => {
