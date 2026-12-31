@@ -136,8 +136,10 @@ function matchesSupplementStockEvidence(actual: unknown, expected: unknown): boo
   const expectedAssessments = expectedRecord.assessments;
   if (!Array.isArray(actualAssessments) || !Array.isArray(expectedAssessments)
     || actualAssessments.length < expectedAssessments.length) return false;
-  const { assessments: _actualAssessments, ...actualMetadata } = actualRecord;
-  const { assessments: _expectedAssessments, ...expectedMetadata } = expectedRecord;
+  const actualMetadata = { ...actualRecord };
+  const expectedMetadata = { ...expectedRecord };
+  delete actualMetadata.assessments;
+  delete expectedMetadata.assessments;
   return canonicalJson(actualMetadata) === canonicalJson(expectedMetadata)
     && canonicalJson(actualAssessments.slice(-expectedAssessments.length)) === canonicalJson(expectedAssessments);
 }
