@@ -178,7 +178,7 @@ $$;
 do $$
 declare before_count bigint; after_count bigint;
 begin
-  select count(*) into before_count from public.hamper_contexts;
+  select jsonb_array_length(public.get_hamper_picked_list()->'contexts') into before_count;
   begin
     perform public.save_hamper_context(
       '30000000-0000-4000-8000-000000000002','create',null,null,
@@ -186,7 +186,7 @@ begin
       {
         "customerId":null,"requestedHamperQuantity":1,"budgetPerHamper":null,
         "stockEvidence":{"snapshotReleaseId":"r","snapshotDate":"2026-12-31","assessments":[
-          {"rowId":"row-x","state":"shortage","acknowledged":false}
+          {"rowId":"row-x","sourceFingerprint":"fp","snapshotReleaseId":"r","snapshotDate":"2026-12-31","state":"shortage","requiredQuantity":1,"acknowledged":false}
         ]},
         "giftSets":[{"name":"Invalid","physicalQuantity":1,"lines":[{
           "catalogRowId":"row-x","sourceFingerprint":"fp","productName":"X","quantityPerHamper":1,
@@ -198,7 +198,7 @@ begin
     raise exception 'expected acknowledgement rejection';
   exception when sqlstate '22023' then null;
   end;
-  select count(*) into after_count from public.hamper_contexts;
+  select jsonb_array_length(public.get_hamper_picked_list()->'contexts') into after_count;
   if after_count <> before_count then raise exception 'rejected Save created a partial Context'; end if;
 end
 $$;
@@ -207,7 +207,7 @@ $$;
 do $
 declare before_count bigint; after_count bigint;
 begin
-  select count(*) into before_count from public.hamper_contexts;
+  select jsonb_array_length(public.get_hamper_picked_list()->'contexts') into before_count;
   begin
     perform public.save_hamper_context(
       '30000000-0000-4000-8000-000000000004','create',null,null,
@@ -225,17 +225,18 @@ begin
     raise exception 'expected missing assessment rejection';
   exception when sqlstate '22023' then null;
   end;
-  select count(*) into after_count from public.hamper_contexts;
+  select jsonb_array_length(public.get_hamper_picked_list()->'contexts') into after_count;
   if after_count <> before_count then raise exception 'missing assessment array created a Context'; end if;
 end
 $;
 
 -- Stale expected revision is rejected before any child mutation.
-do $$
-declare v_context_id uuid; before_lines bigint; after_lines bigint;
+do $
+declare v_context_id uuid; before_lines bigint; after_lines bigint; v_list jsonb;
 begin
-  select id into v_context_id from public.hamper_contexts limit 1;
-  select count(*) into before_lines from public.hamper_product_lines;
+  v_list := public.get_hamper_picked_list();
+  v_context_id := (v_list->'contexts'->0->>'contextId')::uuid;
+  before_lines := (v_list->'contexts'->0->>'productLineCount')::bigint;
   begin
     perform public.save_hamper_context(
       '30000000-0000-4000-8000-000000000003','edit',v_context_id,99,
@@ -243,7 +244,7 @@ begin
       {
         "customerId":null,"requestedHamperQuantity":4,"budgetPerHamper":250000,
         "stockEvidence":{"snapshotReleaseId":"release-2026-12-31","snapshotDate":"2026-12-31","assessments":[
-          {"rowId":"row-1","state":"sufficient","acknowledged":false}
+          {"rowId":"row-1","sourceFingerprint":"source-fingerprint-1","snapshotReleaseId":"release-2026-12-31","snapshotDate":"2026-12-31","state":"sufficient","requiredQuantity":4,"acknowledged":false}
         ]},
         "giftSets":[{"id":"40000000-0000-4000-8000-000000000001","name":"Changed",
           "physicalQuantity":4,"lines":[{"catalogRowId":"row-1","sourceFingerprint":"source-fingerprint-1",
@@ -255,7 +256,10 @@ begin
     raise exception 'expected stale revision rejection';
   exception when sqlstate '40001' then null;
   end;
-  select count(*) into after_lines from public.hamper_product_lines;
+  v_list := public.get_hamper_picked_list();
+  select (entry.value->>'productLineCount')::bigint into after_lines
+  from pg_catalog.jsonb_array_elements(v_list->'contexts') as entry(value)
+  where (entry.value->>'contextId')::uuid = v_context_id;
   if after_lines <> before_lines then raise exception 'stale Save wrote Product Lines'; end if;
 end
 $$;
