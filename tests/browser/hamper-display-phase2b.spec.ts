@@ -1429,6 +1429,8 @@ test('Hamper Review requires an explicit Customer Context destination and preser
   const target = selected.locator('.display-hamper__review-context-list button');
   await expect(target).toBeVisible();
   await expect(target).toContainText('Đơn Hamper tháng 12');
+  await expect(target).toContainText('Yêu cầu 2 Hamper');
+  await expect(target).toContainText('150.000 ₫ / Hamper');
   await target.click();
   await expect(selected).toHaveAttribute('data-review-route', 'existing-customer-supplement');
   await expect(review.getByRole('button', { name: 'Bổ sung vào đơn' })).toBeEnabled();
