@@ -531,12 +531,17 @@ async function runHamperJourney(
       const list = element.querySelector<HTMLElement>('.display-hamper__results');
       if (!list) throw new Error('Search results must retain a bounded scroll owner while the keyboard is open.');
       const listRect = list.getBoundingClientRect();
+      const composition = element.querySelector<HTMLElement>('.display-hamper__composition');
+      const compositionRect = composition?.getBoundingClientRect();
       const paddingBottom = Number.parseFloat(getComputedStyle(element).paddingBottom) || 0;
       return {
         rootHeight: rootRect.height,
         visibleViewportHeight: window.visualViewport?.height ?? window.innerHeight,
         listHeight: listRect.height,
+        listTop: listRect.top,
         listBottom: listRect.bottom,
+        compositionBottom: compositionRect?.bottom ?? Number.POSITIVE_INFINITY,
+        compositionPosition: composition ? getComputedStyle(composition).position : 'missing',
         usableBottom: rootRect.bottom - paddingBottom,
         rootOverflowY: getComputedStyle(element).overflowY,
         listOverflowY: getComputedStyle(list).overflowY,
@@ -547,6 +552,9 @@ async function runHamperJourney(
     expect(keyboardGeometry.rootOverflowY).toBe('hidden');
     expect(keyboardGeometry.listOverflowY).toBe('auto');
     expect(keyboardGeometry.listBottom).toBeLessThanOrEqual(keyboardGeometry.usableBottom + 1);
+    expect(keyboardGeometry.compositionPosition, 'The active Hamper strip must stay in normal flow while iOS keyboard is open').toBe('static');
+    expect(keyboardGeometry.listTop, 'Search results must begin after the active Hamper strip, not underneath it').toBeGreaterThanOrEqual(keyboardGeometry.compositionBottom - 1);
+    await expect(page.locator('.display-hamper-basket')).toBeHidden();
 
     await compositionToggle.click();
     await expect(root).toHaveAttribute('data-mobile-composition-expanded', 'true');
