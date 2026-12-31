@@ -8,6 +8,10 @@ import {
   type HamperReviewCustomerSelection,
 } from './hamperCustomerGateway';
 
+const formatContextBudget = (value: number | null): string => value === null
+  ? 'Chưa đặt ngân sách'
+  : new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(value) + ' ₫ / Hamper';
+
 type Props = {
   selection: HamperReviewCustomerSelection;
   onChange: (selection: HamperReviewCustomerSelection) => void;
@@ -229,7 +233,8 @@ export function HamperReviewCustomerSection({ selection, onChange, locked = fals
                           onClick={() => onChange({ ...selection, destination: { kind: 'supplement', context } })}
                         >
                           <span><strong>{context.contextLabel || 'Đơn Hamper'}</strong><small>{new Date(context.createdAt).toLocaleDateString('vi-VN')} · Cập nhật {new Date(context.updatedAt).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })}</small></span>
-                          <span><strong>{context.giftSetCount} cấu hình · {context.physicalHamperCount} Hamper</strong><small>{context.productLineCount} dòng sản phẩm · Revision {context.revision}</small></span>
+                          <span><strong>{context.giftSetCount} cấu hình · {context.physicalHamperCount} Hamper</strong><small>{context.productLineCount} dòng sản phẩm · Revision {context.revision}</small>
+                            <small>{context.requestedHamperQuantity === null ? 'Chưa có số lượng yêu cầu' : `Yêu cầu ${context.requestedHamperQuantity} Hamper`} · {formatContextBudget(context.budgetPerHamper)}</small></span>
                         </button>
                       ))}
                     </div>
