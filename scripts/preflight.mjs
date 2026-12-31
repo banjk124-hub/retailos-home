@@ -89,6 +89,11 @@ const checks = [
     args: ["scripts/test-hamper-commit-contract.mjs"],
   },
   {
+    name: "HMP-R5 Picked List, verified cache, recovery and RPC boundary",
+    command: process.execPath,
+    args: ["scripts/test-hamper-picked-list-contract.mjs"],
+  },
+  {
     name: "HMP-R4 frontend-first boundary and local Customer PII isolation",
     command: process.execPath,
     args: ["scripts/test-hamper-r4-frontend-boundary.mjs"],
