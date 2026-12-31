@@ -97,6 +97,7 @@ export function HamperPickedList({ refreshToken, onEdit, onDeleteGiftSet, onInva
   const [deletingGiftSetId, setDeletingGiftSetId] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState('');
   const catchUpTimerRef = useRef<number | null>(null);
+  const deleteDialogRef = useRef<HTMLDivElement | null>(null);
   const inFlightRef = useRef<Promise<void> | null>(null);
   const queuedCatchUpRef = useRef(false);
   const mountedRef = useRef(true);
@@ -214,6 +215,37 @@ export function HamperPickedList({ refreshToken, onEdit, onDeleteGiftSet, onInva
     : null;
   const pendingGiftSet = pendingEntry?.context.giftSets.find((giftSet) => giftSet.id === pendingDelete?.giftSetId) ?? null;
 
+  useEffect(() => {
+    if (!pendingDelete) return;
+    const dialog = deleteDialogRef.current;
+    if (!dialog) return;
+    const focusable = () => Array.from(dialog.querySelectorAll<HTMLButtonElement>(
+      'button:not([disabled])',
+    ));
+    focusable()[0]?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !deletingGiftSetId) {
+        event.preventDefault();
+        setPendingDelete(null);
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const nodes = focusable();
+      if (nodes.length === 0) return;
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => document.removeEventListener('keydown', onKeyDown, true);
+  }, [pendingDelete, deletingGiftSetId]);
+
   return (
     <div className="hamper-picked-list" aria-live="polite">
       <div className="hamper-picked-list__toolbar">
@@ -326,11 +358,11 @@ export function HamperPickedList({ refreshToken, onEdit, onDeleteGiftSet, onInva
       )}
 
       {pendingDelete && pendingEntry && (
-        <div className="hamper-picked-list__delete-confirm" role="alertdialog" aria-modal="true" aria-labelledby="hamper-picked-delete-title">
+        <div ref={deleteDialogRef} className="hamper-picked-list__delete-confirm" role="alertdialog" aria-modal="true" aria-labelledby="hamper-picked-delete-title" aria-describedby="hamper-picked-delete-description" tabIndex={-1}>
           <div>
             <span>XÁC NHẬN XÓA DỮ LIỆU CHUNG</span>
             <strong id="hamper-picked-delete-title">Xóa “{pendingGiftSet?.name || 'Gift Set'}”?</strong>
-            <p>{pendingEntry.giftSetCount === 1
+            <p id="hamper-picked-delete-description">{pendingEntry.giftSetCount === 1
               ? 'Đây là Gift Set cuối cùng. Xóa cấu hình này sẽ xóa toàn bộ Context khỏi Picked List.'
               : 'Chỉ Gift Set được chọn và các Product Line thuộc nó bị xóa. Những Gift Set còn lại được giữ nguyên.'}</p>
             {deleteError && <small role="alert">{deleteError}</small>}
