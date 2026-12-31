@@ -48,6 +48,11 @@ assert.match(customerPresentation, /destination: \{ kind: 'supplement-select' \}
 assert.match(customerPresentation, /customerName: selection\.kind === 'new' \? selection\.customerName : ''/);
 assert.match(customerPresentation, /setContexts\(\[\]\);\s+setContextsLoading\(true\)/);
 assert.match(displayWorkspace, /destination\?\.kind !== 'new-context'/);
+assert.match(displayWorkspace, /customerId: reviewCustomerSelection\.kind === 'existing' \? reviewCustomerSelection\.customer\.id : null/);
+assert.match(displayWorkspace, /frozen\.payload\.customerId !== reviewCustomerSelection\.customer\.id/);
+assert.match(displayWorkspace, /Chưa có biên nhận xác minh/);
+assert.match(commitGateway, /payload\.customerId \?\? null\) !== selectedCustomerId/);
+assert.match(commitGateway, /SUPPLEMENT_DESTINATION_MISMATCH/);
 assert.match(reviewPresentation, /reviewCustomerSelection\.destination\?\.kind !== 'supplement'/);
 assert.match(reviewPresentation, /'Bổ sung vào đơn'/);
 assert.match(customerGateway, /never in IndexedDB/);
