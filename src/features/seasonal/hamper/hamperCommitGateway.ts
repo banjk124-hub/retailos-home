@@ -127,6 +127,21 @@ function sameNullableInteger(actual: unknown, expected: number | null): boolean 
     : typeof actual === 'number' && Number.isSafeInteger(actual) && actual === expected;
 }
 
+function matchesSupplementStockEvidence(actual: unknown, expected: unknown): boolean {
+  if (!actual || typeof actual !== 'object' || Array.isArray(actual)
+    || !expected || typeof expected !== 'object' || Array.isArray(expected)) return false;
+  const actualRecord = actual as Record<string, unknown>;
+  const expectedRecord = expected as Record<string, unknown>;
+  const actualAssessments = actualRecord.assessments;
+  const expectedAssessments = expectedRecord.assessments;
+  if (!Array.isArray(actualAssessments) || !Array.isArray(expectedAssessments)
+    || actualAssessments.length < expectedAssessments.length) return false;
+  const { assessments: _actualAssessments, ...actualMetadata } = actualRecord;
+  const { assessments: _expectedAssessments, ...expectedMetadata } = expectedRecord;
+  return canonicalJson(actualMetadata) === canonicalJson(expectedMetadata)
+    && canonicalJson(actualAssessments.slice(-expectedAssessments.length)) === canonicalJson(expectedAssessments);
+}
+
 function isCommittedContext(value: unknown): value is HamperCommittedContext {
   if (!value || typeof value !== 'object') return false;
   const context = value as Partial<HamperCommittedContext>;
@@ -158,7 +173,9 @@ function matchesCommittedPayload(
     || (operation !== 'supplement'
       && (!sameNullableInteger(context.requestedHamperQuantity, payload.requestedHamperQuantity)
         || !sameNullableInteger(context.budgetPerHamper, payload.budgetPerHamper)))
-    || canonicalJson(context.stockEvidence) !== canonicalJson(payload.stockEvidence)
+    || (operation === 'supplement'
+      ? !matchesSupplementStockEvidence(context.stockEvidence, payload.stockEvidence)
+      : canonicalJson(context.stockEvidence) !== canonicalJson(payload.stockEvidence))
     || !Array.isArray(context.giftSets)
     || (operation === 'supplement'
       ? context.giftSets.length < payload.giftSets.length
