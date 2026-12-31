@@ -508,7 +508,7 @@ export async function readDisplayPendingCommitIntentForUser<T = unknown>(
   if (!userId.trim()) return null;
   const db = await openDatabase();
   try {
-    return await new Promise((resolve, reject) => {
+    return await new Promise<{ sessionId: string; requestId: string; createdAt: string; payload: T } | null>((resolve, reject) => {
       const tx = db.transaction(PENDING_COMMIT_STORE, 'readonly');
       const request = tx.objectStore(PENDING_COMMIT_STORE).getAll();
       request.onsuccess = () => {
