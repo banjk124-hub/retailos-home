@@ -35,11 +35,11 @@ export type HamperReviewCustomerSelection =
   | { kind: 'new'; customerName: string; customerPhone: string };
 
 function normalizeCustomerName(value: string | null | undefined): string {
-  return (value ?? '').normalize('NFC').trim().replace(/\\s+/g, ' ').toLocaleLowerCase('vi-VN');
+  return (value ?? '').normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('vi-VN');
 }
 
 function normalizeCustomerPhone(value: string | null | undefined): string {
-  return (value ?? '').replace(/\\D/g, '');
+  return (value ?? '').replace(/\D/g, '');
 }
 
 /** Compare a re-entered Customer draft with the server profile during Save recovery. */
