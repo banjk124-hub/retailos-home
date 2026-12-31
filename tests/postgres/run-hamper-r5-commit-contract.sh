@@ -380,6 +380,7 @@ declare
   v_context_id uuid;
   v_revision bigint;
   v_payload jsonb;
+  v_after_context jsonb;
   before_count bigint;
   after_count bigint;
   after_revision bigint;
@@ -404,8 +405,8 @@ begin
     if sqlerrm <> 'ROLLBACK_BROADCAST_FIXTURE' then raise; end if;
   end;
   select count(*) into after_count from realtime.messages;
-  select revision into after_revision
-  from public.hamper_contexts where id=v_context_id;
+  v_after_context := public.get_hamper_context(v_context_id);
+  after_revision := (v_after_context->>'revision')::bigint;
   if after_count <> before_count or after_revision <> v_revision then
     raise exception 'Rolled-back RPC edit leaked state or Broadcast';
   end if;
