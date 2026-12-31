@@ -636,7 +636,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
                 onDetachCustomer={detachPickedCustomer}
                 onDeleteCustomer={deletePickedCustomer}
                 onInvalidation={handleHamperInvalidation}
-                focusContextId={focusPickedContextId}
+                focusContextId={displayPhase === 'closed' ? focusPickedContextId : null}
                 onFocusHandled={handlePickedFocusHandled}
               />
             </section>
