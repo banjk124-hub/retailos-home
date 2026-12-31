@@ -56,7 +56,7 @@ assert.doesNotMatch(customerPresentation, /getHamperCustomerContexts|review-cont
 assert.match(displayWorkspace, /destination\?\.kind !== 'new-context'/);
 assert.match(displayWorkspace, /customerId: reviewCustomerSelection\.kind === 'existing' \? reviewCustomerSelection\.customer\.id : null/);
 assert.match(displayWorkspace, /frozen\.payload\.customerId !== reviewCustomerSelection\.customer\.id/);
-assert.match(displayWorkspace, /Chưa có biên nhận xác minh/);
+assert.match(displayWorkspace, /Chưa xác định được lần lưu trước\. Hãy chọn lại đúng khách hàng để tiếp tục kiểm tra; không tạo thêm đơn/);
 assert.match(commitGateway, /payload\.customerId \?\? null\) !== selectedCustomerId/);
 assert.match(commitGateway, /SUPPLEMENT_DESTINATION_MISMATCH/);
 assert.match(commitGateway, /const rejectedCodes = new Set\(\['22003'/);
