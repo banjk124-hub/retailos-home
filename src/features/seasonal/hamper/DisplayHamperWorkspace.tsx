@@ -1413,7 +1413,10 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
         if (typeof crypto === 'undefined' || typeof crypto.randomUUID !== 'function') {
           throw new HamperCommitError('Thiết bị chưa hỗ trợ tạo khóa giao dịch an toàn.', 'rejected', 'IDEMPOTENCY_KEY_UNAVAILABLE');
         }
-        const payload = buildHamperCommitPayload(workingContext, stockReview, catalogSourceMeta);
+        const payload = {
+          ...buildHamperCommitPayload(workingContext, stockReview, catalogSourceMeta),
+          customerId: reviewCustomerSelection.kind === 'existing' ? reviewCustomerSelection.customer.id : null,
+        };
         const command: HamperCommitCommand = workingContext.edit
           ? {
             operation: 'edit',
@@ -1451,13 +1454,23 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
           setCommitState({ status: 'success', message: 'Đã xác minh yêu cầu Save trước đó trên máy chủ. Không tạo thêm giao dịch.', receipt: resolved });
           return;
         }
-        await clearDisplayPendingCommitIntent(scopeId, sessionId, pendingCommitRef.current.requestId);
-        pendingCommitRef.current = null;
-        setCommitState({ status: 'idle', message: 'Máy chủ xác nhận yêu cầu trước chưa được ghi nhận. Hãy chọn lại hoặc nhập lại khách hàng rồi lưu; hệ thống không tự chuyển thành Hamper đơn.', receipt: null });
+        // A missing receipt is not proof that the original request never reached
+        // PostgreSQL. Keep the same idempotency key and let the employee reselect
+        // the same Customer (opaque ID) or re-enter the Customer draft before retry.
+        setCommitState({
+          status: 'idle',
+          message: frozen.customerAction === 'existing'
+            ? 'Chưa có biên nhận xác minh. Hãy chọn lại đúng khách hàng và đích Context; hệ thống sẽ tiếp tục bằng cùng khóa Save cũ.'
+            : 'Chưa có biên nhận xác minh. Hãy nhập lại thông tin khách hàng đã dùng; hệ thống sẽ tiếp tục bằng cùng khóa Save cũ.',
+          receipt: null,
+        });
         return;
       }
-      if (frozen.customerAction !== reviewCustomerSelection.kind) {
-        throw new HamperCommitError('Lựa chọn khách hàng đã thay đổi so với yêu cầu Save đang chờ. Hãy xác minh yêu cầu cũ trước khi thay đổi.', 'unknown', 'CUSTOMER_INTENT_MISMATCH');
+      if (frozen.customerAction !== reviewCustomerSelection.kind
+        || (frozen.customerAction === 'existing'
+          && (reviewCustomerSelection.kind !== 'existing'
+            || frozen.payload.customerId !== reviewCustomerSelection.customer.id))) {
+        throw new HamperCommitError('Lựa chọn khách hàng không khớp với yêu cầu Save đang chờ. Hãy chọn lại đúng khách hàng; không tạo khóa giao dịch mới.', 'unknown', 'CUSTOMER_INTENT_MISMATCH');
       }
       setCommitState({ status: 'saving', message: '', receipt: null });
       const result = await saveHamperContext(
