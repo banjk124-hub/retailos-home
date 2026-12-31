@@ -1,0 +1,664 @@
+-- HMP-R5-01: authoritative Context/Gift Set aggregate and idempotent Save.
+-- Additive DEV implementation. No legacy Hamper tables/RPCs are restored.
+create table public.hamper_customers (
+  id uuid primary key default gen_random_uuid(),
+  customer_name text,
+  customer_phone text,
+  company_name text,
+  tax_id text,
+  created_by uuid not null references auth.users(id),
+  updated_by uuid not null references auth.users(id),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint hamper_customers_name_length check (
+    customer_name is null or char_length(btrim(customer_name)) between 1 and 120
+  ),
+  constraint hamper_customers_phone_length check (
+    customer_phone is null or char_length(btrim(customer_phone)) between 1 and 40
+  ),
+  constraint hamper_customers_company_length check (
+    company_name is null or char_length(btrim(company_name)) between 1 and 120
+  ),
+  constraint hamper_customers_tax_id_length check (
+    tax_id is null or char_length(btrim(tax_id)) between 1 and 40
+  ),
+  constraint hamper_customers_has_identity check (
+    nullif(btrim(customer_name), '') is not null
+    or nullif(btrim(customer_phone), '') is not null
+  )
+);
+
+create table public.hamper_contexts (
+  id uuid primary key default gen_random_uuid(),
+  customer_id uuid references public.hamper_customers(id) on delete cascade,
+  requested_hamper_quantity integer,
+  budget_per_hamper bigint,
+  revision bigint not null default 1 check (revision > 0),
+  stock_evidence jsonb not null default '{}'::jsonb
+    check (jsonb_typeof(stock_evidence) = 'object'),
+  created_by uuid not null references auth.users(id),
+  updated_by uuid not null references auth.users(id),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint hamper_contexts_requested_quantity check (
+    requested_hamper_quantity is null or requested_hamper_quantity > 0
+  ),
+  constraint hamper_contexts_budget check (
+    budget_per_hamper is null or budget_per_hamper >= 0
+  )
+);
+create index hamper_contexts_customer_updated_idx
+  on public.hamper_contexts (customer_id, updated_at desc);
+create index hamper_contexts_updated_idx
+  on public.hamper_contexts (updated_at desc);
+
+create table public.hamper_gift_sets (
+  id uuid primary key default gen_random_uuid(),
+  context_id uuid not null references public.hamper_contexts(id) on delete cascade,
+  name text not null check (char_length(btrim(name)) between 1 and 80),
+  physical_quantity integer not null check (physical_quantity > 0),
+  budget_override_per_hamper bigint,
+  sort_order integer not null default 0 check (sort_order >= 0),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint hamper_gift_sets_budget check (
+    budget_override_per_hamper is null or budget_override_per_hamper >= 0
+  )
+);
+create index hamper_gift_sets_context_order_idx
+  on public.hamper_gift_sets (context_id, sort_order, created_at, id);
+
+create table public.hamper_product_lines (
+  id uuid primary key default gen_random_uuid(),
+  gift_set_id uuid not null references public.hamper_gift_sets(id) on delete cascade,
+  catalog_row_id text not null check (char_length(btrim(catalog_row_id)) between 1 and 240),
+  source_fingerprint text not null check (char_length(btrim(source_fingerprint)) between 1 and 240),
+  goldcode text not null default '',
+  barcode text not null default '',
+  product_name text not null check (char_length(btrim(product_name)) between 1 and 240),
+  quantity_per_hamper integer not null check (quantity_per_hamper > 0),
+  applied_unit_price bigint not null check (applied_unit_price >= 0),
+  regular_unit_price bigint,
+  discount_percentage numeric(6,3),
+  raw_display_price text not null check (char_length(btrim(raw_display_price)) between 1 and 500),
+  promotion_note text,
+  price_presentation text not null default 'single'
+    check (price_presentation in ('single','promotion','member','tiered','unresolved')),
+  snapshot_release_id text not null check (char_length(btrim(snapshot_release_id)) between 1 and 160),
+  snapshot_date date not null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint hamper_product_lines_regular_price check (
+    regular_unit_price is null or regular_unit_price >= applied_unit_price
+  ),
+  constraint hamper_product_lines_discount check (
+    discount_percentage is null or (discount_percentage >= 0 and discount_percentage <= 100)
+  ),
+  constraint hamper_product_lines_unique_source unique (gift_set_id, catalog_row_id)
+);
+create index hamper_product_lines_gift_set_idx
+  on public.hamper_product_lines (gift_set_id, created_at, id);
+
+create table private.hamper_mutations (
+  actor_user_id uuid not null references auth.users(id),
+  request_id uuid not null,
+  operation text not null check (operation in ('create','supplement','edit')),
+  payload_hash text not null check (payload_hash ~ '^[0-9a-f]{64}$'),
+  result jsonb,
+  created_at timestamptz not null default now(),
+  primary key (actor_user_id, request_id)
+);
+alter table private.hamper_mutations enable row level security;
+revoke all on table private.hamper_mutations from public, anon, authenticated;
+grant all on table private.hamper_mutations to service_role;
+
+create table private.hamper_audit_log (
+  id bigint generated always as identity primary key,
+  actor_user_id uuid not null references auth.users(id),
+  operation text not null,
+  aggregate_type text not null check (aggregate_type in ('context','customer')),
+  aggregate_id uuid not null,
+  before_revision bigint,
+  after_revision bigint,
+  request_id uuid not null,
+  created_at timestamptz not null default now()
+);
+alter table private.hamper_audit_log enable row level security;
+revoke all on table private.hamper_audit_log from public, anon, authenticated;
+grant all on table private.hamper_audit_log to service_role;
+create index hamper_audit_log_aggregate_idx
+  on private.hamper_audit_log (aggregate_type, aggregate_id, created_at desc);
+create index hamper_audit_log_actor_idx
+  on private.hamper_audit_log (actor_user_id, created_at desc);
+
+alter table public.hamper_customers enable row level security;
+alter table public.hamper_contexts enable row level security;
+alter table public.hamper_gift_sets enable row level security;
+alter table public.hamper_product_lines enable row level security;
+
+revoke all on table
+  public.hamper_customers,
+  public.hamper_contexts,
+  public.hamper_gift_sets,
+  public.hamper_product_lines
+from public, anon, authenticated;
+grant all on table
+  public.hamper_customers,
+  public.hamper_contexts,
+  public.hamper_gift_sets,
+  public.hamper_product_lines
+to service_role;
+
+create policy hamper_customers_read_operational
+  on public.hamper_customers for select to authenticated
+  using ((select private.retailos_can_access_operational_data()));
+create policy hamper_contexts_read_operational
+  on public.hamper_contexts for select to authenticated
+  using ((select private.retailos_can_access_operational_data()));
+create policy hamper_gift_sets_read_operational
+  on public.hamper_gift_sets for select to authenticated
+  using (
+    (select private.retailos_can_access_operational_data())
+    and exists (
+      select 1 from public.hamper_contexts c where c.id = context_id
+    )
+  );
+create policy hamper_product_lines_read_operational
+  on public.hamper_product_lines for select to authenticated
+  using (
+    (select private.retailos_can_access_operational_data())
+    and exists (
+      select 1
+      from public.hamper_gift_sets gs
+      join public.hamper_contexts c on c.id = gs.context_id
+      where gs.id = gift_set_id
+    )
+  );
+
+create or replace function private.hamper_context_json(p_context_id uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+declare
+  v_context public.hamper_contexts%rowtype;
+  v_result jsonb;
+begin
+  select * into v_context
+  from public.hamper_contexts c
+  where c.id = p_context_id;
+  if not found then return null; end if;
+
+  select pg_catalog.jsonb_build_object(
+    'id', v_context.id,
+    'customerId', v_context.customer_id,
+    'customer', case when customer.id is null then null else pg_catalog.jsonb_build_object(
+      'id', customer.id,
+      'name', customer.customer_name,
+      'phone', customer.customer_phone,
+      'companyName', customer.company_name,
+      'taxId', customer.tax_id
+    ) end,
+    'requestedHamperQuantity', v_context.requested_hamper_quantity,
+    'budgetPerHamper', v_context.budget_per_hamper,
+    'revision', v_context.revision,
+    'stockEvidence', v_context.stock_evidence,
+    'createdAt', v_context.created_at,
+    'updatedAt', v_context.updated_at,
+    'giftSets', coalesce((
+      select pg_catalog.jsonb_agg(
+        pg_catalog.jsonb_build_object(
+          'id', gs.id,
+          'name', gs.name,
+          'physicalQuantity', gs.physical_quantity,
+          'budgetOverridePerHamper', gs.budget_override_per_hamper,
+          'sortOrder', gs.sort_order,
+          'createdAt', gs.created_at,
+          'updatedAt', gs.updated_at,
+          'lines', coalesce((
+            select pg_catalog.jsonb_agg(
+              pg_catalog.jsonb_build_object(
+                'id', pl.id,
+                'catalogRowId', pl.catalog_row_id,
+                'sourceFingerprint', pl.source_fingerprint,
+                'goldcode', pl.goldcode,
+                'barcode', pl.barcode,
+                'productName', pl.product_name,
+                'quantityPerHamper', pl.quantity_per_hamper,
+                'appliedUnitPrice', pl.applied_unit_price,
+                'regularUnitPrice', pl.regular_unit_price,
+                'discountPercentage', pl.discount_percentage,
+                'rawDisplayPrice', pl.raw_display_price,
+                'promotionNote', pl.promotion_note,
+                'pricePresentation', pl.price_presentation,
+                'snapshotReleaseId', pl.snapshot_release_id,
+                'snapshotDate', pl.snapshot_date
+              )
+              order by pl.created_at, pl.id
+            )
+            from public.hamper_product_lines pl
+            where pl.gift_set_id = gs.id
+          ), '[]'::jsonb)
+        )
+        order by gs.sort_order, gs.created_at, gs.id
+      )
+      from public.hamper_gift_sets gs
+      where gs.context_id = v_context.id
+    ), '[]'::jsonb)
+  )
+  into v_result
+  from public.hamper_customers customer
+  where customer.id = v_context.customer_id;
+
+  if v_result is null then
+    select pg_catalog.jsonb_build_object(
+      'id', v_context.id,
+      'customerId', v_context.customer_id,
+      'customer', null,
+      'requestedHamperQuantity', v_context.requested_hamper_quantity,
+      'budgetPerHamper', v_context.budget_per_hamper,
+      'revision', v_context.revision,
+      'stockEvidence', v_context.stock_evidence,
+      'createdAt', v_context.created_at,
+      'updatedAt', v_context.updated_at,
+      'giftSets', coalesce((
+        select pg_catalog.jsonb_agg(
+          pg_catalog.jsonb_build_object(
+            'id', gs.id,
+            'name', gs.name,
+            'physicalQuantity', gs.physical_quantity,
+            'budgetOverridePerHamper', gs.budget_override_per_hamper,
+            'sortOrder', gs.sort_order,
+            'createdAt', gs.created_at,
+            'updatedAt', gs.updated_at,
+            'lines', coalesce((
+              select pg_catalog.jsonb_agg(
+                pg_catalog.jsonb_build_object(
+                  'id', pl.id,
+                  'catalogRowId', pl.catalog_row_id,
+                  'sourceFingerprint', pl.source_fingerprint,
+                  'goldcode', pl.goldcode,
+                  'barcode', pl.barcode,
+                  'productName', pl.product_name,
+                  'quantityPerHamper', pl.quantity_per_hamper,
+                  'appliedUnitPrice', pl.applied_unit_price,
+                  'regularUnitPrice', pl.regular_unit_price,
+                  'discountPercentage', pl.discount_percentage,
+                  'rawDisplayPrice', pl.raw_display_price,
+                  'promotionNote', pl.promotion_note,
+                  'pricePresentation', pl.price_presentation,
+                  'snapshotReleaseId', pl.snapshot_release_id,
+                  'snapshotDate', pl.snapshot_date
+                )
+                order by pl.created_at, pl.id
+              )
+              from public.hamper_product_lines pl
+              where pl.gift_set_id = gs.id
+            ), '[]'::jsonb)
+          )
+          order by gs.sort_order, gs.created_at, gs.id
+        )
+        from public.hamper_gift_sets gs
+        where gs.context_id = v_context.id
+      ), '[]'::jsonb)
+    ) into v_result;
+  end if;
+  return v_result;
+end;
+$function$;
+
+revoke all on function private.hamper_context_json(uuid) from public, anon, authenticated;
+grant execute on function private.hamper_context_json(uuid) to authenticated;
+
+create or replace function private.save_hamper_context_impl(
+  p_request_id uuid,
+  p_operation text,
+  p_context_id uuid,
+  p_expected_revision bigint,
+  p_payload jsonb
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_actor_id uuid;
+  v_context public.hamper_contexts%rowtype;
+  v_customer_id uuid;
+  v_payload_hash text;
+  v_existing_hash text;
+  v_existing_result jsonb;
+  v_claimed integer;
+  v_context_id uuid;
+  v_before_revision bigint;
+  v_after_revision bigint;
+  v_gift_set jsonb;
+  v_line jsonb;
+  v_gift_set_id uuid;
+  v_line_id uuid;
+  v_gift_set_count integer;
+  v_line_count integer;
+  v_evidence jsonb;
+  v_result jsonb;
+begin
+  v_actor_id := (select auth.uid());
+  if v_actor_id is null or not (select private.retailos_can_access_operational_data()) then
+    raise exception 'Operational employee session required.' using errcode = '42501';
+  end if;
+  if p_request_id is null then
+    raise exception 'IDEMPOTENCY_KEY_REQUIRED' using errcode = '22023';
+  end if;
+  if p_operation not in ('create','supplement','edit') then
+    raise exception 'INVALID_CONTEXT_OPERATION' using errcode = '22023';
+  end if;
+  if p_payload is null or pg_catalog.jsonb_typeof(p_payload) <> 'object' then
+    raise exception 'INVALID_CONTEXT_PAYLOAD' using errcode = '22023';
+  end if;
+
+  v_payload_hash := pg_catalog.encode(
+    extensions.digest(
+      pg_catalog.convert_to(
+        pg_catalog.jsonb_build_object(
+          'operation', p_operation,
+          'contextId', p_context_id,
+          'expectedRevision', p_expected_revision,
+          'payload', p_payload
+        )::text,
+        'UTF8'
+      ),
+      'sha256'
+    ),
+    'hex'
+  );
+
+  insert into private.hamper_mutations (
+    actor_user_id, request_id, operation, payload_hash
+  ) values (
+    v_actor_id, p_request_id, p_operation, v_payload_hash
+  )
+  on conflict (actor_user_id, request_id) do nothing;
+  get diagnostics v_claimed = row_count;
+
+  if v_claimed = 0 then
+    select m.payload_hash, m.result
+    into v_existing_hash, v_existing_result
+    from private.hamper_mutations m
+    where m.actor_user_id = v_actor_id and m.request_id = p_request_id
+    for update;
+    if v_existing_hash is distinct from v_payload_hash then
+      raise exception 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD' using errcode = '22000';
+    end if;
+    if v_existing_result is null then
+      raise exception 'IDEMPOTENCY_RESULT_PENDING' using errcode = '40001';
+    end if;
+    return v_existing_result || pg_catalog.jsonb_build_object('replayed', true);
+  end if;
+
+  v_customer_id := nullif(p_payload->>'customerId','')::uuid;
+  if v_customer_id is not null and not exists (
+    select 1 from public.hamper_customers c where c.id = v_customer_id
+  ) then
+    raise exception 'CUSTOMER_NOT_FOUND' using errcode = 'P0002';
+  end if;
+  v_evidence := p_payload->'stockEvidence';
+  if pg_catalog.jsonb_typeof(v_evidence) <> 'object'
+    or nullif(v_evidence->>'snapshotReleaseId','') is null
+    or nullif(v_evidence->>'snapshotDate','') is null
+    or pg_catalog.jsonb_typeof(v_evidence->'assessments') <> 'array'
+  then
+    raise exception 'STOCK_EVIDENCE_REQUIRED' using errcode = '22023';
+  end if;
+  if exists (
+    select 1
+    from pg_catalog.jsonb_array_elements(v_evidence->'assessments') as assessment(value)
+    where assessment.value->>'state' = 'not-attributable'
+      or (
+        assessment.value->>'state' in ('shortage','unknown')
+        and coalesce((assessment.value->>'acknowledged')::boolean, false) = false
+      )
+  ) then
+    raise exception 'STOCK_EXCEPTION_ACKNOWLEDGEMENT_REQUIRED' using errcode = '22023';
+  end if;
+  if pg_catalog.jsonb_typeof(p_payload->'giftSets') <> 'array'
+    or pg_catalog.jsonb_array_length(p_payload->'giftSets') < 1
+  then
+    raise exception 'GIFT_SET_REQUIRED' using errcode = '22023';
+  end if;
+
+  if p_operation = 'create' then
+    if p_context_id is not null or p_expected_revision is not null then
+      raise exception 'CREATE_MUST_NOT_TARGET_EXISTING_CONTEXT' using errcode = '22023';
+    end if;
+    insert into public.hamper_contexts (
+      customer_id, requested_hamper_quantity, budget_per_hamper, stock_evidence, created_by, updated_by
+    ) values (
+      v_customer_id,
+      nullif(p_payload->>'requestedHamperQuantity','')::integer,
+      nullif(p_payload->>'budgetPerHamper','')::bigint,
+      v_evidence,
+      v_actor_id,
+      v_actor_id
+    )
+    returning * into v_context;
+    v_context_id := v_context.id;
+    v_before_revision := null;
+    v_after_revision := v_context.revision;
+  else
+    if p_context_id is null or p_expected_revision is null or p_expected_revision < 1 then
+      raise exception 'CONTEXT_TARGET_AND_REVISION_REQUIRED' using errcode = '22023';
+    end if;
+    select * into v_context
+    from public.hamper_contexts c
+    where c.id = p_context_id
+    for update;
+    if not found then
+      raise exception 'CONTEXT_NOT_FOUND' using errcode = 'P0002';
+    end if;
+    if v_context.revision <> p_expected_revision then
+      raise exception 'STALE_CONTEXT_REVISION' using errcode = '40001';
+    end if;
+
+    if p_operation = 'supplement' then
+      if v_context.customer_id is null or v_customer_id is null
+        or v_context.customer_id is distinct from v_customer_id then
+        raise exception 'SUPPLEMENT_CUSTOMER_MISMATCH' using errcode = '22023';
+      end if;
+    elsif v_customer_id is distinct from v_context.customer_id then
+      raise exception 'EDIT_CANNOT_CHANGE_CUSTOMER_ASSOCIATION' using errcode = '22023';
+    end if;
+
+    v_before_revision := v_context.revision;
+    update public.hamper_contexts
+    set requested_hamper_quantity = nullif(p_payload->>'requestedHamperQuantity','')::integer,
+        budget_per_hamper = nullif(p_payload->>'budgetPerHamper','')::bigint,
+        stock_evidence = v_evidence,
+        revision = revision + 1,
+        updated_by = v_actor_id,
+        updated_at = now()
+    where id = p_context_id
+    returning * into v_context;
+    v_context_id := v_context.id;
+    v_after_revision := v_context.revision;
+
+    if p_operation = 'edit' then
+      delete from public.hamper_gift_sets gs where gs.context_id = v_context_id;
+    end if;
+  end if;
+
+  v_gift_set_count := 0;
+  for v_gift_set in
+    select value from pg_catalog.jsonb_array_elements(p_payload->'giftSets')
+  loop
+    v_gift_set_id := coalesce(nullif(v_gift_set->>'id','')::uuid, gen_random_uuid());
+    insert into public.hamper_gift_sets (
+      id, context_id, name, physical_quantity, budget_override_per_hamper, sort_order
+    ) values (
+      v_gift_set_id,
+      v_context_id,
+      v_gift_set->>'name',
+      (v_gift_set->>'physicalQuantity')::integer,
+      nullif(v_gift_set->>'budgetOverridePerHamper','')::bigint,
+      coalesce(nullif(v_gift_set->>'sortOrder','')::integer, v_gift_set_count)
+    );
+    if pg_catalog.jsonb_typeof(v_gift_set->'lines') <> 'array'
+      or pg_catalog.jsonb_array_length(v_gift_set->'lines') < 1 then
+      raise exception 'GIFT_SET_PRODUCT_LINE_REQUIRED' using errcode = '22023';
+    end if;
+    v_line_count := 0;
+    for v_line in
+      select value from pg_catalog.jsonb_array_elements(v_gift_set->'lines')
+    loop
+      v_line_id := coalesce(nullif(v_line->>'id','')::uuid, gen_random_uuid());
+      insert into public.hamper_product_lines (
+        id, gift_set_id, catalog_row_id, source_fingerprint, goldcode, barcode,
+        product_name, quantity_per_hamper, applied_unit_price, regular_unit_price,
+        discount_percentage, raw_display_price, promotion_note, price_presentation,
+        snapshot_release_id, snapshot_date
+      ) values (
+        v_line_id,
+        v_gift_set_id,
+        v_line->>'catalogRowId',
+        v_line->>'sourceFingerprint',
+        coalesce(v_line->>'goldcode',''),
+        coalesce(v_line->>'barcode',''),
+        v_line->>'productName',
+        (v_line->>'quantityPerHamper')::integer,
+        (v_line->>'appliedUnitPrice')::bigint,
+        nullif(v_line->>'regularUnitPrice','')::bigint,
+        nullif(v_line->>'discountPercentage','')::numeric,
+        v_line->>'rawDisplayPrice',
+        nullif(v_line->>'promotionNote',''),
+        coalesce(v_line->>'pricePresentation','single'),
+        v_evidence->>'snapshotReleaseId',
+        (v_evidence->>'snapshotDate')::date
+      );
+      v_line_count := v_line_count + 1;
+    end loop;
+    if v_line_count < 1 then
+      raise exception 'GIFT_SET_PRODUCT_LINE_REQUIRED' using errcode = '22023';
+    end if;
+    v_gift_set_count := v_gift_set_count + 1;
+  end loop;
+
+  insert into private.hamper_audit_log (
+    actor_user_id, operation, aggregate_type, aggregate_id,
+    before_revision, after_revision, request_id
+  ) values (
+    v_actor_id, p_operation, 'context', v_context_id,
+    v_before_revision, v_after_revision, p_request_id
+  );
+
+  v_result := pg_catalog.jsonb_build_object(
+    'contextId', v_context_id,
+    'revision', v_after_revision,
+    'operation', p_operation,
+    'requestId', p_request_id,
+    'committedAt', now(),
+    'replayed', false
+  );
+  update private.hamper_mutations
+  set result = v_result
+  where actor_user_id = v_actor_id and request_id = p_request_id;
+  return v_result;
+end;
+$function$;
+
+revoke all on function private.save_hamper_context_impl(uuid,text,uuid,bigint,jsonb)
+  from public, anon, authenticated;
+grant execute on function private.save_hamper_context_impl(uuid,text,uuid,bigint,jsonb)
+  to authenticated;
+
+create or replace function public.save_hamper_context(
+  p_request_id uuid,
+  p_operation text,
+  p_context_id uuid,
+  p_expected_revision bigint,
+  p_payload jsonb
+)
+returns jsonb
+language sql
+security invoker
+set search_path = ''
+as $function$
+  select private.save_hamper_context_impl(
+    p_request_id, p_operation, p_context_id, p_expected_revision, p_payload
+  );
+$function$;
+revoke all on function public.save_hamper_context(uuid,text,uuid,bigint,jsonb)
+  from public, anon, authenticated;
+grant execute on function public.save_hamper_context(uuid,text,uuid,bigint,jsonb)
+  to authenticated;
+
+create or replace function public.get_hamper_context(p_context_id uuid)
+returns jsonb
+language plpgsql
+stable
+security invoker
+set search_path = ''
+as $function$
+begin
+  if auth.uid() is null or not (select private.retailos_can_access_operational_data()) then
+    raise exception 'Operational employee session required.' using errcode = '42501';
+  end if;
+  return private.hamper_context_json(p_context_id);
+end;
+$function$;
+revoke all on function public.get_hamper_context(uuid)
+  from public, anon, authenticated;
+grant execute on function public.get_hamper_context(uuid) to authenticated;
+
+create or replace function public.get_hamper_picked_list()
+returns jsonb
+language plpgsql
+stable
+security invoker
+set search_path = ''
+as $function$
+declare
+  v_result jsonb;
+begin
+  if auth.uid() is null or not (select private.retailos_can_access_operational_data()) then
+    raise exception 'Operational employee session required.' using errcode = '42501';
+  end if;
+  select coalesce(
+    pg_catalog.jsonb_agg(
+      pg_catalog.jsonb_build_object(
+        'contextId', c.id,
+        'customerId', c.customer_id,
+        'customerName', customer.customer_name,
+        'requestedHamperQuantity', c.requested_hamper_quantity,
+        'budgetPerHamper', c.budget_per_hamper,
+        'giftSetCount', (
+          select count(*) from public.hamper_gift_sets gs where gs.context_id = c.id
+        ),
+        'physicalHamperCount', (
+          select coalesce(sum(gs.physical_quantity),0)
+          from public.hamper_gift_sets gs where gs.context_id = c.id
+        ),
+        'productLineCount', (
+          select count(*)
+          from public.hamper_product_lines pl
+          join public.hamper_gift_sets gs on gs.id = pl.gift_set_id
+          where gs.context_id = c.id
+        ),
+        'revision', c.revision,
+        'createdAt', c.created_at,
+        'updatedAt', c.updated_at
+      )
+      order by c.updated_at desc
+    ),
+    '[]'::jsonb
+  )
+  into v_result
+  from public.hamper_contexts c
+  left join public.hamper_customers customer on customer.id = c.customer_id;
+
+  return pg_catalog.jsonb_build_object('contexts', coalesce(v_result,'[]'::jsonb));
+end;
+$function$;
+revoke all on function public.get_hamper_picked_list()
+  from public, anon, authenticated;
+grant execute on function public.get_hamper_picked_list() to authenticated;
