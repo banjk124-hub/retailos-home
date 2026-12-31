@@ -9,7 +9,7 @@ function optionalUuid(value: string): string | undefined {
 }
 
 export type HamperCommitPayload = {
-  customerId: null;
+  customerId: string | null;
   requestedHamperQuantity: number | null;
   budgetPerHamper: number | null;
   giftSets: Array<{
