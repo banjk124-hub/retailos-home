@@ -59,7 +59,7 @@ select public.save_hamper_context(
       "processedAt": "2026-12-31T05:00:00.000Z",
       "projectionFingerprint": "projection-fingerprint",
       "assessments": [
-        {"rowId":"row-1","state":"sufficient","requiredQuantity":4,"availableStock":10,"acknowledged":false}
+        {"rowId":"row-1","sourceFingerprint":"source-fingerprint-1","snapshotReleaseId":"release-2026-12-31","snapshotDate":"2026-12-31","state":"sufficient","requiredQuantity":4,"availableStock":10,"acknowledged":false}
       ]
     },
     "giftSets": [{
@@ -106,7 +106,7 @@ begin
         "sourceProcessorVersion":1,"sourceRowSetFingerprint":"source-rows-fingerprint",
         "parserVersion":7,"processedAt":"2026-12-31T05:00:00.000Z",
         "projectionFingerprint":"projection-fingerprint",
-        "assessments":[{"rowId":"row-1","state":"sufficient","requiredQuantity":4,"availableStock":10,"acknowledged":false}]
+        "assessments":[{"rowId":"row-1","sourceFingerprint":"source-fingerprint-1","snapshotReleaseId":"release-2026-12-31","snapshotDate":"2026-12-31","state":"sufficient","requiredQuantity":4,"availableStock":10,"acknowledged":false}]
       },
       "giftSets":[{
         "id":"40000000-0000-4000-8000-000000000001","name":"Hamper 1",
