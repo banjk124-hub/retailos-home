@@ -784,3 +784,26 @@ This implementation refines the existing Picked List output beneath the two Hamp
 - Expand/collapse is a local disclosure transition, not a page transition. Reduced Motion removes the animation while preserving the same hierarchy and keyboard-operable controls. Focus-visible state remains explicit.
 
 This is the first connected ED slice, not final device acceptance. Screen-reader announcement quality, physical touch/focus response, low-end-device performance and full iOS/Android verification remain open with the corresponding R5/R8 runtime gates.
+
+## 2026-12-31 — Committed Edit, field conflicts, Realtime and deletion interaction
+
+### Edit journey
+
+- Edit opens from an expanded committed Picked List entry. The existing Display workspace becomes the editing surface; no new route or third Spotlight is introduced.
+- The committed aggregate becomes local Working State with its base revision and identity map. Edits remain local until explicit Save. Review displays Edit/Revision context and the action is labeled Lưu cập nhật.
+- When another device changes the Context, Review shows the latest revision. Unchanged fields merge automatically. Only fields changed differently on both sides require a choice between Giữ bản đang sửa and Dùng bản chung. The employee may return to the local basket if the target Context has been deleted; the system never recreates it silently.
+
+### Delete journey
+
+- Delete starts on an individual Gift Set inside expanded Picked List details, not on every Product Line.
+- Confirmation names the Gift Set and explains scope. The final Gift Set warning states that the parent Context will disappear from Picked List.
+- Product Line removal remains a local Edit change until Save. Gift Set deletion is a separate immediate committed action after confirmation and revision validation.
+
+### Realtime and trust states
+
+- Realtime status is a small connectivity indicator; it does not claim that cached rows are current.
+- An invalidation starts a subtle catch-up state while the last verified projection remains visible. The client replaces it only after a successful authoritative snapshot read.
+- Offline/stale cache is labeled with its last verification time. Empty is shown only after a verified server read returns zero Contexts.
+- Edit conflict values, delete confirmation and disclosure interactions remain responsive with keyboard-visible focus. Reduced Motion removes transition animation without removing state distinctions.
+
+This remains source-level ED implementation. Physical touch response, focus restoration, low-end-device performance, screen-reader output and real network reconnect behavior are post-merge device-acceptance items.
