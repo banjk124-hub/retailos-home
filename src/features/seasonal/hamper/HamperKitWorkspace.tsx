@@ -7,6 +7,13 @@ import './HamperKitWorkspace.css';
 import { DisplayHamperWorkspace } from './DisplayHamperWorkspace';
 import { HamperPickedList } from './HamperPickedList';
 import { getHamperContext, deleteHamperGiftSet, HamperCommitError } from './hamperCommitGateway';
+import {
+  deleteHamperCustomer,
+  detachHamperCustomer,
+  getHamperCustomer,
+  getHamperCustomerDeletePreview,
+} from './hamperCustomerGateway';
+import type { HamperCustomerDeletePreview } from './hamperCustomerGateway';
 import { getDisplayWorkingScopeId, readDisplayPendingCommitIntent, saveDisplayPendingCommitIntent, clearDisplayPendingCommitIntent } from './displayHamperData';
 import type { HamperContextInvalidation } from './hamperRealtime';
 
@@ -42,6 +49,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
   const [displayPhase, setDisplayPhase] = useState<'closed' | 'opening' | 'open' | 'closing'>('closed');
   const [pickedListRefreshToken, setPickedListRefreshToken] = useState(0);
   const [pendingEditContextId, setPendingEditContextId] = useState<string | null>(null);
+  const [pendingSupplementContextId, setPendingSupplementContextId] = useState<string | null>(null);
   const [contextInvalidations, setContextInvalidations] = useState<Record<string, HamperContextInvalidation>>({});
   const displayCardRef = useRef<HTMLElement | null>(null);
   const displayOverlayRef = useRef<HTMLDivElement | null>(null);
@@ -250,6 +258,132 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
     }
   }, []);
 
+  const previewCustomerDelete = useCallback((customerId: string) => getHamperCustomerDeletePreview(customerId), []);
+
+  const isRejectedLifecycleError = (error: unknown) => {
+    if (error instanceof HamperCommitError) return error.outcome === 'rejected';
+    if (!error || typeof error !== 'object') return false;
+    const code = (error as { code?: unknown }).code;
+    return typeof code === 'string' && ['22023','22P02','40001','42501','P0002','23505','23514'].includes(code);
+  };
+
+  const detachPickedCustomer = useCallback(async (contextId: string, expectedRevision: number) => {
+    const userId = await getDisplayWorkingScopeId();
+    if (!userId) throw new Error('Phiên nhân viên chưa sẵn sàng để gỡ khách hàng.');
+    const sessionId = 'detach-customer:' + contextId;
+    type DetachPayload = { operation: 'detach_customer'; contextId: string; expectedRevision: number };
+    let pending = await readDisplayPendingCommitIntent<DetachPayload>(userId, sessionId);
+    if (!pending) {
+      const current = await getHamperContext(contextId);
+      if (!current || !current.customerId) {
+        setPickedListRefreshToken((value) => value + 1);
+        return;
+      }
+      if (current.revision !== expectedRevision) {
+        setPickedListRefreshToken((value) => value + 1);
+        throw new Error('Đơn vừa thay đổi. Danh sách đã được yêu cầu làm mới; hãy kiểm tra lại trước khi gỡ.');
+      }
+      if (typeof crypto === 'undefined' || typeof crypto.randomUUID !== 'function') {
+        throw new Error('Thiết bị chưa hỗ trợ khóa giao dịch an toàn.');
+      }
+      pending = {
+        requestId: crypto.randomUUID(),
+        createdAt: new Date().toISOString(),
+        payload: { operation: 'detach_customer', contextId, expectedRevision },
+      };
+      await saveDisplayPendingCommitIntent(userId, sessionId, pending);
+    } else if (pending.payload.contextId !== contextId || pending.payload.expectedRevision !== expectedRevision) {
+      throw new Error('Lần gỡ trước đang chờ xác minh với revision cũ. Không tạo yêu cầu gỡ mới.');
+    }
+
+    try {
+      const receipt = await detachHamperCustomer(
+        pending.requestId,
+        pending.payload.contextId,
+        pending.payload.expectedRevision,
+      );
+      const latest = await getHamperContext(contextId);
+      if (!latest || latest.customerId !== null || latest.revision < receipt.revision) {
+        throw new HamperCommitError('Chưa thể xác minh kết quả gỡ Customer bằng dữ liệu mới nhất.', 'unknown', 'DETACH_READ_BACK_UNVERIFIED');
+      }
+      await clearDisplayPendingCommitIntent(userId, sessionId, pending.requestId);
+      setPickedListRefreshToken((value) => value + 1);
+    } catch (error) {
+      if (isRejectedLifecycleError(error)) {
+        await clearDisplayPendingCommitIntent(userId, sessionId, pending.requestId);
+        setPickedListRefreshToken((value) => value + 1);
+      }
+      throw error;
+    }
+  }, []);
+
+  const deletePickedCustomer = useCallback(async (preview: HamperCustomerDeletePreview) => {
+    const userId = await getDisplayWorkingScopeId();
+    if (!userId) throw new Error('Phiên nhân viên chưa sẵn sàng để xóa khách hàng.');
+    const sessionId = 'delete-customer:' + preview.customerId;
+    type DeleteCustomerPayload = {
+      operation: 'delete_customer';
+      customerId: string;
+      contextCount: number;
+      giftSetCount: number;
+      productLineCount: number;
+    };
+    let pending = await readDisplayPendingCommitIntent<DeleteCustomerPayload>(userId, sessionId);
+    if (!pending) {
+      const latestPreview = await getHamperCustomerDeletePreview(preview.customerId);
+      if (latestPreview.contextCount !== preview.contextCount
+        || latestPreview.giftSetCount !== preview.giftSetCount
+        || latestPreview.productLineCount !== preview.productLineCount) {
+        setPickedListRefreshToken((value) => value + 1);
+        throw new Error('Phạm vi đơn đã thay đổi từ lúc mở xác nhận. Hãy kiểm tra lại danh sách trước khi xóa.');
+      }
+      if (typeof crypto === 'undefined' || typeof crypto.randomUUID !== 'function') {
+        throw new Error('Thiết bị chưa hỗ trợ khóa giao dịch an toàn.');
+      }
+      pending = {
+        requestId: crypto.randomUUID(),
+        createdAt: new Date().toISOString(),
+        payload: {
+          operation: 'delete_customer',
+          customerId: preview.customerId,
+          contextCount: preview.contextCount,
+          giftSetCount: preview.giftSetCount,
+          productLineCount: preview.productLineCount,
+        },
+      };
+      await saveDisplayPendingCommitIntent(userId, sessionId, pending);
+    } else if (pending.payload.customerId !== preview.customerId
+      || pending.payload.contextCount !== preview.contextCount
+      || pending.payload.giftSetCount !== preview.giftSetCount
+      || pending.payload.productLineCount !== preview.productLineCount) {
+      throw new Error('Lần xóa trước đang chờ xác minh với phạm vi cũ. Không tạo yêu cầu xóa mới.');
+    }
+
+    try {
+      const frozenPreview: HamperCustomerDeletePreview = {
+        customerId: pending.payload.customerId,
+        customerName: preview.customerName,
+        customerPhone: preview.customerPhone,
+        contextCount: pending.payload.contextCount,
+        giftSetCount: pending.payload.giftSetCount,
+        productLineCount: pending.payload.productLineCount,
+      };
+      await deleteHamperCustomer(pending.requestId, frozenPreview);
+      const stillExists = await getHamperCustomer(preview.customerId);
+      if (stillExists) {
+        throw new HamperCommitError('Máy chủ đã phản hồi nhưng Customer vẫn còn sau khi xóa. Giữ khóa yêu cầu để xác minh lại.', 'unknown', 'CUSTOMER_DELETE_READ_BACK_UNVERIFIED');
+      }
+      await clearDisplayPendingCommitIntent(userId, sessionId, pending.requestId);
+      setPickedListRefreshToken((value) => value + 1);
+    } catch (error) {
+      if (isRejectedLifecycleError(error)) {
+        await clearDisplayPendingCommitIntent(userId, sessionId, pending.requestId);
+        setPickedListRefreshToken((value) => value + 1);
+      }
+      throw error;
+    }
+  }, []);
+
   const handleHamperInvalidation = useCallback((event: HamperContextInvalidation | null) => {
     if (!event) return;
     setContextInvalidations((current) => {
@@ -264,9 +398,10 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
     });
   }, []);
 
-  const openDisplay = useCallback((editContextId?: string) => {
+  const openDisplay = useCallback((editContextId?: string, supplementContextId?: string) => {
     if (displayPhase !== 'closed' || !displayCardRef.current) return;
     setPendingEditContextId(editContextId ?? null);
+    setPendingSupplementContextId(supplementContextId ?? null);
     displayOriginRef.current = displayOriginRef.current ?? displayCardRef.current.getBoundingClientRect();
     setDisplayPhase('opening');
   }, [displayPhase]);
@@ -333,6 +468,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
       setDisplayPhase('closed');
       displayOriginRef.current = null;
       setPendingEditContextId(null);
+      setPendingSupplementContextId(null);
 
       setPickedListRefreshToken((current) => current + 1);
       requestAnimationFrame(() => displayCardRef.current?.focus({ preventScroll: true }));
@@ -362,6 +498,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
     setDisplayPhase('closed');
     displayOriginRef.current = null;
     setPendingEditContextId(null);
+    setPendingSupplementContextId(null);
 
     setPickedListRefreshToken((current) => current + 1);
     requestAnimationFrame(() => displayCardRef.current?.focus({ preventScroll: true }));
@@ -490,7 +627,11 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
               <HamperPickedList
                 refreshToken={pickedListRefreshToken}
                 onEdit={(contextId) => openDisplay(contextId)}
+                onSupplement={(contextId) => openDisplay(undefined, contextId)}
                 onDeleteGiftSet={deleteCommittedGiftSet}
+                onGetCustomerDeletePreview={previewCustomerDelete}
+                onDetachCustomer={detachPickedCustomer}
+                onDeleteCustomer={deletePickedCustomer}
                 onInvalidation={handleHamperInvalidation}
               />
             </section>
@@ -512,6 +653,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
           <DisplayHamperWorkspace
             onBack={() => void closeDisplay()}
             initialEditContextId={pendingEditContextId}
+            initialSupplementContextId={pendingSupplementContextId}
             contextInvalidations={contextInvalidations}
           />
         </div>,
