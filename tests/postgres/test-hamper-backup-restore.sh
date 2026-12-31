@@ -89,8 +89,8 @@ age -d -i "$private_identity" -o "$deletions_decrypted" "$deletions_encrypted"
 cmp --silent "$backup" "$decrypted" || { echo "Encrypted data backup did not round-trip byte-for-byte." >&2; exit 1; }
 cmp --silent "$deletions_dump" "$deletions_decrypted" || { echo "Encrypted deletion ledger did not round-trip byte-for-byte." >&2; exit 1; }
 
-pg_restore --data-only --inserts --no-owner --no-acl --exit-on-error --file="$restore_sql" "$decrypted"
-pg_restore --data-only --inserts --no-owner --no-acl --exit-on-error --file="$ledger_sql" "$deletions_decrypted"
+pg_restore --data-only --no-owner --no-acl --exit-on-error --file="$restore_sql" "$decrypted"
+pg_restore --data-only --no-owner --no-acl --exit-on-error --file="$ledger_sql" "$deletions_decrypted"
 
 {
   cat <<'SQL'
