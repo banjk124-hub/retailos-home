@@ -26,7 +26,7 @@ assert.match(gateway, /replaceDisplayPickedContextCache/);
 assert.match(gateway, /customerId !== null/);
 assert.match(gateway, /context\.giftSets\.length !== entry\.giftSetCount/);
 
-assert.match(presentation, /Đã xác minh lần cuối/);
+assert.match(presentation, /bản đã xác minh lần cuối/);
 assert.match(presentation, /Chưa có Hamper nào được xác nhận/);
 assert.match(presentation, /aria-expanded=\{expanded\}/);
 assert.match(presentation, /fetchHamperPickedList/);
