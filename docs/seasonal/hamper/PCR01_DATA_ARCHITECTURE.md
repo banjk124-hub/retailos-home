@@ -1035,3 +1035,50 @@ CI #5198 and the isolated PostgreSQL R4 proof passed on 17c11ff4f07f07131cf7497b
 The Data Worker requires only a live operational employee-session decision; it does not use the employee profile or role. Its service binding now targets the Auth Worker's internal /auth/verify endpoint, which validates the JWT and calls the existing retailos_is_session_live RPC. The RPC remains authoritative for active employee status, must_change_password=false and credential_updated_at freshness. No session decision is cached, and browser /auth/me continues to return the profile. This removes a redundant profile projection read from the shared Auth path without changing the authorization boundary.
 
 Longer-range telemetry found an approximate 17.308 ms Auth Worker CPU maximum and 102 weighted successful invocations above the published 10 ms Free baseline. The query window contained only about 18.4 days of Worker event coverage. The endpoint change is not deployed or performance-measured; R4E remains open until a post-optimization sample demonstrates safe CPU headroom and the complete platform forecast is accepted.
+
+
+## 17. 2026-12-31 — R5-01 committed Picked List replica and Save-intent recovery
+
+The first runtime slice connects the existing Display Review and the existing Picked List output. It preserves the authority boundary: Postgres owns committed Context aggregates; the PWA Working Session owns unsaved employee intent; Picked List cache contains only authoritative aggregates successfully read and validated from the server.
+
+### Local cache ownership
+
+- The existing Hamper feature IndexedDB is upgraded to schema v5. picked-contexts stores the account-scoped verified committed projection under (userId, contextId). pending-commits stores one unresolved, immutable Save intent under (userId, sessionId).
+- picked-contexts is replaced as one IndexedDB read/write transaction after the authoritative RPC response has passed shape and aggregate validation. The cache records the local verification timestamp and aggregate count; the transaction reads its rows back before completion. An empty server result is a valid verified empty list, distinct from the absence of a prior verified cache.
+- If server refresh fails, a prior cache is eligible for display only when its metadata and all records validate. The UI labels it as the last verified copy and displays its verification time. An unverified cache is not promoted to committed data. Cache freshness is not represented as a fixed TTL; open/foreground/online refresh is attempted and failed refresh remains visible.
+- Local Working State and retained Working Sessions are not read by the Picked List gateway and cannot leak into the committed output. The cache is scoped to the authenticated employee account to prevent account crossover on a shared device.
+
+### Save intent and uncertain outcome
+
+- Before the first remote mutation, persist the exact requestId and frozen payload to pending-commits and verify the local read-back. An unresolved intent cannot be overwritten by a different request in the same Working Session.
+- After a network-ambiguous result, Review recovers the same intent and resends only the same idempotency key/payload. It does not regenerate from changed Working State. A terminal, known rejection can clear the intent only after the local cleanup succeeds; otherwise the system remains fail-closed.
+- After receipt validation and full authoritative aggregate read-back, the employee explicitly finishes. Only then may the matching active checkpoint and pending intent be cleared, followed by return to the existing Hamper Kit workspace and a Picked List refresh.
+
+### Scope limits
+
+This initial projection is no-Customer and no-PII. Broadcast invalidation and authoritative catch-up across devices remain the R6 slice; the current foreground/online refresh is not Realtime. Edit Working State, supplement, detach, deletion/tombstone and Customer lifecycle are not implied by the initial create flow. The migration remains source-only until the live DEV migration gate is separately accepted; Production is excluded.
+
+## 18. 2026-12-31 — Edit, deletion, private invalidation and authoritative catch-up
+
+### Authority and Working State
+
+- Committed Context remains the sole authoritative aggregate in Postgres. Edit opens it into local Working State with Context ID, base revision and a non-PII base snapshot. No intermediate Edit operation is written to the server.
+- Edit sends the full aggregate and exact expected revision. PostgreSQL locks the parent Context, checks the revision and updates the child projection in one transaction. Stable Gift Set and Product Line IDs are sent for retained children; new children receive new IDs.
+- On stale revision, the server rejects the write. The client obtains the latest Context and performs a three-way comparison against the original base. Non-overlapping field changes merge automatically. Same-field divergence and delete-versus-edit require an explicit employee choice. Choices remain local until a subsequent explicit Save.
+- An unresolved Save or Delete keeps its original idempotency key and frozen request. If a later commit supersedes a successful earlier request before read-back, the earlier receipt remains proof of that request and the client refreshes to the latest aggregate.
+
+### Delete semantics
+
+- Product Line removal inside Edit is staged locally and saved as part of the complete Context aggregate.
+- A Gift Set can be deleted from committed Picked List only after explicit confirmation. The delete RPC is idempotent and revision-guarded. Sibling Gift Sets are preserved; deleting the final Gift Set removes the parent Context. The database audit log records the action without Customer PII.
+
+### Realtime contract
+
+- Context INSERT/UPDATE/DELETE produces a transactional private Broadcast with exactly event_type, event_id, context_id and revision. No Product Line, price, quantity, Customer or employee PII is broadcast.
+- Topic is retailos:hamper:store:v1. Receiver authorization is SELECT RLS on realtime.messages for active operational employees and the exact topic. The client is not granted INSERT.
+- Events are invalidation hints only. The receiver fetches the complete authoritative Picked List/Context through RPC and atomically replaces its local committed projection. Duplicate/out-of-order event IDs and revisions are ignored.
+- Catch-up runs after subscription, online recovery, foreground return and invalidation. When server access fails, only a previously verified cache may be displayed, with verification time and offline/stale status visible.
+
+### Post-merge environment gates
+
+The additive migration currently exists only on the DEV PR branch. After merge, apply it only to linked DEV Supabase, review SQL privileges/advisors, and disable Supabase Realtime Allow public access to channels before live private-channel verification. No Production operation is included.

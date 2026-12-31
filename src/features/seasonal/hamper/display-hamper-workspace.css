@@ -1534,3 +1534,28 @@
   .display-hamper__review-routing{padding:13px 15px}
   .display-hamper__review-routing>p{font-size:12px}
 }
+
+.display-hamper__merge-review{display:grid;gap:13px;padding:15px;border:1px solid rgba(236,187,125,.34);border-radius:16px;background:linear-gradient(145deg,rgba(103,48,37,.18),rgba(37,16,20,.24));box-shadow:inset 0 1px rgba(255,255,255,.045)}
+.display-hamper__merge-review>header{display:grid;gap:5px}
+.display-hamper__merge-review>header>span{color:#E7B88D;font-size:8px;font-weight:850;letter-spacing:.15em}
+.display-hamper__merge-review h3{margin:0;color:#FFF1DD;font-size:13px}
+.display-hamper__merge-review>header p{margin:0;color:rgba(255,238,218,.68);font-size:10px;line-height:1.5}
+.display-hamper__merge-conflicts{display:grid;gap:9px}
+.display-hamper__merge-conflict{display:grid;gap:10px;padding:12px;border:1px solid rgba(255,230,195,.16);border-radius:12px;background:rgba(18,7,11,.2)}
+.display-hamper__merge-conflict>strong{color:#FFF0DB;font-size:11px;line-height:1.45}
+.display-hamper__merge-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.display-hamper__merge-values>div{min-width:0;padding:9px;border-radius:9px;background:rgba(255,255,255,.045)}
+.display-hamper__merge-values span{display:block;color:rgba(255,223,189,.62);font-size:7px;font-weight:850;letter-spacing:.1em}
+.display-hamper__merge-values p{margin:5px 0 0;color:#FFF1DE;font-size:9px;line-height:1.45;overflow-wrap:anywhere}
+.display-hamper__merge-actions{display:flex;justify-content:flex-end;gap:7px;flex-wrap:wrap}
+.display-hamper__merge-actions button{min-height:34px;padding:0 11px;border:1px solid rgba(255,226,190,.25);border-radius:999px;background:rgba(255,255,255,.06);color:#FBE7D0;font:inherit;font-size:9px;font-weight:800;cursor:pointer}
+.display-hamper__merge-actions button:last-child{border-color:rgba(148,203,163,.3);background:rgba(106,163,112,.12);color:#D4E8D2}
+.display-hamper__merge-review>small{color:rgba(255,230,205,.64);font-size:9px;line-height:1.45}
+@media(max-width:620px){
+ .display-hamper__merge-values{grid-template-columns:minmax(0,1fr)}
+ .display-hamper__merge-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .display-hamper__merge-actions button{width:100%;padding-inline:7px}
+}
+@media(prefers-reduced-motion:reduce){
+ .display-hamper__merge-review,.display-hamper__merge-conflict{transition:none;animation:none}
+}

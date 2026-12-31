@@ -761,3 +761,49 @@ The mobile Search and Session Composition surface is a coordinated viewport stat
 ### Acceptance evidence
 
 Automated browser tests cover M0/M1/M2/M3, keyboard viewport simulation, composition expand/collapse, and query/result retention. Physical-device checks must still verify actual iOS Safari/Android Chrome keyboard occlusion, focus behavior, safe-area insets and touch scrolling before device acceptance is closed.
+
+## 2026-12-31 — Picked List committed projection and first Save journey
+
+This implementation refines the existing Picked List output beneath the two Hamper Kit entry cards. It does not turn Picked List into a third Spotlight, a separate route or a new Journey.
+
+### Information hierarchy and interaction
+
+- The list row keeps the operational scan order: Hamper name/summary, physical Hamper count, Product Line count/configuration count and last update time. Database IDs, raw revisions, Customer contact fields and synchronization mechanics are not routine row content.
+- Expanding a row reveals its Gift Set configurations and Product Lines. Product identity and quantity remain primary; applied unit price, regular/reference price when applicable and promotion note remain distinct. Promotion detail must not replace the authoritative applied price.
+- A deliberate refresh action is available. On return from a verified first Save, the parent Hamper Kit workspace refreshes the existing list without changing the employee's Journey or creating a second entry card.
+
+### Truthful data states
+
+- Loading is visually distinct from empty. Verified empty means a successful authoritative read returned zero committed Contexts; it is not used for a network failure or an uninitialized cache.
+- Server-verified data is the normal state. When offline or refresh fails, the previous verified local copy is explicitly labeled with its last verification time. An unverified or partially written cache is never shown as authoritative.
+- Error with no usable verified copy exposes retry and a clear failure state. Routine refresh feedback must not shift the surrounding layout or disguise persistent data errors.
+
+### Responsive and motion treatment
+
+- Desktop displays a compact two-column summary grid; expansion uses the available full row width. Mobile is a single-column stack with full-width touch targets and no desktop card compression. The feature remains inside the current Hamper Kit viewport/content flow.
+- Expand/collapse is a local disclosure transition, not a page transition. Reduced Motion removes the animation while preserving the same hierarchy and keyboard-operable controls. Focus-visible state remains explicit.
+
+This is the first connected ED slice, not final device acceptance. Screen-reader announcement quality, physical touch/focus response, low-end-device performance and full iOS/Android verification remain open with the corresponding R5/R8 runtime gates.
+
+## 2026-12-31 — Committed Edit, field conflicts, Realtime and deletion interaction
+
+### Edit journey
+
+- Edit opens from an expanded committed Picked List entry. The existing Display workspace becomes the editing surface; no new route or third Spotlight is introduced.
+- The committed aggregate becomes local Working State with its base revision and identity map. Edits remain local until explicit Save. Review displays Edit/Revision context and the action is labeled Lưu cập nhật.
+- When another device changes the Context, Review shows the latest revision. Unchanged fields merge automatically. Only fields changed differently on both sides require a choice between Giữ bản đang sửa and Dùng bản chung. The employee may return to the local basket if the target Context has been deleted; the system never recreates it silently.
+
+### Delete journey
+
+- Delete starts on an individual Gift Set inside expanded Picked List details, not on every Product Line.
+- Confirmation names the Gift Set and explains scope. The final Gift Set warning states that the parent Context will disappear from Picked List.
+- Product Line removal remains a local Edit change until Save. Gift Set deletion is a separate immediate committed action after confirmation and revision validation.
+
+### Realtime and trust states
+
+- Realtime status is a small connectivity indicator; it does not claim that cached rows are current.
+- An invalidation starts a subtle catch-up state while the last verified projection remains visible. The client replaces it only after a successful authoritative snapshot read.
+- Offline/stale cache is labeled with its last verification time. Empty is shown only after a verified server read returns zero Contexts.
+- Edit conflict values, delete confirmation and disclosure interactions remain responsive with keyboard-visible focus. Reduced Motion removes transition animation without removing state distinctions.
+
+This remains source-level ED implementation. Physical touch response, focus restoration, low-end-device performance, screen-reader output and real network reconnect behavior are post-merge device-acceptance items.

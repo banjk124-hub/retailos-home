@@ -175,7 +175,10 @@ assert.match(workspace, /reviewDisplayContextWorkingState\(workingContext/);
 assert.match(workspace, /flattenDisplayContextLines\(workingContext\)/);
 assert.match(workspace, /reviewProjection=\{reviewProjection\}/);
 assert.doesNotMatch(presentation.slice(presentation.indexOf('{reviewOpen &&'), presentation.indexOf('{exitPrompt &&')), /fetch\(|supabase|GenUI\./i);
-assert.match(presentation, /disabled>Commit chưa khả dụng/);
+assert.match(presentation, /onCommit/);
+assert.match(presentation, /Lưu Hamper/);
+assert.match(presentation, /Xác minh kết quả lưu/);
+assert.match(workspace, /saveHamperContext/);
 console.log('HMP-NEXT-02 existing modal choreography boundary and projection-only rendering contract passed.');
 
 const overflowReview = model.buildReview([line({ unitPrice: Number.MAX_SAFE_INTEGER, quantity: 2 })]);

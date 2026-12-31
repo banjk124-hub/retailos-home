@@ -14,12 +14,26 @@ export type DisplayGiftSetWorkingState = {
   lines: DisplayWorkingLine[];
 };
 
+export type DisplayContextWorkingSnapshot = {
+  requestedHamperQuantity: number | null;
+  budgetPerHamper: number | null;
+  giftSets: DisplayGiftSetWorkingState[];
+};
+
+export type DisplayContextEditMetadata = {
+  contextId: string;
+  baseRevision: number;
+  base: DisplayContextWorkingSnapshot;
+};
+
 export type DisplayContextWorkingState = {
   id: string;
   requestedHamperQuantity: number | null;
   budgetPerHamper: number | null;
   activeGiftSetId: string | null;
   giftSets: DisplayGiftSetWorkingState[];
+  /** Present only while editing an already committed Context. It contains no Customer PII. */
+  edit?: DisplayContextEditMetadata;
 };
 
 export type ContextWorkingCommandResult =

@@ -15,12 +15,14 @@ export type { DisplayPrice } from './displayPriceParser';
 
 export const DISPLAY_CATALOG_UPDATED_EVENT = 'retailos:hamper-display-catalog-updated';
 const DATABASE_NAME = 'retailos-hamper-display-cache';
-const DATABASE_VERSION = 3;
+const DATABASE_VERSION = 5;
 const META_STORE = 'meta';
 const PRODUCT_STORE = 'products';
 const LEGACY_WORKING_STORE = 'working';
 const ACTIVE_WORKING_STORE = 'working-active';
 const WORKING_SESSIONS_STORE = 'working-sessions';
+const PICKED_CONTEXT_STORE = 'picked-contexts';
+const PENDING_COMMIT_STORE = 'pending-commits';
 
 export type DisplayProduct = {
   rowId: string;
@@ -77,6 +79,8 @@ export type DisplayWorkingLine = {
   rawDisplayPrice: string;
   promotionNote?: string | null;
   pricePresentation?: DisplayPrice['presentation'];
+  /** Stable Postgres Product Line identity; absent for an unsaved local line. */
+  committedLineId?: string;
   sourceFingerprint: string;
   stockAtSelection: number | null;
   /** @deprecated Legacy persisted field; current stock Review ignores it. Kept optional for old IndexedDB records. */
@@ -104,6 +108,34 @@ export type DisplayWorkingState = {
 
 export type DisplayWorkingSession = DisplayWorkingState & {
   retainedAt: string;
+};
+
+export type DisplayPickedContextCacheRecord<T = unknown> = {
+  contextId: string;
+  revision: number;
+  updatedAt: string;
+  value: T;
+};
+
+type DisplayPickedContextCacheRow<T = unknown> = DisplayPickedContextCacheRecord<T> & {
+  userId: string;
+};
+
+type DisplayPickedContextCacheMeta = {
+  id: string;
+  verifiedAt: string;
+  contextCount: number;
+};
+
+export type DisplayPendingCommitIntent<T = unknown> = {
+  requestId: string;
+  createdAt: string;
+  payload: T;
+};
+
+type DisplayPendingCommitIntentRow<T = unknown> = DisplayPendingCommitIntent<T> & {
+  userId: string;
+  sessionId: string;
 };
 
 function textAt(row: SeasonalProductRow, index: number): string {
@@ -156,16 +188,41 @@ function isValidDisplayContext(value: unknown): value is DisplayContextWorkingSt
   if (!value || typeof value !== 'object') return false;
   const context = value as DisplayContextWorkingState;
   if (typeof context.id !== 'string' || !context.id.trim() || !Array.isArray(context.giftSets)) return false;
-  const ids = new Set<string>();
-  for (const giftSet of context.giftSets) {
-    if (!giftSet || typeof giftSet.id !== 'string' || !giftSet.id.trim() || ids.has(giftSet.id)
-      || typeof giftSet.name !== 'string' || !giftSet.name.trim()
-      || !Number.isSafeInteger(giftSet.physicalQuantity) || giftSet.physicalQuantity <= 0
-      || !Array.isArray(giftSet.lines)) return false;
-    ids.add(giftSet.id);
+  const isValidGiftSets = (giftSets: unknown): giftSets is DisplayContextWorkingState['giftSets'] => {
+    if (!Array.isArray(giftSets) || giftSets.length === 0) return false;
+    const ids = new Set<string>();
+    for (const giftSet of giftSets) {
+      if (!giftSet || typeof giftSet.id !== 'string' || !giftSet.id.trim() || ids.has(giftSet.id)
+        || typeof giftSet.name !== 'string' || !giftSet.name.trim()
+        || !Number.isSafeInteger(giftSet.physicalQuantity) || giftSet.physicalQuantity <= 0
+        || !Array.isArray(giftSet.lines)) return false;
+      const lineIds = new Set<string>();
+      for (const line of giftSet.lines) {
+        if (!line || typeof line.rowId !== 'string' || !line.rowId.trim() || lineIds.has(line.rowId)
+          || (line.committedLineId !== undefined && (typeof line.committedLineId !== 'string' || !line.committedLineId.trim()))
+          || !Number.isSafeInteger(line.quantity) || line.quantity <= 0) return false;
+        lineIds.add(line.rowId);
+      }
+      ids.add(giftSet.id);
+    }
+    return true;
+  };
+  if (!isValidGiftSets(context.giftSets)
+    || (context.activeGiftSetId !== null && !context.giftSets.some((giftSet) => giftSet.id === context.activeGiftSetId))) {
+    return false;
   }
-  return context.giftSets.length > 0
-    && (context.activeGiftSetId === null || ids.has(context.activeGiftSetId));
+  if (context.edit !== undefined) {
+    const edit = context.edit;
+    if (!edit || edit.contextId !== context.id
+      || !Number.isSafeInteger(edit.baseRevision) || edit.baseRevision < 1
+      || !edit.base
+      || (edit.base.requestedHamperQuantity !== null
+        && (!Number.isSafeInteger(edit.base.requestedHamperQuantity) || edit.base.requestedHamperQuantity <= 0))
+      || (edit.base.budgetPerHamper !== null
+        && (!Number.isSafeInteger(edit.base.budgetPerHamper) || edit.base.budgetPerHamper < 0))
+      || !isValidGiftSets(edit.base.giftSets)) return false;
+  }
+  return true;
 }
 
 export function canWriteDisplayActiveState(current: DisplayWorkingState | undefined, writerId: string | undefined, now = Date.now()): boolean {
@@ -212,6 +269,14 @@ function openDatabase(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains(WORKING_SESSIONS_STORE)) {
         const sessions = db.createObjectStore(WORKING_SESSIONS_STORE, { keyPath: ['userId', 'sessionId'] });
         sessions.createIndex('by-user', 'userId', { unique: false });
+      }
+      if (!db.objectStoreNames.contains(PICKED_CONTEXT_STORE)) {
+        const pickedContexts = db.createObjectStore(PICKED_CONTEXT_STORE, { keyPath: ['userId', 'contextId'] });
+        pickedContexts.createIndex('by-user', 'userId', { unique: false });
+      }
+      if (!db.objectStoreNames.contains(PENDING_COMMIT_STORE)) {
+        const pendingCommits = db.createObjectStore(PENDING_COMMIT_STORE, { keyPath: ['userId', 'sessionId'] });
+        pendingCommits.createIndex('by-user', 'userId', { unique: false });
       }
 
       if (event.oldVersion < 2 && db.objectStoreNames.contains(LEGACY_WORKING_STORE)) {
@@ -303,6 +368,215 @@ function openDatabase(): Promise<IDBDatabase> {
     request.onerror = () => reject(request.error ?? new Error('Không thể mở Display Hamper cache.'));
     request.onblocked = () => reject(new Error('Display Hamper cache đang được nâng cấp ở tab khác.'));
   });
+}
+
+export async function readDisplayPickedContextCache<T = unknown>(
+  userId: string,
+): Promise<{ records: DisplayPickedContextCacheRecord<T>[]; verifiedAt: string | null }> {
+  if (!userId.trim()) throw new Error('Thiếu tài khoản để đọc Picked Hamper cache.');
+  const db = await openDatabase();
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction([PICKED_CONTEXT_STORE, META_STORE], 'readonly');
+      const rowsRequest = tx.objectStore(PICKED_CONTEXT_STORE).index('by-user').getAll(userId);
+      const metaRequest = tx.objectStore(META_STORE).get('picked-list:' + userId);
+      let rows: DisplayPickedContextCacheRow<T>[] = [];
+      let meta: DisplayPickedContextCacheMeta | undefined;
+      let loaded = 0;
+      const finish = () => {
+        if (++loaded !== 2) return;
+        if (!meta) {
+          if (rows.length > 0) { reject(new Error('Picked Hamper cache thiếu mốc xác minh.')); return; }
+          resolve({ records: [], verifiedAt: null });
+          return;
+        }
+        if (!Number.isSafeInteger(meta.contextCount) || meta.contextCount !== rows.length
+          || typeof meta.verifiedAt !== 'string' || !Number.isFinite(Date.parse(meta.verifiedAt))
+          || rows.some((row) => row.userId !== userId || typeof row.contextId !== 'string'
+            || !row.contextId || !Number.isSafeInteger(row.revision) || row.revision < 1
+            || typeof row.updatedAt !== 'string' || !row.value || typeof row.value !== 'object')) {
+          reject(new Error('Picked Hamper cache không toàn vẹn; cần tải lại từ dữ liệu chung.'));
+          return;
+        }
+        resolve({ records: rows.map(({ userId: _userId, ...record }) => record), verifiedAt: meta.verifiedAt });
+      };
+      rowsRequest.onsuccess = () => { rows = Array.isArray(rowsRequest.result) ? rowsRequest.result as DisplayPickedContextCacheRow<T>[] : []; finish(); };
+      metaRequest.onsuccess = () => { meta = metaRequest.result as DisplayPickedContextCacheMeta | undefined; finish(); };
+      rowsRequest.onerror = () => reject(rowsRequest.error ?? new Error('Không thể đọc Picked Hamper cache.'));
+      metaRequest.onerror = () => reject(metaRequest.error ?? new Error('Không thể đọc mốc xác minh Picked Hamper.'));
+      tx.onerror = () => reject(tx.error ?? new Error('Picked Hamper cache read failed.'));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+/** Replace one account's committed projection atomically, then verify the full read-back. */
+export async function replaceDisplayPickedContextCache<T = unknown>(
+  userId: string,
+  records: readonly DisplayPickedContextCacheRecord<T>[],
+): Promise<string> {
+  if (!userId.trim()) throw new Error('Thiếu tài khoản để cập nhật Picked Hamper cache.');
+  const ids = new Set<string>();
+  for (const record of records) {
+    if (!record.contextId.trim() || !Number.isSafeInteger(record.revision) || record.revision < 1
+      || !record.updatedAt || !record.value || typeof record.value !== 'object' || ids.has(record.contextId)) {
+      throw new Error('Dữ liệu Picked Hamper trả về không hợp lệ hoặc trùng Context.');
+    }
+    ids.add(record.contextId);
+  }
+  const verifiedAt = new Date().toISOString();
+  const db = await openDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction([PICKED_CONTEXT_STORE, META_STORE], 'readwrite');
+      const store = tx.objectStore(PICKED_CONTEXT_STORE);
+      const cursor = store.index('by-user').openKeyCursor(IDBKeyRange.only(userId));
+      let verificationError: Error | null = null;
+      cursor.onerror = () => { try { tx.abort(); } catch {} };
+      cursor.onsuccess = () => {
+        const current = cursor.result;
+        if (current) {
+          store.delete(current.primaryKey);
+          current.continue();
+          return;
+        }
+        for (const record of records) store.put({ ...record, userId } satisfies DisplayPickedContextCacheRow<T>);
+        tx.objectStore(META_STORE).put({
+          id: 'picked-list:' + userId,
+          verifiedAt,
+          contextCount: records.length,
+        } satisfies DisplayPickedContextCacheMeta);
+        const readBack = store.index('by-user').getAll(userId);
+        readBack.onerror = () => { try { tx.abort(); } catch {} };
+        readBack.onsuccess = () => {
+          const rows = readBack.result as DisplayPickedContextCacheRow<T>[];
+          const actual = new Map(rows.map((row) => [row.contextId, row]));
+          if (actual.size !== records.length || records.some((expected) => {
+            const found = actual.get(expected.contextId);
+            return !found || found.revision !== expected.revision || found.updatedAt !== expected.updatedAt
+              || JSON.stringify(found.value) !== JSON.stringify(expected.value);
+          })) {
+            verificationError = new Error('Picked Hamper cache không khớp sau khi ghi.');
+            try { tx.abort(); } catch {}
+          }
+        };
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(verificationError ?? tx.error ?? new Error('Không thể cập nhật Picked Hamper cache.'));
+      tx.onabort = () => reject(verificationError ?? tx.error ?? new Error('Picked Hamper cache transaction aborted.'));
+    });
+    return verifiedAt;
+  } finally {
+    db.close();
+  }
+}
+
+export async function readDisplayPendingCommitIntent<T = unknown>(
+  userId: string,
+  sessionId: string,
+): Promise<DisplayPendingCommitIntent<T> | null> {
+  const db = await openDatabase();
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(PENDING_COMMIT_STORE, 'readonly');
+      const request = tx.objectStore(PENDING_COMMIT_STORE).get([userId, sessionId]);
+      request.onsuccess = () => {
+        const row = request.result as DisplayPendingCommitIntentRow<T> | undefined;
+        if (!row) { resolve(null); return; }
+        if (row.userId !== userId || row.sessionId !== sessionId
+          || typeof row.requestId !== 'string' || !row.requestId
+          || typeof row.createdAt !== 'string' || !Number.isFinite(Date.parse(row.createdAt))
+          || !row.payload || typeof row.payload !== 'object') {
+          reject(new Error('Yêu cầu Save đang chờ trên thiết bị không toàn vẹn.'));
+          return;
+        }
+        resolve({ requestId: row.requestId, createdAt: row.createdAt, payload: row.payload });
+      };
+      request.onerror = () => reject(request.error ?? new Error('Không thể đọc yêu cầu Save đang chờ.'));
+      tx.onerror = () => reject(tx.error ?? new Error('Pending Commit read failed.'));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+/** Persist the exact idempotency key and frozen payload before the first network write. */
+export async function saveDisplayPendingCommitIntent<T = unknown>(
+  userId: string,
+  sessionId: string,
+  intent: DisplayPendingCommitIntent<T>,
+): Promise<void> {
+  if (!userId.trim() || !sessionId.trim() || !intent.requestId.trim()
+    || !intent.payload || typeof intent.payload !== 'object') {
+    throw new Error('Pending Commit intent chưa hợp lệ.');
+  }
+  const db = await openDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(PENDING_COMMIT_STORE, 'readwrite');
+      const store = tx.objectStore(PENDING_COMMIT_STORE);
+      let validationError: Error | null = null;
+      const current = store.get([userId, sessionId]);
+      current.onerror = () => { try { tx.abort(); } catch {} };
+      current.onsuccess = () => {
+        const existing = current.result as DisplayPendingCommitIntentRow<T> | undefined;
+        if (existing && (existing.requestId !== intent.requestId
+          || JSON.stringify(existing.payload) !== JSON.stringify(intent.payload))) {
+          validationError = new Error('Phiên này đã có yêu cầu Save chưa được giải quyết. Không được tạo yêu cầu mới.');
+          try { tx.abort(); } catch {}
+          return;
+        }
+        store.put({ ...intent, userId, sessionId } satisfies DisplayPendingCommitIntentRow<T>);
+        const readBack = store.get([userId, sessionId]);
+        readBack.onerror = () => { try { tx.abort(); } catch {} };
+        readBack.onsuccess = () => {
+          const verified = readBack.result as DisplayPendingCommitIntentRow<T> | undefined;
+          if (!verified || verified.requestId !== intent.requestId
+            || JSON.stringify(verified.payload) !== JSON.stringify(intent.payload)) {
+            validationError = new Error('Không xác minh được yêu cầu Save đã lưu trên thiết bị.');
+            try { tx.abort(); } catch {}
+          }
+        };
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(validationError ?? tx.error ?? new Error('Không thể lưu yêu cầu Save trên thiết bị.'));
+      tx.onabort = () => reject(validationError ?? tx.error ?? new Error('Pending Commit transaction aborted.'));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function clearDisplayPendingCommitIntent(
+  userId: string,
+  sessionId: string,
+  requestId: string,
+): Promise<void> {
+  const db = await openDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(PENDING_COMMIT_STORE, 'readwrite');
+      const store = tx.objectStore(PENDING_COMMIT_STORE);
+      let mismatchError: Error | null = null;
+      const current = store.get([userId, sessionId]);
+      current.onerror = () => { try { tx.abort(); } catch {} };
+      current.onsuccess = () => {
+        const existing = current.result as DisplayPendingCommitIntentRow | undefined;
+        if (existing && existing.requestId !== requestId) {
+          mismatchError = new Error('Yêu cầu Save trên thiết bị đã thay đổi; không xóa nhầm yêu cầu khác.');
+          try { tx.abort(); } catch {}
+          return;
+        }
+        if (existing) store.delete([userId, sessionId]);
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(mismatchError ?? tx.error ?? new Error('Không thể dọn yêu cầu Save đã hoàn tất.'));
+      tx.onabort = () => reject(mismatchError ?? tx.error ?? new Error('Pending Commit cleanup aborted.'));
+    });
+  } finally {
+    db.close();
+  }
 }
 
 function computeProjectionFingerprint(rows: readonly DisplayProduct[]): string {

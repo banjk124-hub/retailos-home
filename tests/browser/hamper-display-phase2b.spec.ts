@@ -407,10 +407,57 @@ async function runHamperJourney(
   const runtimeErrors: string[] = [];
   const externalTransportErrors: string[] = [];
   page.on('pageerror', (error) => runtimeErrors.push(error.message));
+  page.on('requestfailed', (request) => {
+    const url = request.url();
+    const failure = request.failure()?.errorText ?? 'unknown request failure';
+    let parsedUrl: URL | null = null;
+    try {
+      parsedUrl = new URL(url);
+    } catch {
+      // Keep malformed or non-URL request failures visible as runtime failures.
+    }
+    const isExpectedRealtimePlaceholderFailure = parsedUrl?.hostname === 'retailos-auth-ci.invalid'
+      && (parsedUrl.protocol === 'wss:' || parsedUrl.protocol === 'https:')
+      && parsedUrl.pathname === '/realtime/v1/websocket'
+      && parsedUrl.searchParams.get('apikey') === 'sb_publishable_ci_placeholder'
+      && failure.includes('ERR_NAME_NOT_RESOLVED');
+    const isExpectedPickedListPlaceholderFailure = parsedUrl?.protocol === 'https:'
+      && parsedUrl.hostname === 'retailos-auth-ci.invalid'
+      && parsedUrl.pathname === '/rest/v1/rpc/get_hamper_picked_list'
+      && request.method() === 'POST'
+      && failure.includes('ERR_NAME_NOT_RESOLVED');
+    const isExpectedCiPlaceholderFailure = isExpectedRealtimePlaceholderFailure
+      || isExpectedPickedListPlaceholderFailure;
+    const isExpectedDataWorkerHandshakeRejection = parsedUrl?.protocol === 'wss:'
+      && parsedUrl.hostname === 'retailos-data-dev.go-retailos.workers.dev'
+      && parsedUrl.pathname === '/ws'
+      && failure.includes('403');
+    if (isExpectedCiPlaceholderFailure || isExpectedDataWorkerHandshakeRejection) {
+      externalTransportErrors.push(`${url}: ${failure}`);
+      return;
+    }
+    runtimeErrors.push(`Request failed: ${url} (${failure})`);
+  });
   page.on('console', (message) => {
     if (message.type() !== 'error') return;
     const value = message.text();
-    if (value.includes('wss://retailos-data-dev.go-retailos.workers.dev/ws') && value.includes('Unexpected response code: 403')) {
+    // Chromium emits this URL-less console summary for failed resource loads.
+    // The requestfailed handler above records each underlying request with its URL,
+    // classifying the two explicit CI placeholders and preserving all other failures.
+    if (value === 'Failed to load resource: net::ERR_NAME_NOT_RESOLVED') return;
+    // CI deliberately supplies a non-routable placeholder Supabase origin. Match
+    // only its exact Realtime endpoint, placeholder key and DNS failure signature.
+    if (
+      value.includes("WebSocket connection to 'wss://retailos-auth-ci.invalid/realtime/v1/websocket?apikey=sb_publishable_ci_placeholder&vsn=2.0.0'")
+      && value.includes('net::ERR_NAME_NOT_RESOLVED')
+    ) {
+      externalTransportErrors.push(value);
+      return;
+    }
+    if (
+      value.includes("WebSocket connection to 'wss://retailos-data-dev.go-retailos.workers.dev/ws")
+      && value.includes('Unexpected response code: 403')
+    ) {
       externalTransportErrors.push(value);
       return;
     }
@@ -1295,7 +1342,7 @@ test('Hamper Review defaults to a valid no-Customer Context without requiring Cu
   await expect(routing).toContainText('Chưa gắn khách hàng');
   await expect(routing).toContainText('Context hiện tại chưa gắn Customer');
   await expect(routing).toContainText('Không tạo hồ sơ khách hàng trống');
-  await expect(review.getByRole('button', { name: 'Commit chưa khả dụng' })).toBeDisabled();
+  await expect(review.getByRole('button', { name: 'Lưu Hamper' })).toBeEnabled();
 });
 
 test('Hamper Review binds shortage acknowledgement to the exact Seasonal snapshot on Desktop', async ({ page }) => {
@@ -1329,8 +1376,7 @@ test('Hamper Review binds shortage acknowledgement to the exact Seasonal snapsho
   await expect(acknowledgement).not.toBeChecked();
   await acknowledgement.check();
   await expect(acknowledgement).toBeChecked();
-  await expect(review.getByRole('button', { name: 'Commit chưa khả dụng' })).toBeDisabled();
-  await expect(review).toContainText('chưa được lưu thành bằng chứng của Context');
+  await expect(review.getByRole('button', { name: 'Lưu Hamper' })).toBeEnabled();
 
   await page.evaluate(async () => {
     const seasonal = await import(/* @vite-ignore */ '/src/features/seasonal/data/seasonalCatalogCache.ts');
@@ -1458,7 +1504,7 @@ test('Hamper Review exposes shortage acknowledgement on Mobile', async ({ page }
   await expect(acknowledgement).not.toBeChecked();
   await acknowledgement.check();
   await expect(acknowledgement).toBeChecked();
-  await expect(review.getByRole('button', { name: 'Commit chưa khả dụng' })).toBeDisabled();
+  await expect(review.getByRole('button', { name: 'Lưu Hamper' })).toBeEnabled();
 });
 
 test('Hamper Mobile Detail separates a never-started session from an active Basket session', async ({ page }) => {
@@ -3196,7 +3242,7 @@ test('Hamper v2 IndexedDB migration preserves active and retained multi-line wor
     };
   }, authTestProfiles.owner.userId);
 
-  expect(result.version).toBe(3);
+  expect(result.version).toBe(5);
   expect(result.active).toEqual({
     sessionId: 'hmp-r2-v2-active',
     quantity: 3,
@@ -3429,7 +3475,7 @@ test('Hamper Session Switcher refuses to resume an interrupted checkpoint owned 
 
     await expect(sessions).toBeVisible();
     await expect(page.locator('.display-hamper__gift-card')).toHaveCount(0);
-    await expect(page.getByRole('alert')).toContainText('đang được một tab khác sở hữu');
+    await expect(page.locator('.display-hamper__notice[role="alert"]')).toContainText('đang được một tab khác sở hữu');
     const owner = await ownerTab.evaluate(async (userId) => {
       const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
       const state = await display.readDisplayActiveWorkingState(userId);
@@ -3478,7 +3524,7 @@ test('Hamper same-tab reload retains writer identity and can resume its own acti
   await resumedSessions.getByRole('button', { name: /Tiếp tục phiên này/ }).click();
   await expect(resumedSessions).toHaveCount(0);
   await expect(page.locator('.display-hamper__gift-card')).toHaveCount(1);
-  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.locator('.display-hamper__notice[role="alert"]')).toHaveCount(0);
 
   const resumedOwner = await page.evaluate(async (userId) => {
     const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');

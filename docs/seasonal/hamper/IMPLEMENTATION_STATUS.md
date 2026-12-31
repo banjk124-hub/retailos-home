@@ -1223,3 +1223,52 @@ No Supabase schema/RPC/RLS/Realtime publication, Cloudflare resource, secret, bi
 - Exact-head isolated PostgreSQL R4 proof run 52779750614 completed **SUCCESS** on the same source head.
 - The following documentation-only correction clarifies that Workers memory is a per-isolate ceiling, not a per-invocation pool, and that the analytics memory field is not an isolate high-water measurement. Memory headroom remains unmeasured.
 - PR #438 remains Draft/Open/unmerged. R4D and R4E remain open; no live Supabase or Cloudflare settings/resources were changed.
+
+
+## 2026-12-31 — HMP-R5-01 initial Save and committed Picked List vertical slice
+
+**Status: implementation on DEV branch; not yet merged, deployed or device-accepted.** This slice connects the existing Display Review, authoritative Context Save and the Picked List region already present below the two Hamper Kit entry cards. It does not create a new route, capability card, Journey or Draft Library.
+
+### Implemented in source
+
+- Added an additive PostgreSQL migration for the initial no-Customer Context aggregate: Context, Gift Sets, Product Lines, idempotency ledger and non-PII operational audit metadata. The PWA-facing Save wrapper executes one transaction through a narrowly scoped RPC; direct authenticated table access and direct private implementation/helper execution remain revoked. Public RPC wrappers perform the operational employee-session check before reading or writing.
+- Initial release rejects any non-null Customer association. Customer PII is not accepted or returned by the current Save/read projection. VND bigint columns are constrained to JavaScript-safe integer range; quantities and line identity are validated before persistence.
+- Stock evidence is bound to the exact Seasonal projection provenance. Missing/empty assessments, duplicate product assessment identities, invalid assessment states, provenance mismatch, and unacknowledged shortage/unknown states fail closed. The server fixture now covers missing-assessment rejection and RPC privilege boundaries.
+- Commit gateway uses one frozen request ID/payload, validates the RPC receipt, then reads the full authoritative aggregate back and compares Gift Sets, Product Lines, prices, promotion metadata and snapshot provenance before reporting success.
+- Before the first remote Save, the exact idempotency key and frozen payload are persisted and read-verified in the account/session-scoped pending-commits IndexedDB store. Reload/Review recovers that exact intent; uncertain outcome reuses the same request and cannot create a second logical append. Only a verified success permits local checkpoint/intent cleanup.
+- Added an authoritative Picked List RPC projection and client gateway. A successful server read atomically replaces the account-scoped picked-contexts cache and verifies the complete read-back. On a failed refresh, only a previously verified cache may be shown, with its verification time and stale/offline state clearly exposed. Local Working Sessions are never included.
+- Replaced the existing Hamper Kit Picked List placeholder with progressive disclosure of committed entries, Gift Sets and Product Lines. Desktop uses a two-column entry grid; Mobile uses a single-column list. Empty, loading, error, offline-cache, expand/collapse and refresh states are distinct. Reduced Motion has a no-animation equivalent. Completing the first Save returns to the existing Hamper Kit workspace and triggers a Picked List refresh.
+- Added preflight/static contract coverage and updated the existing IndexedDB schema-version assertion for the v5 stores.
+
+### Exact remaining gates
+
+- The branch's final-head RetailOS CI and PostgreSQL 17 integration workflow must pass before merge. Earlier CI on another SHA is not transferable evidence.
+- The migration has **not** been applied to live Supabase DEV. The current PostgreSQL workflow is an isolated contract fixture, not a live-provider deployment or a substitute for R4D/R4E closure.
+- Supabase private Broadcast, reconnect/catch-up, multi-device revision reconciliation, committed Edit Working State, supplement UI, Customer association/PII, detach/delete and retention operations remain later slices. The SQL operation names do not imply that these UI workflows are available.
+- Physical iOS Safari, Android Chrome, low/medium device and store-staff acceptance remain open. Playwright/CI is not physical-device evidence.
+- This is a DEV source branch only. No Production resource, schema or data was changed.
+
+## 2026-12-31 — R5/R6/R7 implementation reconciliation
+
+**Status: source implementation connected on DEV PR #440. Not yet merged, not yet applied to live Supabase DEV, and not device-accepted.**
+
+### Connected implementation
+
+- Create and Edit share one aggregate RPC. Edit loads the authoritative Context into a separate IndexedDB Working State with Context ID, base revision and a base snapshot. Gift Set and Product Line IDs are retained for unchanged children.
+- Edit sends the complete aggregate with an exact expected revision. PostgreSQL rejects stale revisions before mutation. The client reads the authoritative Context and runs a field-aware three-way merge: non-overlapping changes merge automatically; same-field divergent changes and add/delete-versus-edit conflicts require an explicit employee choice. No conflict choice writes remotely until the employee explicitly saves again.
+- Save intent is immutable and persisted before the RPC. Reload recovers the exact request ID, payload and command. Earlier Create-only pending records are normalized to the same Create request without minting a new idempotency key. Unknown outcomes remain fail-closed.
+- A committed Gift Set can be deleted from Picked List after confirmation. The RPC checks Context ownership and expected revision, records a non-PII audit event and advances revision. Deleting the final Gift Set deletes its Context. Replaying the same request does not execute a second mutation. Product Line deletion within Edit remains local until full Context Save.
+- Context INSERT/UPDATE/DELETE emits an invalidation-only private Broadcast with exactly four fields: event_type, event_id, context_id and revision. The client deduplicates event IDs, tracks latest revision per Context, and treats events only as hints to fetch authoritative Picked List/Context snapshots. Catch-up occurs after subscribe, invalidation, online recovery and foreground return.
+- The existing Picked List region remains the output surface. It exposes committed summaries, progressive Gift Set/Product Line detail, Edit and confirmed Delete actions, plus connected/reconnecting/offline/cache states. No third Spotlight, extra Journey, parallel Draft Library or second data store was introduced.
+- SQL validates full stock provenance, aggregate demand, Gift Set composition, acknowledgement state, numeric bounds and JSON types. Authenticated users receive only minimum Realtime schema/table read privileges and topic-scoped RLS; client INSERT and execution of private write helpers are not granted.
+
+### Intentional release boundary
+
+This release remains the R4B-approved no-Customer/no-PII slice. Customer association, Customer lookup, supplement-to-Customer, detach/delete Customer, and Customer backup-retention/deletion replay remain gated. They are not represented by placeholder controls and are not accepted by this release's RPC.
+
+### Acceptance and deployment gates
+
+- The exact-head RetailOS CI and PostgreSQL 17 R4/R5 workflows must complete successfully before merge. CI results from earlier commits do not transfer.
+- The migration is source-only until merge. After merge, apply it only to the linked DEV Supabase project, then review security/performance advisors and verify live RPC behavior. Production remains excluded.
+- Before staff use of the private channel, Supabase project setting Allow public access to channels must be Disabled. The application subscribes with private=true, but the project-level switch is outside the SQL migration.
+- Physical iOS Safari, Android Chrome, low/medium device, real Wi-Fi/mobile reconnect, simultaneous device edits, accessibility and store-staff acceptance are deliberately deferred until implementation is complete and merged, as requested. Playwright and PostgreSQL runs are pre-merge regression evidence, not physical-device acceptance.

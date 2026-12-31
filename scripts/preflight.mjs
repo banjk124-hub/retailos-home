@@ -84,6 +84,21 @@ const checks = [
     args: ["scripts/test-hamper-context-review-routing-model.mjs"],
   },
   {
+    name: "HMP-R5/R6 field-aware three-way Context merge",
+    command: process.execPath,
+    args: ["scripts/test-hamper-three-way-merge.mjs"],
+  },
+  {
+    name: "HMP-R5 frozen Context commit payload and stock evidence contract",
+    command: process.execPath,
+    args: ["scripts/test-hamper-commit-contract.mjs"],
+  },
+  {
+    name: "HMP-R5 Picked List, verified cache, recovery and RPC boundary",
+    command: process.execPath,
+    args: ["scripts/test-hamper-picked-list-contract.mjs"],
+  },
+  {
     name: "HMP-R4 frontend-first boundary and local Customer PII isolation",
     command: process.execPath,
     args: ["scripts/test-hamper-r4-frontend-boundary.mjs"],

@@ -436,3 +436,13 @@ This section supersedes earlier references to “no-Customer/display-style Conte
 - Backup retention is separate from live Customer retention. R4E must define finite encrypted backup retention and restore-time deletion replay/verification to prevent deleted Customer data from being resurrected.
 
 R4B remaining gates: optional Customer PII visibility/handling where Customer association is voluntarily used, destructive audit schema for Customer records, and numeric/monetary limits. No Customer field is required for Context creation, composition, Review or Save. Customer lookup/commit schema and remote writes remain gated until applicable contracts and R4 exit are accepted.
+
+## 2026-12-31 — R5/R6/R7 release implementation boundary
+
+The implementation branch connects the no-Customer Context lifecycle through Create, local Edit Working State, revision-guarded aggregate Save, field-aware three-way reconciliation, confirmed Gift Set deletion, and private Realtime invalidation with authoritative snapshot catch-up.
+
+This does not supersede R4B's gated Customer lifecycle. Customer identity, destination/phone routing, Customer lookup/association, supplement to a Customer, detach/delete Customer and Customer retention/deletion replay remain outside this no-Customer release. Do not expose those operations as selectable controls until the Customer privacy/security contract and exit gates are reopened and accepted.
+
+Realtime is invalidation-only. Private Broadcast carries exactly four non-PII fields; clients fetch the full committed projection and reconcile the IndexedDB replica atomically. A previously verified cache may be shown while offline, but must never be labeled current. The project-level Supabase setting Allow public access to channels must be Disabled before real private-channel acceptance.
+
+The source branch and isolated PostgreSQL fixture do not constitute a live Supabase deployment or physical-device acceptance. Those checks follow merge and DEV-only migration application.
