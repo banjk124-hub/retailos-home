@@ -9,6 +9,9 @@ import {
   getDisplayWorkingScopeId,
   listDisplayWorkingSessions,
   readDisplayActiveWorkingState,
+  readDisplayPendingCommitIntent,
+  saveDisplayPendingCommitIntent,
+  clearDisplayPendingCommitIntent,
   readDisplayWorkingSession,
   saveDisplayActiveWorkingState,
   saveDisplayWorkingSession,
@@ -788,16 +791,25 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     }
   }, [persistCurrentWorkingState, refreshWorkingSessions]);
 
-  const discardActiveWorkingSession = useCallback(async (): Promise<boolean> => {
+  const discardActiveWorkingSession = useCallback(async (committedRequestId?: string): Promise<boolean> => {
     const state = guardStateRef.current;
     persistWorkingRef.current = false;
     try {
       if (state.scopeId && state.sessionId) {
+        const pendingIntent = await readDisplayPendingCommitIntent<ReturnType<typeof buildHamperCommitPayload>>(state.scopeId, state.sessionId);
+        if (pendingIntent && pendingIntent.requestId !== committedRequestId) {
+          persistWorkingRef.current = true;
+          setWorkingStateError('Phiên này có yêu cầu Save chưa xác định kết quả. Hãy mở Review và xác minh chính yêu cầu đó trước khi bỏ phiên.');
+          return false;
+        }
         const active = await readDisplayActiveWorkingState(state.scopeId);
         // Never clear a checkpoint that belongs to another session or writer.
         if (active?.sessionId === state.sessionId
           && (!active.writerId || active.writerId === writerIdRef.current)) {
           await clearDisplayActiveWorkingState(state.scopeId, state.sessionId, writerIdRef.current);
+        }
+        if (pendingIntent && committedRequestId === pendingIntent.requestId) {
+          await clearDisplayPendingCommitIntent(state.scopeId, state.sessionId, pendingIntent.requestId);
         }
       }
       sessionIdRef.current = null;
@@ -1142,12 +1154,36 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     }
 
     try {
+      const sessionId = sessionIdRef.current;
+      if (!scopeId || !sessionId) {
+        throw new HamperCommitError('Working Session chưa có định danh cục bộ để bảo vệ yêu cầu Save.', 'rejected', 'WORKING_SESSION_REQUIRED');
+      }
+      if (!pendingCommitRef.current) {
+        const persisted = await readDisplayPendingCommitIntent<ReturnType<typeof buildHamperCommitPayload>>(scopeId, sessionId);
+        if (persisted) {
+          pendingCommitRef.current = { requestId: persisted.requestId, payload: persisted.payload };
+        }
+      }
       if (!pendingCommitRef.current) {
         if (typeof crypto === 'undefined' || typeof crypto.randomUUID !== 'function') {
-          throw new Error('Thiết bị chưa hỗ trợ tạo khóa giao dịch an toàn.');
+          throw new HamperCommitError('Thiết bị chưa hỗ trợ tạo khóa giao dịch an toàn.', 'rejected', 'IDEMPOTENCY_KEY_UNAVAILABLE');
         }
         const payload = buildHamperCommitPayload(workingContext, stockReview, catalogSourceMeta);
-        pendingCommitRef.current = { requestId: crypto.randomUUID(), payload };
+        const requestId = crypto.randomUUID();
+        try {
+          await saveDisplayPendingCommitIntent(scopeId, sessionId, {
+            requestId,
+            createdAt: new Date().toISOString(),
+            payload,
+          });
+        } catch (error) {
+          throw new HamperCommitError(
+            error instanceof Error ? error.message : 'Không thể lưu yêu cầu Save an toàn trên thiết bị.',
+            'rejected',
+            'LOCAL_INTENT_STORAGE_FAILED',
+          );
+        }
+        pendingCommitRef.current = { requestId, payload };
       }
       setCommitState({ status: 'saving', message: '', receipt: null });
       const result = await saveHamperContext(
@@ -1160,13 +1196,23 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
         receipt: result.receipt,
       });
     } catch (error) {
-      const knownRejection = error instanceof HamperCommitError && error.outcome === 'rejected';
-      if (knownRejection) pendingCommitRef.current = null;
+      let knownRejection = error instanceof HamperCommitError && error.outcome === 'rejected';
+      let message = error instanceof Error ? error.message : 'Không thể xác nhận kết quả lưu Hamper.';
+      if (knownRejection && pendingCommitRef.current && scopeId && sessionIdRef.current) {
+        try {
+          await clearDisplayPendingCommitIntent(scopeId, sessionIdRef.current, pendingCommitRef.current.requestId);
+          pendingCommitRef.current = null;
+        } catch (cleanupError) {
+          knownRejection = false;
+          message += ' Không dọn được khóa Save cục bộ; hệ thống giữ nguyên khóa để tránh tạo giao dịch mới. '
+            + (cleanupError instanceof Error ? cleanupError.message : '');
+        }
+      }
       setCommitState({
         status: knownRejection ? 'rejected' : 'unknown',
         message: knownRejection
-          ? (error instanceof Error ? error.message : 'Máy chủ từ chối dữ liệu Hamper.')
-          : 'Chưa xác định được kết quả ghi. Giữ nguyên phiên làm việc và xác minh lại bằng cùng một yêu cầu; không tạo giao dịch mới.',
+          ? message
+          : message + ' Giữ nguyên phiên làm việc và xác minh lại bằng cùng một yêu cầu; không tạo giao dịch mới.',
         receipt: null,
       });
     }
@@ -1174,7 +1220,8 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
 
   const finishCommittedWorkingContext = async () => {
     if (commitState.status !== 'success') return;
-    const cleared = await discardActiveWorkingSession();
+    const committedRequestId = pendingCommitRef.current?.requestId;
+    const cleared = await discardActiveWorkingSession(committedRequestId);
     if (!cleared) {
       setCommitState((current) => ({
         ...current,
@@ -1186,6 +1233,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     setCommitState({ status: 'idle', message: '', receipt: null });
     setStockAcknowledgementKeys([]);
     await closeDisplayOverlay('review', reviewDialogRef, () => setReviewOpen(false));
+    onBack();
   };
 
   const openScanner = () => {
