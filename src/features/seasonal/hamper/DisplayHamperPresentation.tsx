@@ -294,7 +294,8 @@ function DisplayHamperExperienceView({
           ref={searchInputRef}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          onFocus={() => {
+          disabled={commitLocked}
+          onFocus={() => {}
             if (platform !== 'mobile') return;
             viewportHeightAtSearchFocusRef.current = window.visualViewport?.height ?? window.innerHeight;
             setMobileCompositionExpanded(false);
@@ -413,8 +414,8 @@ function DisplayHamperExperienceView({
             {results.map((product, index) => platform === 'mobile'
               ? <DisplaySearchMobileResult key={product.rowId} product={product} index={index} inBasket={lineQuantities.has(product.rowId)} canAdd={workingStateReady && catalogState === 'ready' && !product.identityAmbiguous && !commitLocked} onOpen={openProductDetailFromResult} onAdd={addProductToHamper} />
               : platform === 'tablet'
-                ? <DisplaySearchTabletResult key={product.rowId} product={product} index={index} inBasket={lineQuantities.has(product.rowId)} canAdd={workingStateReady && catalogState === 'ready' && !product.identityAmbiguous} onOpen={openProductDetailFromResult} onAdd={addProductToHamper} />
-                : <DisplaySearchDesktopResult key={product.rowId} product={product} index={index} inBasket={lineQuantities.has(product.rowId)} canAdd={workingStateReady && catalogState === 'ready' && !product.identityAmbiguous} onOpen={openProductDetailFromResult} onAdd={addProductToHamper} />)}
+                ? <DisplaySearchTabletResult key={product.rowId} product={product} index={index} inBasket={lineQuantities.has(product.rowId)} canAdd={workingStateReady && catalogState === 'ready' && !product.identityAmbiguous && !commitLocked} onOpen={openProductDetailFromResult} onAdd={addProductToHamper} />
+                : <DisplaySearchDesktopResult key={product.rowId} product={product} index={index} inBasket={lineQuantities.has(product.rowId)} canAdd={workingStateReady && catalogState === 'ready' && !product.identityAmbiguous && !commitLocked} onOpen={openProductDetailFromResult} onAdd={addProductToHamper} />)}
           </div>}
         </section>
 
@@ -478,11 +479,19 @@ function DisplayHamperExperienceView({
       />}
 
       {reviewOpen && <DisplayHamperDecisionPresentation platform={platform} kind="review" dialogRef={reviewDialogRef} labelledBy="display-review-title" onBackdropDismiss={() => void closeReview()}>
-          <button type="button" className="display-hamper__sheet-close" onClick={() => void closeReview()} aria-label="Đóng rà soát"><X size={18} /></button>
+          <button type="button" className="display-hamper__sheet-close" disabled={commitState.status === 'saving' || commitState.status === 'success'} onClick={() => void closeReview()} aria-label="Đóng rà soát"><X size={18} /></button>
           <span className="display-hamper__review-eyebrow">{context?.edit ? 'ĐANG CHỈNH SỬA ĐƠN' : 'ĐƠN HAMPER MỚI'}</span>
           <h2 className="display-hamper__review-title" id="display-review-title">{context?.edit ? 'Rà soát thay đổi' : 'Rà soát giỏ Hamper'}</h2>
           {editLoading && <p role="status">Đang mở đơn đã lưu…</p>}
-          <p className="display-hamper__review-summary">{reviewProjection.summary.giftSetCount} bộ Hamper · {reviewProjection.summary.physicalHamperCount} Hamper · {reviewProjection.summary.itemCount} món hàng · {reviewProjection.summary.total === null ? 'Chưa tính được tổng' : money(reviewProjection.summary.total)}.</p>
+          <div className="display-hamper__review-metrics" aria-label="Tóm tắt đơn Hamper">
+            <div className="display-hamper__review-metric is-total">
+              <span>TỔNG TẠM TÍNH</span>
+              <strong>{reviewProjection.summary.total === null ? 'Chưa xác định' : money(reviewProjection.summary.total)}</strong>
+            </div>
+            <div className="display-hamper__review-metric"><span>BỘ QUÀ</span><strong>{reviewProjection.summary.giftSetCount}</strong></div>
+            <div className="display-hamper__review-metric"><span>SỐ HAMPER</span><strong>{reviewProjection.summary.physicalHamperCount}</strong></div>
+            <div className="display-hamper__review-metric"><span>MẶT HÀNG</span><strong>{reviewProjection.summary.itemCount}</strong></div>
+          </div>
           {reviewProjection.summary.requestedHamperQuantity !== null && reviewProjection.summary.quantityVariance !== null && <p className="display-hamper__review-quantity">
             Yêu cầu {reviewProjection.summary.requestedHamperQuantity} Hamper · Đang cấu hình {reviewProjection.summary.physicalHamperCount} · {reviewProjection.summary.quantityVariance < 0 ? 'Thiếu ' + Math.abs(reviewProjection.summary.quantityVariance) : reviewProjection.summary.quantityVariance > 0 ? 'Vượt ' + reviewProjection.summary.quantityVariance : 'Đúng số lượng yêu cầu'}.
           </p>}
@@ -496,7 +505,12 @@ function DisplayHamperExperienceView({
           <div className="display-hamper__review-lines">
             {reviewProjection.giftSets.map((giftSet) => <section className="display-hamper__review-gift-set" key={giftSet.id}>
               <header className="display-hamper__review-gift-set-heading">
-                <strong>{giftSet.name}</strong><small>{giftSet.physicalQuantity} Hamper</small>
+                <strong>{giftSet.name}</strong>
+                <div className="display-hamper__review-quantity-stepper" aria-label={'Số lượng ' + giftSet.name}>
+                  <button type="button" disabled={commitLocked || giftSet.physicalQuantity <= 1} onClick={() => onGiftSetQuantityChange(giftSet.id, giftSet.physicalQuantity - 1)} aria-label={'Giảm số lượng ' + giftSet.name}><Minus size={13} /></button>
+                  <strong>{giftSet.physicalQuantity}</strong>
+                  <button type="button" disabled={commitLocked} onClick={() => onGiftSetQuantityChange(giftSet.id, giftSet.physicalQuantity + 1)} aria-label={'Tăng số lượng ' + giftSet.name}><Plus size={13} /></button>
+                </div>
               </header>
               <p className="display-hamper__review-gift-set-meta">
                 {giftSet.perHamperSummary.itemCount} sản phẩm/Hamper · {giftSet.perHamperSummary.total === null ? 'Chưa tính được giá/Hamper' : money(giftSet.perHamperSummary.total) + ' / Hamper'} · {giftSet.extendedTotal === null ? 'Chưa tính được tổng bộ Hamper' : money(giftSet.extendedTotal) + ' tổng'}
