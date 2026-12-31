@@ -314,6 +314,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
       if (!committed) throw new Error('Context này đã bị xóa trên máy chủ. Danh sách sẽ được đồng bộ lại.');
       const baseContext = toDisplayContextEditState(committed);
       const linkedCustomer = committed.customerId ? await getHamperCustomer(committed.customerId) : null;
+      if (cancelled) return;
       setReviewCustomerSelection(committed.customerId
         ? { kind: 'existing', customer: linkedCustomer ?? { id: committed.customerId, customerName: null, customerPhone: null } }
         : { kind: 'none' });
@@ -1369,6 +1370,10 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
       setCommitState({ status: 'rejected', message: 'Chưa có Working Context hoặc snapshot Seasonal hợp lệ để lưu.', receipt: null });
       return;
     }
+    if (reviewCustomerSelection.kind === 'new' && !reviewCustomerSelection.customerName.trim()) {
+      setCommitState({ status: 'rejected', message: 'Nhập tên khách hàng hoặc chọn Hamper đơn trước khi lưu.', receipt: null });
+      return;
+    }
 
     try {
       const sessionId = sessionIdRef.current;
@@ -1392,9 +1397,6 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
       if (!pendingCommitRef.current) {
         if (typeof crypto === 'undefined' || typeof crypto.randomUUID !== 'function') {
           throw new HamperCommitError('Thiết bị chưa hỗ trợ tạo khóa giao dịch an toàn.', 'rejected', 'IDEMPOTENCY_KEY_UNAVAILABLE');
-        }
-        if (reviewCustomerSelection.kind === 'new' && !reviewCustomerSelection.customerName.trim()) {
-          throw new HamperCommitError('Nhập tên khách hàng hoặc chọn Hamper đơn trước khi lưu.', 'rejected', 'CUSTOMER_NAME_REQUIRED');
         }
         const payload = buildHamperCommitPayload(workingContext, stockReview, catalogSourceMeta);
         const command: HamperCommitCommand = workingContext.edit
