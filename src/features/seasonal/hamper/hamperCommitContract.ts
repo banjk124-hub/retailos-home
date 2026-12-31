@@ -117,7 +117,7 @@ export function buildHamperCommitPayload(
           || (line.regularUnitPrice != null && line.regularUnitPrice < line.appliedUnitPrice)
           || (line.discountPercentage != null && (!Number.isFinite(line.discountPercentage)
             || line.discountPercentage < 0 || line.discountPercentage > 100))) {
-          throw new Error('Có Product Line chưa đủ định danh, số lượng, đơn giá hoặc dữ liệu giá hợp lệ.');
+          throw new Error('Có Product Line chưa đủ định danh, số lượng, đơn giá an toàn hoặc dữ liệu giá hợp lệ.');
         }
         return {
           catalogRowId: line.rowId,
