@@ -595,7 +595,7 @@ function DisplayHamperExperienceView({
           ) : (
             <>
               {commitState.message && (
-                <p className={'display-hamper__commit-feedback' + (commitState.status === 'unknown' ? ' is-warning' : ' is-error')} role="alert">
+                <p className={'display-hamper__commit-feedback' + (commitState.status === 'unknown' || commitState.status === 'idle' ? ' is-warning' : ' is-error')} role="alert">
                   {commitState.message}
                 </p>
               )}
