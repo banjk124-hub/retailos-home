@@ -1374,6 +1374,10 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
       setCommitState({ status: 'rejected', message: 'Nhập tên khách hàng hoặc chọn Hamper đơn trước khi lưu.', receipt: null });
       return;
     }
+    if (!workingContext.edit && reviewCustomerSelection.kind === 'existing' && !reviewCustomerSelection.destination) {
+      setCommitState({ status: 'rejected', message: 'Chọn tạo Context mới hoặc chọn một Context hiện có để bổ sung trước khi lưu.', receipt: null });
+      return;
+    }
 
     try {
       const sessionId = sessionIdRef.current;
@@ -1405,7 +1409,13 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, co
             contextId: workingContext.edit.contextId,
             expectedRevision: workingContext.edit.baseRevision,
           }
-          : { operation: 'create', contextId: null, expectedRevision: null };
+          : reviewCustomerSelection.kind === 'existing' && reviewCustomerSelection.destination?.kind === 'supplement'
+            ? {
+              operation: 'supplement',
+              contextId: reviewCustomerSelection.destination.context.contextId,
+              expectedRevision: reviewCustomerSelection.destination.context.revision,
+            }
+            : { operation: 'create', contextId: null, expectedRevision: null };
         const frozen: FrozenHamperCommit = { payload, command, customerAction: reviewCustomerSelection.kind };
         const requestId = crypto.randomUUID();
         try {
