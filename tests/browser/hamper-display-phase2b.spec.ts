@@ -554,15 +554,6 @@ async function runHamperJourney(
     expect(keyboardGeometry.listBottom).toBeLessThanOrEqual(keyboardGeometry.usableBottom + 1);
     expect(keyboardGeometry.compositionPosition, 'The active Hamper strip must stay in normal flow while iOS keyboard is open').toBe('static');
     expect(keyboardGeometry.listTop, 'Search results must begin after the active Hamper strip, not underneath it').toBeGreaterThanOrEqual(keyboardGeometry.compositionBottom - 1);
-    const keyboardBasket = page.locator('.display-hamper-basket:not(.is-detail-context)');
-    await expect(keyboardBasket, 'Basket remains discoverable while the iOS keyboard is open').toBeVisible();
-    const keyboardBasketRect = await keyboardBasket.boundingBox();
-    expect(keyboardBasketRect?.height ?? 0).toBeGreaterThan(40);
-    await keyboardBasket.locator('.display-hamper-basket__summary').click();
-    await expect(keyboardBasket).toHaveClass(/is-expanded/);
-    await expect(keyboardBasket.locator('.display-hamper-basket__panel')).toBeVisible();
-    await keyboardBasket.locator('.display-hamper-basket__summary').click();
-    await expect(keyboardBasket).not.toHaveClass(/is-expanded/);
 
     await compositionToggle.click();
     await expect(root).toHaveAttribute('data-mobile-composition-expanded', 'true');
@@ -632,6 +623,27 @@ async function runHamperJourney(
     await expect(basket.locator(':scope > .display-hamper-basket__summary')).toHaveCount(1);
   }
   await expect(basket).toContainText('1 mặt hàng · 1 đơn vị');
+  if (platform === 'mobile') {
+    // Exercise the keyboard layout only after the retained session has restored
+    // a real Basket line. An empty Working State must not render a fake Basket.
+    const mobileRoot = page.locator('.display-hamper[data-platform="mobile"]');
+    const mobileSearch = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
+    await mobileSearch.focus();
+    await page.setViewportSize({ width: 390, height: 450 });
+    await expect(mobileRoot).toHaveAttribute('data-mobile-keyboard-open', 'true');
+    const keyboardBasket = page.locator('.display-hamper-basket[data-basket-platform="mobile"]:not(.is-detail-context)');
+    await expect(keyboardBasket, 'A non-empty Basket remains discoverable while the iOS keyboard is open').toBeVisible();
+    const keyboardBasketRect = await keyboardBasket.boundingBox();
+    expect(keyboardBasketRect?.height ?? 0).toBeGreaterThan(40);
+    await keyboardBasket.locator('.display-hamper-basket__summary').click();
+    await expect(keyboardBasket).toHaveClass(/is-expanded/);
+    await expect(keyboardBasket.locator('.display-hamper-basket__panel')).toBeVisible();
+    await keyboardBasket.locator('.display-hamper-basket__summary').click();
+    await expect(keyboardBasket).not.toHaveClass(/is-expanded/);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(mobileRoot).toHaveAttribute('data-mobile-keyboard-open', 'false');
+    await mobileSearch.evaluate((node) => (node as HTMLInputElement).blur());
+  }
   await expect(basket.locator('.display-hamper-basket__collapse')).toHaveCount(0);
   await expect(basket.locator('.display-hamper-basket__footer')).not.toContainText('Working State chỉ lưu cục bộ');
   await basket.locator('.display-hamper-basket__summary').click();
@@ -1402,7 +1414,7 @@ for (const platform of ['desktop', 'mobile'] as const) {
 
 
 for (const platform of ['desktop', 'mobile'] as const) {
-test(`Hamper ${platform} no-Customer Review supports quantity editing and recovers safely after a Save timeout`, async ({ page }) => {
+test(`Hamper ${platform} no-Customer Review preserves an uncertain Save and handles a definitive timeout rejection`, async ({ page }) => {
   const viewport = platform === 'desktop' ? { width: 1440, height: 900 } : { width: 390, height: 844 };
   await emulatePlatform(page, platform, viewport.width, viewport.height);
   await seedAuthenticatedSession(page);
@@ -1422,6 +1434,13 @@ test(`Hamper ${platform} no-Customer Review supports quantity editing and recove
       return;
     }
     saveRequests.push(route.request().postDataJSON() as Record<string, unknown>);
+    if (saveRequests.length === 1) {
+      // A dropped response is genuinely ambiguous: the client must retain the
+      // same idempotency key and expose explicit reconciliation, not create anew.
+      await route.abort('connectionreset');
+      return;
+    }
+    // The retry receives a definitive PostgreSQL statement-timeout rejection.
     await route.fulfill({
       status: 500,
       headers: rpcCorsHeaders,
@@ -1471,6 +1490,10 @@ test(`Hamper ${platform} no-Customer Review supports quantity editing and recove
   await expect(review.getByRole('button', { name: 'Kiểm tra lần lưu trước' })).toBeVisible();
   await expect(review).toContainText('Chưa xác định được kết quả lưu');
   await expect.poll(() => saveRequests.length).toBe(1);
+  expect(saveRequests[0].p_operation).toBe('create');
+  expect(saveRequests[0].p_context_id).toBeNull();
+  expect((saveRequests[0].p_payload as Record<string, unknown>).customerId).toBeNull();
+  expect((saveRequests[0].p_payload as Record<string, unknown>).customer).toBeUndefined();
 
   // The pending command freezes the local composition, but it does not trap
   // the employee in the Review modal or permit edits underneath that command.
@@ -1484,10 +1507,19 @@ test(`Hamper ${platform} no-Customer Review supports quantity editing and recove
   await expect(reopenedReview).toBeVisible();
   await expect(reopenedReview.getByRole('button', { name: 'Kiểm tra lần lưu trước' })).toBeVisible();
   await reopenedReview.getByRole('button', { name: 'Kiểm tra lần lưu trước' }).click();
-  await expect(reopenedReview.getByRole('button', { name: 'Kiểm tra lần lưu trước' })).toBeVisible();
   await expect.poll(() => saveRequests.length).toBe(2);
   expect(saveRequests[1].p_request_id).toBe(saveRequests[0].p_request_id);
   expect(saveRequests[1].p_payload).toEqual(saveRequests[0].p_payload);
+  await expect(reopenedReview.getByRole('button', { name: 'Thử lưu lại' })).toBeVisible();
+  await expect(reopenedReview).toContainText('Máy chủ đã hủy giao dịch');
+  await expect(reopenedReview.getByRole('button', { name: 'Kiểm tra lần lưu trước' })).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: 'Tìm sản phẩm' })).toBeEnabled();
+  await expect(basket.locator('.display-hamper-basket__line-actions button').first()).toBeEnabled();
+  const pendingIntent = await page.evaluate(async ({ userId, sessionId }) => {
+    const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    return display.readDisplayPendingCommitIntent(userId, sessionId);
+  }, { userId: fixture.userId, sessionId: fixture.sessionId });
+  expect(pendingIntent, 'A definitive SQLSTATE 57014 rejection clears only the pending Save intent').toBeNull();
   await reopenedReview.getByRole('button', { name: 'Quay lại Giỏ Hamper' }).click();
   await expect(reopenedReview).toHaveCount(0);
 });
