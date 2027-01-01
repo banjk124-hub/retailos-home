@@ -152,6 +152,9 @@ export function buildHamperWorkingContextReview(context: HamperWorkingContextDra
       'Cấu hình Hamper thiếu định danh hoặc bị trùng.', 'Tạo định danh riêng cho từng cấu hình.', id || null, name));
     if (id) seenGiftSetIds.add(id);
 
+    if (giftSet.lines.length === 0) issues.push(contextIssue('GIFT_SET_EMPTY', 'blocking',
+      'Cấu hình Hamper chưa có sản phẩm.', 'Thêm ít nhất một sản phẩm hoặc xóa cấu hình Hamper rỗng.', id || null, name));
+
     const countValid = positiveSafeInt(giftSet.physicalQuantity);
     if (!countValid) {
       physicalCountValid = false;
