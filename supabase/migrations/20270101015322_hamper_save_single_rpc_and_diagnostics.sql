@@ -79,6 +79,13 @@ declare
   v_receipt jsonb;
   v_context jsonb;
 begin
+  if auth.uid() is null or not (select private.retailos_can_access_operational_data()) then
+    raise exception 'Operational employee session required.' using errcode = '42501';
+  end if;
+  if p_request_id is null then
+    raise exception 'IDEMPOTENCY_KEY_REQUIRED' using errcode = '22023';
+  end if;
+
   if p_request_id is not null then
     perform pg_catalog.set_config(
       'application_name',
