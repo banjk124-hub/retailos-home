@@ -3,7 +3,7 @@ import {
   AlertCircle, ChevronDown, ChevronRight, CloudOff, PackageCheck,
   RefreshCw, Pencil, Trash2, WifiOff, UserRound, UserMinus, UserX, Plus,
 } from 'lucide-react';
-import { fetchHamperPickedList, readCachedHamperPickedList, type HamperPickedListEntry, type HamperPickedListResult } from './hamperPickedListGateway';
+import { fetchHamperPickedList, fetchHamperPickedContext, readCachedHamperPickedList, type HamperPickedListEntry, type HamperPickedListResult } from './hamperPickedListGateway';
 import { subscribeHamperContextInvalidations, type HamperContextInvalidation, type HamperRealtimeStatus } from './hamperRealtime';
 import type { HamperCustomerDeletePreview } from './hamperCustomerGateway';
 import './HamperPickedList.css';
@@ -122,8 +122,28 @@ export function HamperPickedList({
   const mountedRef = useRef(true);
   const resultRef = useRef<HamperPickedListResult | null>(null);
   const entriesRef = useRef<HTMLDivElement | null>(null);
+  const realtimeApplyQueueRef = useRef<Array<{
+    eventId: string;
+    contextId: string;
+    revision: number;
+    startedAt: number;
+    action: 'upserted' | 'removed';
+  }>>([]);
 
   useEffect(() => { resultRef.current = result; }, [result]);
+  useEffect(() => {
+    if (!result || realtimeApplyQueueRef.current.length === 0) return;
+    const applied = realtimeApplyQueueRef.current.splice(0);
+    for (const item of applied) {
+      console.info('[hamper.realtime.telemetry]', {
+        eventId: item.eventId,
+        contextId: item.contextId,
+        revision: item.revision,
+        result: item.action,
+        callbackToRenderMs: Math.round((performance.now() - item.startedAt) * 10) / 10,
+      });
+    }
+  }, [result]);
 
   // Review/Save returns to the exact committed Context. Only an authoritative
   // server snapshot may confirm and focus the row; cached data is not enough.
@@ -208,6 +228,60 @@ export function HamperPickedList({
     }, 100);
   }, [load]);
 
+  const applyContextInvalidation = useCallback(async (event: HamperContextInvalidation | null) => {
+    if (!event) {
+      scheduleCatchUp();
+      return;
+    }
+    const initial = resultRef.current;
+    if (!initial) {
+      scheduleCatchUp();
+      return;
+    }
+    // A full snapshot already in flight owns the current reconciliation pass.
+    // Queue one follow-up so it cannot overwrite a newer Context-scoped result.
+    if (inFlightRef.current) {
+      queuedCatchUpRef.current = true;
+      return;
+    }
+    const initialEntry = initial.entries.find((entry) => entry.contextId === event.contextId);
+    if (initialEntry && initialEntry.revision >= event.revision) return;
+
+    const invalidationStartedAt = performance.now();
+    try {
+      const fresh = await fetchHamperPickedContext(event.contextId, event.revision);
+      if (!mountedRef.current) return;
+      const latest = resultRef.current;
+      if (!latest) {
+        scheduleCatchUp();
+        return;
+      }
+      const currentEntry = latest.entries.find((entry) => entry.contextId === event.contextId);
+      if (fresh && currentEntry && currentEntry.revision >= fresh.revision) return;
+      const entries = fresh
+        ? [...latest.entries.filter((entry) => entry.contextId !== event.contextId), fresh]
+          .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))
+        : latest.entries.filter((entry) => entry.contextId !== event.contextId);
+      if (!fresh && entries.length === latest.entries.length) return;
+      const next = { ...latest, entries, refreshError: null };
+      realtimeApplyQueueRef.current.push({
+        eventId: event.eventId,
+        contextId: event.contextId,
+        revision: fresh?.revision ?? event.revision,
+        startedAt: invalidationStartedAt,
+        action: fresh ? 'upserted' : 'removed',
+      });
+      resultRef.current = next;
+      setResult(next);
+      if (!fresh) {
+        setExpandedIds((current) => current.filter((id) => id !== event.contextId));
+      }
+    } catch (error) {
+      console.warn('[Hamper Picked List] Context-scoped Realtime catch-up failed; falling back to full snapshot.', error);
+      scheduleCatchUp();
+    }
+  }, [scheduleCatchUp]);
+
   useEffect(() => {
     mountedRef.current = true;
     void load();
@@ -224,15 +298,15 @@ export function HamperPickedList({
   useEffect(() => {
     const stop = subscribeHamperContextInvalidations((event) => {
       onInvalidation?.(event);
-      // An invalidation is a hint only. Never patch a committed record from the
-      // event body; always fetch a complete authoritative Picked List snapshot.
-      scheduleCatchUp();
+      // The event is only a pointer. Fetch the single authoritative Context;
+      // malformed events and reconnects still use a full-list catch-up.
+      void applyContextInvalidation(event);
     }, (status) => {
       setRealtimeStatus(status);
       if (status === 'connected') scheduleCatchUp();
     });
     return stop;
-  }, [onInvalidation, scheduleCatchUp]);
+  }, [onInvalidation, applyContextInvalidation, scheduleCatchUp]);
 
   useEffect(() => {
     const onForeground = () => {

@@ -1762,7 +1762,13 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, in
       let knownRejection = error instanceof HamperCommitError && error.outcome === 'rejected';
       let message = isRevisionConflict
         ? 'Đơn này vừa được cập nhật ở thiết bị khác. Hãy xem lại nội dung mới nhất trước khi lưu.'
-        : error instanceof HamperCommitError && error.code === 'CUSTOMER_REPLAY_IDENTITY_MISMATCH'
+        : error instanceof HamperCommitError && error.code === '57014'
+          ? 'Máy chủ đã hủy giao dịch vì bước xử lý vượt giới hạn thực thi. Dữ liệu chưa được commit; giỏ trên thiết bị vẫn được giữ. Không tạo đơn thay thế.'
+          : error instanceof HamperCommitError && error.code === '55P03'
+            ? 'Đơn đang được một thao tác khác khóa để cập nhật. Lần lưu này chưa được commit; giữ nguyên nội dung và làm mới danh sách trước khi thử lại.'
+            : error instanceof HamperCommitError && error.code === '40P01'
+              ? 'Máy chủ đã hủy giao dịch do xung đột cập nhật đồng thời. Dữ liệu chưa được commit; giữ nguyên nội dung và thử lại trên cùng đơn.'
+              : error instanceof HamperCommitError && error.code === 'CUSTOMER_REPLAY_IDENTITY_MISMATCH'
           ? 'Lần lưu trước đã gắn đơn với thông tin khách hàng khác. Đơn cũ vẫn được giữ; hãy đóng phần rà soát và mở danh sách để kiểm tra. Không lưu lại.'
           : error instanceof HamperCommitError && ['CUSTOMER_READ_BACK_UNAVAILABLE', 'CUSTOMER_RECEIPT_ID_MISSING'].includes(error.code ?? '')
             ? 'Đơn đã được ghi nhận nhưng chưa thể kiểm tra lại thông tin khách hàng. Hãy xác minh trước khi tiếp tục; không tạo đơn mới.'

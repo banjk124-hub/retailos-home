@@ -3,6 +3,8 @@ import {
   getDisplayWorkingScopeId,
   readDisplayPickedContextCache,
   replaceDisplayPickedContextCache,
+  upsertDisplayPickedContextCache,
+  removeDisplayPickedContextCache,
   type DisplayPickedContextCacheRecord,
 } from './displayHamperData';
 import type { HamperCommittedContext } from './hamperCommitGateway';
@@ -137,6 +139,65 @@ export async function readCachedHamperPickedList(): Promise<HamperPickedListResu
     return parsed;
   }).sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
   return { entries, source: 'cache', verifiedAt: cached.verifiedAt, refreshError: null };
+}
+
+/** Fetch and reconcile exactly one Context after a private Realtime invalidation. */
+export async function fetchHamperPickedContext(
+  contextId: string,
+  expectedRevision: number,
+): Promise<HamperPickedListEntry | null> {
+  const totalStartedAt = performance.now();
+  if (!supabaseClient) throw new Error('Kết nối dữ liệu chung chưa sẵn sàng.');
+  if (!contextId.trim() || !Number.isSafeInteger(expectedRevision) || expectedRevision < 1) {
+    throw new Error('Thông tin invalidation Context không hợp lệ.');
+  }
+  const userId = await getDisplayWorkingScopeId();
+  if (!userId) throw new Error('Phiên nhân viên chưa sẵn sàng để đồng bộ Context Hamper.');
+
+  const rpcStartedAt = performance.now();
+  const { data, error } = await supabaseClient.rpc('get_hamper_picked_context', {
+    p_context_id: contextId,
+  });
+  const rpcMs = performance.now() - rpcStartedAt;
+  if (error) {
+    if (error.code === 'P0002') {
+      const cacheStartedAt = performance.now();
+      await removeDisplayPickedContextCache(userId, contextId);
+      console.info('[hamper.realtime.telemetry]', {
+        contextId, expectedRevision, result: 'removed',
+        rpcMs: Math.round(rpcMs * 10) / 10,
+        cacheMs: Math.round((performance.now() - cacheStartedAt) * 10) / 10,
+        totalMs: Math.round((performance.now() - totalStartedAt) * 10) / 10,
+      });
+      return null;
+    }
+    console.error('[hamper.realtime.telemetry]', {
+      contextId, expectedRevision, result: 'error', errorCode: error.code ?? null,
+      rpcMs: Math.round(rpcMs * 10) / 10,
+      totalMs: Math.round((performance.now() - totalStartedAt) * 10) / 10,
+    });
+    throw error;
+  }
+
+  const entry = parseEntry(data);
+  if (!entry || entry.contextId !== contextId || entry.revision < expectedRevision) {
+    throw new Error('Context authoritative chưa đạt revision được báo qua Realtime.');
+  }
+  const { customerId: _customerId, ...safeContext } = entry.context;
+  const cacheStartedAt = performance.now();
+  await upsertDisplayPickedContextCache(userId, {
+    contextId: entry.contextId,
+    revision: entry.revision,
+    updatedAt: entry.updatedAt,
+    value: { ...entry, context: safeContext },
+  });
+  console.info('[hamper.realtime.telemetry]', {
+    contextId, expectedRevision, receivedRevision: entry.revision, result: 'upserted',
+    rpcMs: Math.round(rpcMs * 10) / 10,
+    cacheMs: Math.round((performance.now() - cacheStartedAt) * 10) / 10,
+    totalMs: Math.round((performance.now() - totalStartedAt) * 10) / 10,
+  });
+  return entry;
 }
 
 export async function fetchHamperPickedList(): Promise<HamperPickedListResult> {

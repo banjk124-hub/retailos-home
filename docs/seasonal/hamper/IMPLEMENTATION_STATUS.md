@@ -1270,7 +1270,7 @@ This release remains the R4B-approved no-Customer/no-PII slice. Customer associa
 ### Acceptance and deployment gates
 
 - The exact-head RetailOS CI and PostgreSQL 17 R4/R5 workflows must complete successfully before merge. CI results from earlier commits do not transfer.
-- The migration is source-only until merge. After merge, apply it only to the linked DEV Supabase project, then review security/performance advisors and verify live RPC behavior. Production remains excluded.
+- The new Save/Realtime migration in PR #446 is source-only until exact-head CI passes. The separate Customer Lifecycle migration is already applied in DEV as version `20261231180913`. After PR #446 is approved, apply its new migration to DEV only, then verify live RPC behavior. Production remains excluded.
 - Before staff use of the private channel, Supabase project setting Allow public access to channels must be Disabled. The application subscribes with private=true, but the project-level switch is outside the SQL migration.
 - Physical iOS Safari, Android Chrome, low/medium device, real Wi-Fi/mobile reconnect, simultaneous device edits, accessibility and store-staff acceptance are deliberately deferred until implementation is complete and merged, as requested. Playwright and PostgreSQL runs are pre-merge regression evidence, not physical-device acceptance.
 
@@ -1300,11 +1300,11 @@ This release remains the R4B-approved no-Customer/no-PII slice. Customer associa
 - The project-level Supabase setting **Allow public access to channels** must be verified Disabled. SQL RLS policies exist, but the connected project metadata does not expose this setting.
 - Physical iOS Safari, Android Chrome, low/medium device, real network reconnect and multi-device staff acceptance remain outstanding.
 
-The Customer Lifecycle migration `20261231160000_hamper_customer_review_lifecycle.sql` remains source-only. The linked Supabase project migration history does not yet include it. No live DEV schema changes or Production changes have been made. Do not merge or apply this migration until the gates above are closed and exact-final-head CI is green.
+The Customer Lifecycle migration is applied in DEV as version `20261231180913` and its repository filename is aligned to that version. Production remains unchanged; physical iOS/Android and multi-device acceptance are still outstanding.
 
 ## 2027-01-01 — PR #443 final-state sync and release-preparation audit
 
-**Status:** Runtime source was audited against the owner-confirmed frontend-first contract and corrected on `fix/hamper-vertical-reconstruction-20261231`. The branch is still not merged or device-accepted. The Customer lifecycle migration remains source-only pending exact-head verification and explicit DEV rollout.
+**Status:** Runtime source was audited against the owner-confirmed frontend-first contract and corrected on `fix/hamper-vertical-reconstruction-20261231`. The branch is still not merged or device-accepted. The Customer Lifecycle migration is applied in DEV as version `20261231180913`; the new Save/Realtime migration remains pending PR #446 and DEV rollout.
 
 ### Confirmed business/runtime boundaries
 

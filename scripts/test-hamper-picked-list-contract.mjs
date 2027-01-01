@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 
 const read = (path) => readFileSync(path, 'utf8');
@@ -10,11 +11,13 @@ const workspace = read('src/features/seasonal/hamper/HamperKitWorkspace.tsx');
 const displayWorkspace = read('src/features/seasonal/hamper/DisplayHamperWorkspace.tsx');
 const reviewPresentation = read('src/features/seasonal/hamper/DisplayHamperPresentation.tsx');
 const migration = read('supabase/migrations/20261231095357_hamper_r5_context_commit.sql');
-const customerMigration = read('supabase/migrations/20261231160000_hamper_customer_review_lifecycle.sql');
+const customerMigration = read('supabase/migrations/20261231180913_hamper_customer_review_lifecycle.sql');
+const saveRuntimeMigration = read('supabase/migrations/20270101015322_hamper_save_single_rpc_and_diagnostics.sql');
 const customerGateway = read('src/features/seasonal/hamper/hamperCustomerGateway.ts');
 const customerPresentation = read('src/features/seasonal/hamper/HamperReviewCustomerSection.tsx');
 const visual = read('src/features/seasonal/hamper/HamperPickedList.css');
 const realtime = read('src/features/seasonal/hamper/hamperRealtime.ts');
+const realtimePayload = read('src/features/seasonal/hamper/hamperRealtimePayload.ts');
 const commitGateway = read('src/features/seasonal/hamper/hamperCommitGateway.ts');
 const editAdapter = read('src/features/seasonal/hamper/hamperEditAdapter.ts');
 const mergeModel = read('src/features/seasonal/hamper/contextThreeWayMerge.ts');
@@ -36,6 +39,47 @@ assert.match(displayWorkspace, /readDisplayPendingCommitIntentForUser\(scopeId\)
 assert.match(displayWorkspace, /Hãy kiểm tra kết quả lần lưu trước khi mở một giỏ khác/);
 
 assert.match(gateway, /rpc\('get_hamper_picked_list'\)/);
+assert.match(gateway, /rpc\('get_hamper_picked_context'/);
+assert.match(gateway, /upsertDisplayPickedContextCache/);
+assert.match(gateway, /removeDisplayPickedContextCache/);
+assert.match(presentation, /applyContextInvalidation/);
+assert.match(presentation, /fetchHamperPickedContext\(event\.contextId, event\.revision\)/);
+const realtimePayloadModule = { exports: {} };
+runInNewContext(ts.transpileModule(realtimePayload, {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+}).outputText, { module: realtimePayloadModule, exports: realtimePayloadModule.exports });
+const parseRealtimePayload = realtimePayloadModule.exports.parseHamperContextInvalidation;
+const parsedSupabaseEnvelope = parseRealtimePayload({ payload: {
+  id: 'supabase-message-id',
+  event_id: 'hamper-event-id',
+  context_id: 'context-123',
+  event_type: 'context.changed',
+  revision: 7,
+} });
+assert.equal(JSON.stringify(parsedSupabaseEnvelope), JSON.stringify({
+  eventId: 'hamper-event-id', contextId: 'context-123', revision: 7,
+}), 'Supabase realtime.send auto-injected payload.id must not invalidate the Broadcast.');
+const parsedLegacyEnvelope = parseRealtimePayload({ payload: {
+  event_id: 'legacy-event-id',
+  context_id: 'context-123',
+  event_type: 'context.changed',
+  revision: 8,
+} });
+assert.equal(parsedLegacyEnvelope?.revision, 8, 'Legacy four-field Broadcast envelopes remain readable.');
+assert.equal(parseRealtimePayload({ payload: {
+  id: 'supabase-message-id', event_id: 'hamper-event-id', context_id: 'context-123',
+  event_type: 'context.changed', revision: 7, unexpected: true,
+} }), null, 'Unexpected Broadcast fields remain rejected.');
+assert.match(realtime, /stage: 'channel_subscribed'/);
+assert.match(realtime, /stage: 'channel_reconnecting'/);
+assert.match(gateway, /rpcMs: Math\.round\(rpcMs \* 10\) \/ 10/);
+assert.match(presentation, /callbackToRenderMs/);
+const closeDisplayStart = workspace.indexOf('const closeDisplay = useCallback');
+const closeDisplayEnd = workspace.indexOf('const focusCapability', closeDisplayStart);
+assert.ok(closeDisplayStart >= 0 && closeDisplayEnd > closeDisplayStart);
+assert.doesNotMatch(workspace.slice(closeDisplayStart, closeDisplayEnd), /setPickedListRefreshToken/,
+  'Closing Display must not trigger a redundant full Picked List network refresh.');
+assert.match(saveRuntimeMigration, /create or replace function public\.get_hamper_picked_context/);
 assert.match(gateway, /readDisplayPickedContextCache/);
 assert.match(gateway, /replaceDisplayPickedContextCache/);
 assert.match(gateway, /customerAssociation/);
@@ -63,6 +107,24 @@ assert.match(displayWorkspace, /Chưa xác định được lần lưu trước\
 assert.match(commitGateway, /payload\.customerId \?\? null\) !== selectedCustomerId/);
 assert.match(commitGateway, /SUPPLEMENT_DESTINATION_MISMATCH/);
 assert.match(commitGateway, /const rejectedCodes = new Set\(\['22003'/);
+assert.match(commitGateway, /context\?: HamperCommittedContext \| null/);
+assert.match(commitGateway, /receipt\.context !== undefined/);
+assert.match(commitGateway, /customerSelection\.kind === 'new' && receipt\.replayed/);
+assert.match(commitGateway, /stage: 'rpc'/);
+assert.match(commitGateway, /stage: 'complete'/);
+assert.match(displayWorkspace, /error\.code === '57014'/);
+assert.match(commitGateway, /'55P03'/);
+assert.match(commitGateway, /'40P01'/);
+assert.match(displayWorkspace, /error\.code === '55P03'/);
+assert.match(displayWorkspace, /error\.code === '40P01'/);
+assert.match(saveRuntimeMigration, /set_config\([\s\S]*?application_name/);
+assert.match(saveRuntimeMigration, /retailos_hamper_save_start/);
+assert.match(saveRuntimeMigration, /retailos_hamper_save_done/);
+assert.match(saveRuntimeMigration, /set log_min_messages = 'log'/);
+assert.match(saveRuntimeMigration, /retailos_hamper_save_stage_start/);
+assert.match(saveRuntimeMigration, /retailos_hamper_save_stage_done/);
+assert.match(saveRuntimeMigration, /v_receipt \|\| pg_catalog\.jsonb_build_object\('context', v_context\)/);
+assert.match(saveRuntimeMigration, /return v_result \|\| pg_catalog\.jsonb_build_object\([\s\S]*?'context', private\.hamper_context_json/);
 assert.match(displayWorkspace, /Keep the same idempotency key/);
 assert.match(reviewPresentation, /context\?\.supplement/);
 assert.match(reviewPresentation, /Bổ sung vào đơn/);
@@ -78,6 +140,19 @@ assert.match(presentation, /Xóa khách hàng/);
 assert.match(reviewPresentation, /: 'Lưu Hamper'/);
 assert.match(reviewPresentation, /Kiểm tra lần lưu trước/);
 assert.match(customerGateway, /never in IndexedDB/);
+
+assert.match(presentation, /onGetCustomerDeletePreview/);
+assert.match(presentation, /const preview = await onGetCustomerDeletePreview\(entry\.customer\.id\)/);
+assert.match(presentation, /onDetachCustomer\(customerAction\.entry\.contextId, customerAction\.entry\.revision\)/);
+assert.match(presentation, /onDeleteCustomer\(customerAction\.preview\)/);
+assert.match(presentation, /customerAction\.preview\.contextCount/);
+assert.match(presentation, /customerAction\.preview\.giftSetCount/);
+assert.match(presentation, /customerAction\.preview\.productLineCount/);
+assert.match(presentation, /Gỡ khách hàng khỏi đơn này\?/);
+assert.match(presentation, /Thao tác này xóa hồ sơ khách hàng và toàn bộ đơn Hamper liên quan/);
+assert.match(presentation, /Bổ sung bộ mới/);
+assert.match(presentation, /Xóa khách hàng và đơn/);
+
 assert.match(gateway, /context\.giftSets\.length !== entry\.giftSetCount/);
 
 assert.match(presentation, /Đang xem danh sách gần nhất/);
@@ -90,7 +165,7 @@ assert.doesNotMatch(presentation, /DisplayWorkingSession|working-active|working-
 
 assert.match(workspace, /import \{ HamperPickedList \}/);
 assert.match(workspace, /<HamperPickedList[\s\S]*?refreshToken=\{pickedListRefreshToken\}[\s\S]*?onEdit=\{\(contextId\) => openDisplay\(contextId\)\}[\s\S]*?onDeleteGiftSet=\{deleteCommittedGiftSet\}[\s\S]*?onInvalidation=\{handleHamperInvalidation\}/);
-assert.match(workspace, /setPickedListRefreshToken\(\(current\) => current \+ 1\)/);
+assert.match(workspace, /setPickedListRefreshToken/);
 
 assert.match(displayWorkspace, /readDisplayPendingCommitIntent/);
 assert.match(displayWorkspace, /saveDisplayPendingCommitIntent/);

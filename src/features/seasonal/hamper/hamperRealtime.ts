@@ -1,45 +1,17 @@
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabaseClient } from '../../auth/services/supabaseClient';
+import { parseHamperContextInvalidation } from './hamperRealtimePayload';
+import type { HamperContextInvalidation } from './hamperRealtimePayload';
+export type { HamperContextInvalidation } from './hamperRealtimePayload';
 
 export type HamperRealtimeStatus = 'connecting' | 'connected' | 'reconnecting' | 'offline' | 'unavailable';
 
-export type HamperContextInvalidation = {
-  eventId: string;
-  contextId: string;
-  revision: number;
-};
-
-type RealtimeEnvelope = {
-  event_id?: unknown;
-  context_id?: unknown;
-  revision?: unknown;
-};
-
-function parseInvalidation(message: unknown): HamperContextInvalidation | null {
-  if (!message || typeof message !== 'object') return null;
-  const outer = message as { payload?: unknown };
-  const candidate = outer.payload && typeof outer.payload === 'object'
-    ? outer.payload as RealtimeEnvelope & { event_type?: unknown }
-    : message as RealtimeEnvelope & { event_type?: unknown };
-  const keys = Object.keys(candidate).sort();
-  if (candidate.event_type !== 'context.changed'
-    || keys.length !== 4
-    || keys.join('|') !== 'context_id|event_id|event_type|revision'
-    || typeof candidate.event_id !== 'string' || !candidate.event_id
-    || typeof candidate.context_id !== 'string' || !candidate.context_id
-    || typeof candidate.revision !== 'number' || !Number.isSafeInteger(candidate.revision)
-    || candidate.revision < 1) return null;
-  return {
-    eventId: candidate.event_id,
-    contextId: candidate.context_id,
-    revision: candidate.revision,
-  };
-}
 
 /**
  * Subscribe to the store-wide private invalidation channel. Events contain no
  * business fields and are never applied to the local projection; consumers must
- * catch up through get_hamper_picked_list / get_hamper_context.
+ * catch up through get_hamper_picked_context; full-list catch-up is reserved
+ * for subscription recovery and gaps.
  */
 export function subscribeHamperContextInvalidations(
   onInvalidation: (event: HamperContextInvalidation | null) => void,
@@ -58,17 +30,19 @@ export function subscribeHamperContextInvalidations(
 
   let cancelled = false;
   let channel: RealtimeChannel | null = null;
+  let statusAttemptStartedAt = performance.now();
   const seenEvents = new Set<string>();
   const latestRevisionByContext = new Map<string, number>();
 
   const connect = async () => {
     try {
+      statusAttemptStartedAt = performance.now();
       await client.realtime.setAuth();
       if (cancelled) return;
       channel = client
         .channel('retailos:hamper:store:v1', { config: { private: true } })
         .on('broadcast', { event: 'context.changed' }, (message) => {
-          const event = parseInvalidation(message);
+          const event = parseHamperContextInvalidation(message);
           if (!event) {
             onInvalidation(null);
             return;
@@ -86,8 +60,21 @@ export function subscribeHamperContextInvalidations(
         })
         .subscribe((status) => {
           if (cancelled) return;
-          if (status === 'SUBSCRIBED') onStatus('connected');
-          else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          const now = performance.now();
+          if (status === 'SUBSCRIBED') {
+            console.info('[hamper.realtime.telemetry]', {
+              stage: 'channel_subscribed',
+              elapsedMs: Math.round((now - statusAttemptStartedAt) * 10) / 10,
+            });
+            statusAttemptStartedAt = now;
+            onStatus('connected');
+          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+            console.warn('[hamper.realtime.telemetry]', {
+              stage: 'channel_reconnecting',
+              status,
+              elapsedMs: Math.round((now - statusAttemptStartedAt) * 10) / 10,
+            });
+            statusAttemptStartedAt = now;
             onStatus(typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'reconnecting');
           }
         });

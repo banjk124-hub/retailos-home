@@ -142,6 +142,7 @@ gatewayContext = {
     })),
   })),
 };
+gatewayReceipt.context = gatewayContext;
 const createCommand = { operation: 'create', contextId: null, expectedRevision: null };
 const customerDraftA = { kind: 'new', customerName: 'Nguyễn Văn An', customerPhone: '0912 345 678' };
 const firstSave = await hamperCommitGateway.saveHamperContext(
@@ -150,8 +151,10 @@ const firstSave = await hamperCommitGateway.saveHamperContext(
 assert.equal(firstSave.superseded, false);
 assert.equal(firstSave.receipt.replayed, false);
 assert.deepEqual(gatewayCalls.map((call) => call.name), [
-  'save_hamper_context', 'get_hamper_customer', 'get_hamper_context',
-]);
+  'save_hamper_context',
+], 'The Save RPC returns its authoritative Context; no sequential read-back RPC is needed.');
+assert.equal(firstSave.context?.id, gatewayReceipt.contextId);
+assert.equal(firstSave.context?.revision, gatewayReceipt.revision);
 assert.equal(gatewayCalls[0].args.p_payload.customer.customerName, customerDraftA.customerName);
 assert.equal(gatewayCalls[0].args.p_payload.customer.customerPhone, customerDraftA.customerPhone);
 
@@ -478,3 +481,18 @@ assert.equal(blankFingerprintAssessment?.acknowledgeable, false);
 
 assert.equal(model.assessContextStock(identityConflictDemand, stockSnapshot).canProceed, false);
 console.log('HMP Context stock assessment and exact-snapshot acknowledgement matrix passed.');
+
+const displayWorkspaceCss = fs.readFileSync('src/features/seasonal/hamper/display-hamper-workspace.css', 'utf8');
+const pickedListCss = fs.readFileSync('src/features/seasonal/hamper/HamperPickedList.css', 'utf8');
+assert.match(displayWorkspaceCss, /\.display-hamper__review-validation-summary\s*\{/);
+assert.match(displayWorkspaceCss, /\.display-hamper__review-gift-set\s*\{[^}]*background:/s);
+assert.match(displayWorkspaceCss, /\.display-hamper__stock-review\s*\{[^}]*border:/s);
+assert.match(displayWorkspaceCss, /\.display-hamper__commit-feedback\.is-error/);
+assert.match(displayWorkspaceCss, /\.display-hamper__commit-feedback\.is-warning/);
+assert.match(displayWorkspaceCss, /font-variant-numeric:\s*tabular-nums/);
+assert.match(pickedListCss, /--picked-meta:\s*12px/);
+assert.match(pickedListCss, /--picked-value:\s*16px/);
+assert.match(pickedListCss, /\.hamper-picked-list__entry-copy\s*>\s*strong\s*\{[^}]*font-size:\s*15px/s);
+assert.match(pickedListCss, /\.hamper-picked-list__line-price\s+strong\s*\{[^}]*font-size:\s*16px/s);
+console.log('HMP Review and Picked List semantic visual hierarchy contracts passed.');
+

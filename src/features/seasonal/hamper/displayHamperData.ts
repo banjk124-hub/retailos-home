@@ -480,6 +480,132 @@ export async function replaceDisplayPickedContextCache<T = unknown>(
   }
 }
 
+/** Apply one authoritative Context invalidation without replacing the full list. */
+export async function upsertDisplayPickedContextCache<T = unknown>(
+  userId: string,
+  record: DisplayPickedContextCacheRecord<T>,
+): Promise<boolean> {
+  if (!userId.trim() || !record.contextId.trim() || !Number.isSafeInteger(record.revision)
+    || record.revision < 1 || !record.updatedAt || !record.value || typeof record.value !== 'object') {
+    throw new Error('Dữ liệu Context cập nhật vào Picked Hamper cache không hợp lệ.');
+  }
+  const db = await openDatabase();
+  try {
+    return await new Promise<boolean>((resolve, reject) => {
+      const tx = db.transaction([PICKED_CONTEXT_STORE, META_STORE], 'readwrite');
+      const store = tx.objectStore(PICKED_CONTEXT_STORE);
+      const metaStore = tx.objectStore(META_STORE);
+      const rowsRequest = store.index('by-user').getAll(userId);
+      const metaRequest = metaStore.get('picked-list:' + userId);
+      let loaded = 0;
+      let changed = false;
+      let verificationError: Error | null = null;
+      let existing: DisplayPickedContextCacheRow<T> | undefined;
+      const apply = () => {
+        if (++loaded !== 2) return;
+        const rows = Array.isArray(rowsRequest.result)
+          ? rowsRequest.result as DisplayPickedContextCacheRow<T>[] : [];
+        const meta = metaRequest.result as DisplayPickedContextCacheMeta | undefined;
+        if (!meta || !meta.verifiedAt || meta.contextCount !== rows.length) {
+          verificationError = new Error('Picked Hamper cache chưa có mốc xác minh đầy đủ; cần tải lại danh sách.');
+          try { tx.abort(); } catch {}
+          return;
+        }
+        existing = rows.find((row) => row.contextId === record.contextId);
+        if (existing && existing.revision > record.revision) return;
+        if (existing && existing.revision === record.revision) {
+          if (existing.updatedAt !== record.updatedAt
+            || JSON.stringify(existing.value) !== JSON.stringify(record.value)) {
+            verificationError = new Error('Cùng revision nhưng Context cache nhận được nội dung khác nhau.');
+            try { tx.abort(); } catch {}
+          }
+          return;
+        }
+        store.put({ ...record, userId } satisfies DisplayPickedContextCacheRow<T>);
+        metaStore.put({
+          ...meta,
+          contextCount: rows.length + (existing ? 0 : 1),
+        } satisfies DisplayPickedContextCacheMeta);
+        const readBack = store.get([userId, record.contextId]);
+        readBack.onerror = () => { verificationError = new Error('Không thể xác minh Context vừa cập nhật vào cache.'); try { tx.abort(); } catch {} };
+        readBack.onsuccess = () => {
+          const actual = readBack.result as DisplayPickedContextCacheRow<T> | undefined;
+          if (!actual || actual.revision !== record.revision || actual.updatedAt !== record.updatedAt
+            || JSON.stringify(actual.value) !== JSON.stringify(record.value)) {
+            verificationError = new Error('Context cache không khớp sau khi cập nhật.');
+            try { tx.abort(); } catch {}
+          } else changed = true;
+        };
+      };
+      rowsRequest.onsuccess = apply;
+      metaRequest.onsuccess = apply;
+      rowsRequest.onerror = () => { verificationError = new Error('Không thể đọc Picked Hamper cache trước khi cập nhật.'); try { tx.abort(); } catch {} };
+      metaRequest.onerror = () => { verificationError = new Error('Không thể đọc mốc xác minh Picked Hamper cache.'); try { tx.abort(); } catch {} };
+      tx.oncomplete = () => resolve(changed);
+      tx.onerror = () => reject(verificationError ?? tx.error ?? new Error('Picked Hamper cache update failed.'));
+      tx.onabort = () => reject(verificationError ?? tx.error ?? new Error('Picked Hamper cache update aborted.'));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+/** Remove one Context only after its authoritative absence was confirmed. */
+export async function removeDisplayPickedContextCache(
+  userId: string,
+  contextId: string,
+): Promise<boolean> {
+  if (!userId.trim() || !contextId.trim()) throw new Error('Thiếu định danh để xóa Context khỏi Picked Hamper cache.');
+  const db = await openDatabase();
+  try {
+    return await new Promise<boolean>((resolve, reject) => {
+      const tx = db.transaction([PICKED_CONTEXT_STORE, META_STORE], 'readwrite');
+      const store = tx.objectStore(PICKED_CONTEXT_STORE);
+      const metaStore = tx.objectStore(META_STORE);
+      const rowsRequest = store.index('by-user').getAll(userId);
+      const metaRequest = metaStore.get('picked-list:' + userId);
+      let loaded = 0;
+      let changed = false;
+      let verificationError: Error | null = null;
+      const apply = () => {
+        if (++loaded !== 2) return;
+        const rows = Array.isArray(rowsRequest.result)
+          ? rowsRequest.result as DisplayPickedContextCacheRow[] : [];
+        const meta = metaRequest.result as DisplayPickedContextCacheMeta | undefined;
+        if (!meta || !meta.verifiedAt || meta.contextCount !== rows.length) {
+          verificationError = new Error('Picked Hamper cache chưa có mốc xác minh đầy đủ; cần tải lại danh sách.');
+          try { tx.abort(); } catch {}
+          return;
+        }
+        const existing = rows.find((row) => row.contextId === contextId);
+        if (!existing) return;
+        store.delete([userId, contextId]);
+        metaStore.put({
+          ...meta,
+          contextCount: rows.length - 1,
+        } satisfies DisplayPickedContextCacheMeta);
+        const readBack = store.get([userId, contextId]);
+        readBack.onerror = () => { verificationError = new Error('Không thể xác minh Context đã xóa khỏi cache.'); try { tx.abort(); } catch {} };
+        readBack.onsuccess = () => {
+          if (readBack.result !== undefined) {
+            verificationError = new Error('Context vẫn còn trong cache sau khi xóa.');
+            try { tx.abort(); } catch {}
+          } else changed = true;
+        };
+      };
+      rowsRequest.onsuccess = apply;
+      metaRequest.onsuccess = apply;
+      rowsRequest.onerror = () => { verificationError = new Error('Không thể đọc Picked Hamper cache trước khi xóa.'); try { tx.abort(); } catch {} };
+      metaRequest.onerror = () => { verificationError = new Error('Không thể đọc mốc xác minh Picked Hamper cache.'); try { tx.abort(); } catch {} };
+      tx.oncomplete = () => resolve(changed);
+      tx.onerror = () => reject(verificationError ?? tx.error ?? new Error('Picked Hamper cache removal failed.'));
+      tx.onabort = () => reject(verificationError ?? tx.error ?? new Error('Picked Hamper cache removal aborted.'));
+    });
+  } finally {
+    db.close();
+  }
+}
+
 export async function readDisplayPendingCommitIntent<T = unknown>(
   userId: string,
   sessionId: string,
