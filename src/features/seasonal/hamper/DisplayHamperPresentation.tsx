@@ -89,7 +89,7 @@ export interface DisplayHamperPresentationProps {
   stockReview: ContextStockReview;
   onAcknowledgeStockException: (assessmentKey: string, acknowledged: boolean) => void;
   commitState: {
-    status: 'idle' | 'saving' | 'rejected' | 'unknown' | 'success' | 'conflict';
+    status: 'idle' | 'saving' | 'resolving' | 'rejected' | 'unknown' | 'success' | 'conflict';
     message: string;
     receipt: HamperCommitReceipt | null;
   };
@@ -479,7 +479,7 @@ function DisplayHamperExperienceView({
       />}
 
       {reviewOpen && <DisplayHamperDecisionPresentation platform={platform} kind="review" dialogRef={reviewDialogRef} labelledBy="display-review-title" onBackdropDismiss={() => void closeReview()}>
-          <button type="button" className="display-hamper__sheet-close" disabled={commitState.status === 'saving' || commitState.status === 'success'} onClick={() => void closeReview()} aria-label="Đóng rà soát"><X size={18} /></button>
+          <button type="button" className="display-hamper__sheet-close" disabled={commitState.status === 'saving' || commitState.status === 'resolving' || commitState.status === 'success'} onClick={() => void closeReview()} aria-label="Đóng rà soát"><X size={18} /></button>
           <span className="display-hamper__review-eyebrow">{context?.edit ? 'ĐANG CHỈNH SỬA ĐƠN' : 'ĐƠN HAMPER MỚI'}</span>
           <h2 className="display-hamper__review-title" id="display-review-title">{context?.edit ? 'Rà soát thay đổi' : 'Rà soát giỏ Hamper'}</h2>
           {editLoading && <p role="status">Đang mở đơn đã lưu…</p>}
@@ -500,7 +500,7 @@ function DisplayHamperExperienceView({
             selection={reviewCustomerSelection}
             onChange={onReviewCustomerSelectionChange}
             locked={reviewCustomerLocked}
-            disabled={commitState.status === 'saving' || commitState.status === 'unknown' || commitState.status === 'success' || commitState.status === 'conflict'}
+            disabled={commitState.status === 'saving' || commitState.status === 'resolving' || commitState.status === 'unknown' || commitState.status === 'success' || commitState.status === 'conflict'}
           />
           <div className="display-hamper__review-lines">
             {reviewProjection.giftSets.map((giftSet) => <section className="display-hamper__review-gift-set" key={giftSet.id}>
@@ -564,7 +564,7 @@ function DisplayHamperExperienceView({
                           <input
                             type="checkbox"
                             checked={entry.acknowledged}
-                            disabled={commitState.status === 'saving' || commitState.status === 'unknown' || commitState.status === 'success' || commitState.status === 'conflict'}
+                            disabled={commitState.status === 'saving' || commitState.status === 'resolving' || commitState.status === 'unknown' || commitState.status === 'success' || commitState.status === 'conflict'}
                             onChange={(event) => onAcknowledgeStockException(entry.assessmentKey!, event.currentTarget.checked)}
                           />
                           <span>Tôi đã kiểm tra và xác nhận tiếp tục với số lượng này.</span>
@@ -639,10 +639,11 @@ function DisplayHamperExperienceView({
                 className="display-hamper__commit"
                 disabled={
                   commitState.status === 'saving'
+                  || commitState.status === 'resolving'
                   || commitState.status === 'conflict'
                   || Boolean(mergeReview)
-                  || (reviewCustomerSelection.kind === 'new' && !reviewCustomerSelection.customerName.trim())
-                  || (reviewCustomerSelection.kind === 'existing' && !reviewCustomerLocked
+                  || (commitState.status !== 'unknown' && reviewCustomerSelection.kind === 'new' && !reviewCustomerSelection.customerName.trim())
+                  || (commitState.status !== 'unknown' && reviewCustomerSelection.kind === 'existing' && !reviewCustomerLocked
                     && reviewCustomerSelection.destination?.kind !== 'new-context')
                   || (commitState.status !== 'unknown'
                     && (!reviewProjection.isLocallyReviewable
@@ -650,10 +651,11 @@ function DisplayHamperExperienceView({
                       || stockReview.blockingCount > 0))
                 }
                 onClick={() => void onCommit()}
-                aria-busy={commitState.status === 'saving'}
+                aria-busy={commitState.status === 'saving' || commitState.status === 'resolving'}
               >
                 {commitState.status === 'saving' ? 'Đang lưu đơn Hamper…'
-                  : commitState.status === 'unknown' ? 'Kiểm tra lần lưu trước'
+                  : commitState.status === 'resolving' ? 'Đang xác minh lần lưu trước…'
+                    : commitState.status === 'unknown' ? 'Kiểm tra lần lưu trước'
                     : commitState.status === 'rejected' ? 'Thử lưu lại'
                       : context?.edit ? 'Lưu cập nhật'
                       : context?.supplement ? 'Bổ sung vào đơn'
