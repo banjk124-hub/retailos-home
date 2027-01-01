@@ -113,6 +113,8 @@ assert.match(commitGateway, /customerSelection\.kind === 'new' && receipt\.repla
 assert.match(commitGateway, /stage: 'rpc'/);
 assert.match(commitGateway, /stage: 'complete'/);
 assert.match(displayWorkspace, /error\.code === '57014'/);
+assert.match(commitGateway, /'55P03'/);
+assert.match(commitGateway, /'40P01'/);
 assert.match(displayWorkspace, /error\.code === '55P03'/);
 assert.match(displayWorkspace, /error\.code === '40P01'/);
 assert.match(saveRuntimeMigration, /set_config\([\s\S]*?application_name/);
