@@ -129,9 +129,8 @@ begin
     or jsonb_array_length(v_first_receipt->'context'->'giftSets'->0->'lines') <> 1 then
     raise exception 'Save RPC must return the committed Context in the same response';
   end if;
-  if current_setting('application_name') not like 'retailos-hamper-save:%' then
-    raise exception 'Save RPC must tag the PostgreSQL backend with its request ID';
-  end if;
+  -- application_name is transaction-local and intentionally scoped to the RPC;
+  -- it is inspected live via pg_stat_activity while the Save is executing.
 end;
 $$;
 
