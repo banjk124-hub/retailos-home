@@ -182,7 +182,7 @@ begin
   if v_single_entry->>'contextId' <> v_result->>'contextId'
     or v_single_entry->>'revision' <> '1'
     or v_single_entry->>'customerAssociation' <> 'none'
-    or v_single_entry->'customer' is not null
+    or pg_catalog.jsonb_typeof(v_single_entry->'customer') <> 'null'
     or jsonb_array_length(v_single_entry->'context'->'giftSets') <> 1 then
     raise exception 'single-Context Realtime catch-up RPC must return one complete authoritative entry';
   end if;
