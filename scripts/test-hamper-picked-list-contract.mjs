@@ -19,6 +19,8 @@ const commitGateway = read('src/features/seasonal/hamper/hamperCommitGateway.ts'
 const editAdapter = read('src/features/seasonal/hamper/hamperEditAdapter.ts');
 const mergeModel = read('src/features/seasonal/hamper/contextThreeWayMerge.ts');
 const reviewCss = read('src/features/seasonal/hamper/display-hamper-workspace.css');
+const basket = read('src/features/seasonal/hamper/DisplayHamperBasket.tsx');
+const detail = read('src/features/seasonal/hamper/DisplayHamperProductDetailContent.tsx');
 
 assert.match(data, /const DATABASE_VERSION = 5/);
 assert.match(data, /const PICKED_CONTEXT_STORE = 'picked-contexts'/);
@@ -247,4 +249,25 @@ assert.equal(disjointMerge.conflicts.length, 0, 'Disjoint local quantity and rem
 assert.equal(disjointMerge.context.giftSets[0].lines[0].quantity, 3);
 assert.equal(disjointMerge.context.giftSets[0].lines[0].appliedUnitPrice, 11000);
 
-console.log('HMP-R5/R6/R7 committed lifecycle, realtime, merge and Picked List contract tests passed.');
+// Timeout recovery is a receipt lookup first, followed only by an identical
+// frozen idempotent retry. An unresolved Commit may leave Review, but it freezes
+// edits to avoid changing the local draft underneath that pending request.
+const unknownSaveBranch = displayWorkspace.indexOf("if (commitState.status === 'unknown')");
+const unknownReceiptLookup = displayWorkspace.indexOf("resolveHamperCommit(pendingCommitRef.current.requestId)", unknownSaveBranch);
+const retrySaveCall = displayWorkspace.indexOf("saveHamperContext(", unknownReceiptLookup);
+assert.ok(unknownSaveBranch >= 0 && unknownReceiptLookup > unknownSaveBranch && retrySaveCall > unknownReceiptLookup,
+  'Unknown Save must resolve the original receipt before retrying the same request ID');
+assert.match(displayWorkspace, /const closeReview = \(\) => \{[\s\S]*?if \(commitState\.status === 'saving' \|\| commitState\.status === 'success'\) return/);
+assert.match(displayWorkspace, /commitLocked=\{\['saving', 'unknown', 'success'\]/);
+assert.match(basket, /locked\?: boolean/);
+assert.match(basket, /disabled=\{locked\}/);
+assert.match(detail, /interactionLocked\?: boolean/);
+assert.match(reviewPresentation, /commitLocked: boolean/);
+assert.match(reviewPresentation, /disabled=\{commitState\.status === 'saving' \|\| Boolean\(mergeReview\)\}/);
+assert.match(reviewPresentation, /display-hamper__review-quantity-stepper/);
+assert.match(reviewPresentation, /display-hamper__review-metrics/);
+assert.match(reviewCss, /data-mobile-keyboard-open="true"\] \.display-hamper__composition \{[\s\S]*?position: static !important/);
+assert.match(reviewCss, /display-hamper__review-metrics/);
+assert.match(reviewCss, /display-hamper__review-quantity-stepper/);
+
+console.log('HMP-R5/R6/R7 plus timeout recovery, review exit, quantity and mobile keyboard contracts passed.');

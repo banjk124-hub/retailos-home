@@ -531,12 +531,17 @@ async function runHamperJourney(
       const list = element.querySelector<HTMLElement>('.display-hamper__results');
       if (!list) throw new Error('Search results must retain a bounded scroll owner while the keyboard is open.');
       const listRect = list.getBoundingClientRect();
+      const composition = element.querySelector<HTMLElement>('.display-hamper__composition');
+      const compositionRect = composition?.getBoundingClientRect();
       const paddingBottom = Number.parseFloat(getComputedStyle(element).paddingBottom) || 0;
       return {
         rootHeight: rootRect.height,
         visibleViewportHeight: window.visualViewport?.height ?? window.innerHeight,
         listHeight: listRect.height,
+        listTop: listRect.top,
         listBottom: listRect.bottom,
+        compositionBottom: compositionRect?.bottom ?? Number.POSITIVE_INFINITY,
+        compositionPosition: composition ? getComputedStyle(composition).position : 'missing',
         usableBottom: rootRect.bottom - paddingBottom,
         rootOverflowY: getComputedStyle(element).overflowY,
         listOverflowY: getComputedStyle(list).overflowY,
@@ -547,6 +552,9 @@ async function runHamperJourney(
     expect(keyboardGeometry.rootOverflowY).toBe('hidden');
     expect(keyboardGeometry.listOverflowY).toBe('auto');
     expect(keyboardGeometry.listBottom).toBeLessThanOrEqual(keyboardGeometry.usableBottom + 1);
+    expect(keyboardGeometry.compositionPosition, 'The active Hamper strip must stay in normal flow while iOS keyboard is open').toBe('static');
+    expect(keyboardGeometry.listTop, 'Search results must begin after the active Hamper strip, not underneath it').toBeGreaterThanOrEqual(keyboardGeometry.compositionBottom - 1);
+    await expect(page.locator('.display-hamper-basket')).toBeHidden();
 
     await compositionToggle.click();
     await expect(root).toHaveAttribute('data-mobile-composition-expanded', 'true');
@@ -1309,6 +1317,10 @@ for (const platform of ['desktop', 'mobile'] as const) {
     const state = await display.readDisplayActiveWorkingState(userId);
     return state?.lines.find((line: { goldcode: string }) => line.goldcode === '00099101')?.quantity ?? 0;
   }, userId)).toBe(2);
+  // Working State can become durable before the 210ms Detail exit finishes.
+  // Wait for the overlay owner to unmount before targeting a Search Quick Add;
+  // otherwise the transitioning backdrop can intercept the next pointer press.
+  await expect(page.locator('.display-hamper__detail-backdrop')).toHaveCount(0);
   await addNegative.click();
   await expect.poll(async () => page.evaluate(async (userId) => {
     const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
@@ -1381,12 +1393,41 @@ for (const platform of ['desktop', 'mobile'] as const) {
 
 
 
-test('Hamper Review defaults to a valid no-Customer Context without requiring Customer input', async ({ page }) => {
-  await emulatePlatform(page, 'desktop', 1440, 900);
+for (const platform of ['desktop', 'mobile'] as const) {
+test(`Hamper ${platform} no-Customer Review supports quantity editing and recovers safely after a Save timeout`, async ({ page }) => {
+  const viewport = platform === 'desktop' ? { width: 1440, height: 900 } : { width: 390, height: 844 };
+  await emulatePlatform(page, platform, viewport.width, viewport.height);
   await seedAuthenticatedSession(page);
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setViewportSize(viewport);
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.home-main')).toBeVisible();
+
+  const rpcCorsHeaders = {
+    'access-control-allow-origin': '*',
+    'access-control-allow-methods': 'POST, OPTIONS',
+    'access-control-allow-headers': 'apikey, authorization, content-type, x-client-info, accept-profile, content-profile, prefer',
+  };
+  const saveRequests: Record<string, unknown>[] = [];
+  await page.route('**/rest/v1/rpc/save_hamper_context', async (route) => {
+    if (route.request().method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers: rpcCorsHeaders });
+      return;
+    }
+    saveRequests.push(route.request().postDataJSON() as Record<string, unknown>);
+    await route.fulfill({
+      status: 500,
+      headers: rpcCorsHeaders,
+      contentType: 'application/json',
+      body: JSON.stringify({ code: '57014', message: 'canceling statement due to statement timeout', details: null, hint: null }),
+    });
+  });
+  await page.route('**/rest/v1/rpc/get_hamper_mutation_result', async (route) => {
+    if (route.request().method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers: rpcCorsHeaders });
+      return;
+    }
+    await route.fulfill({ status: 200, headers: rpcCorsHeaders, contentType: 'application/json', body: 'null' });
+  });
 
   const fixture = await seedHamperFixture(page, 2);
   await page.locator('.seasonal-launcher--tet').click();
@@ -1412,7 +1453,37 @@ test('Hamper Review defaults to a valid no-Customer Context without requiring Cu
   await expect(routing).toContainText('Bạn vẫn có thể lưu đơn Hamper mà không cần gắn khách hàng.');
   await expect(routing).toContainText('Không bắt buộc · Có thể chọn khách đã lưu');
   await expect(review.getByRole('button', { name: 'Lưu Hamper' })).toBeEnabled();
+
+  const quantity = review.locator('.display-hamper__review-quantity-stepper');
+  await expect(quantity).toBeVisible();
+  await quantity.getByRole('button', { name: /Tăng số lượng/ }).click();
+  await expect(quantity.locator('strong')).toHaveText('2');
+
+  await review.getByRole('button', { name: 'Lưu Hamper' }).click();
+  await expect(review.getByRole('button', { name: 'Kiểm tra lần lưu trước' })).toBeVisible();
+  await expect(review).toContainText('Chưa xác định được kết quả lưu');
+  await expect.poll(() => saveRequests.length).toBe(1);
+
+  // The pending command freezes the local composition, but it does not trap
+  // the employee in the Review modal or permit edits underneath that command.
+  await review.getByRole('button', { name: 'Quay lại Giỏ Hamper' }).click();
+  await expect(review).toHaveCount(0);
+  await expect(page.locator('.display-hamper__search input')).toBeDisabled();
+  await expect(basket.locator('.display-hamper-basket__line-actions button').first()).toBeDisabled();
+
+  await basket.getByRole('button', { name: 'Rà soát giỏ' }).click();
+  const reopenedReview = page.getByRole('dialog', { name: 'Rà soát Giỏ Hamper' });
+  await expect(reopenedReview).toBeVisible();
+  await expect(reopenedReview.getByRole('button', { name: 'Kiểm tra lần lưu trước' })).toBeVisible();
+  await reopenedReview.getByRole('button', { name: 'Kiểm tra lần lưu trước' }).click();
+  await expect(reopenedReview.getByRole('button', { name: 'Kiểm tra lần lưu trước' })).toBeVisible();
+  await expect.poll(() => saveRequests.length).toBe(2);
+  expect(saveRequests[1].p_request_id).toBe(saveRequests[0].p_request_id);
+  expect(saveRequests[1].p_payload).toEqual(saveRequests[0].p_payload);
+  await reopenedReview.getByRole('button', { name: 'Quay lại Giỏ Hamper' }).click();
+  await expect(reopenedReview).toHaveCount(0);
 });
+}
 
 test('A fresh Hamper pick reuses an existing Customer without merging prior orders', async ({ page }) => {
   test.setTimeout(120_000);
