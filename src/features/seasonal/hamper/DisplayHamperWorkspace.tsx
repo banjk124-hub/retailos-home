@@ -1613,7 +1613,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, in
 
   const commitWorkingContext = async () => {
     if (commitInFlightRef.current || commitState.status === 'saving' || commitState.status === 'resolving' || commitState.status === 'success' || commitState.status === 'conflict') return;
-    if (!workingContext || !catalogSourceMeta) {
+    if (commitState.status !== 'unknown' && (!workingContext || !catalogSourceMeta)) {
       setCommitState({ status: 'rejected', message: 'Chưa có nội dung hợp lệ hoặc chưa có số liệu tồn phù hợp để lưu.', receipt: null });
       return;
     }
@@ -1621,12 +1621,12 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, in
       setCommitState({ status: 'rejected', message: 'Nhập tên khách hàng hoặc chọn Hamper đơn trước khi lưu.', receipt: null });
       return;
     }
-    if (commitState.status !== 'unknown' && !workingContext.edit && !workingContext.supplement && reviewCustomerSelection.kind === 'existing'
+    if (commitState.status !== 'unknown' && !workingContext?.edit && !workingContext?.supplement && reviewCustomerSelection.kind === 'existing'
       && reviewCustomerSelection.destination?.kind !== 'new-context') {
       setCommitState({ status: 'rejected', message: 'Hãy chọn lại khách hàng hoặc bỏ qua bước này trước khi lưu.', receipt: null });
       return;
     }
-    if (commitState.status !== 'unknown' && workingContext.supplement && (
+    if (commitState.status !== 'unknown' && workingContext?.supplement && (
       reviewCustomerSelection.kind !== 'existing'
       || reviewCustomerSelection.customer.id !== workingContext.supplement.customerId
       || reviewCustomerSelection.destination?.kind !== 'supplement'
@@ -1680,6 +1680,9 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, in
         }
       }
       if (!pendingCommitRef.current) {
+        if (!workingContext || !catalogSourceMeta) {
+          throw new HamperCommitError('Không còn đủ dữ liệu cục bộ để tạo giao dịch mới. Hãy giữ nguyên phiên và nhờ quản lý xác minh lần lưu trước.', 'unknown', 'PENDING_COMMIT_CONTEXT_UNAVAILABLE');
+        }
         if (typeof crypto === 'undefined' || typeof crypto.randomUUID !== 'function') {
           throw new HamperCommitError('Thiết bị chưa hỗ trợ tạo khóa giao dịch an toàn.', 'rejected', 'IDEMPOTENCY_KEY_UNAVAILABLE');
         }
@@ -1765,7 +1768,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, in
     } catch (error) {
       const isRevisionConflict = error instanceof HamperCommitError
         && error.code === '40001'
-        && (workingContext.edit !== undefined || workingContext.supplement !== undefined);
+        && (workingContext?.edit !== undefined || workingContext?.supplement !== undefined);
       let knownRejection = error instanceof HamperCommitError && error.outcome === 'rejected';
       let message = isRevisionConflict
         ? 'Đơn này vừa được cập nhật ở thiết bị khác. Hãy xem lại nội dung mới nhất trước khi lưu.'
@@ -1803,11 +1806,11 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, in
       }
 
       if (isRevisionConflict && knownRejection) {
-        if (workingContext.edit) {
+        if (workingContext?.edit) {
           await reconcileEditWithLatest(workingContext);
           return;
         }
-        if (workingContext.supplement) {
+        if (workingContext?.supplement) {
           setCommitState({
             status: 'conflict',
             message: 'Đơn đích vừa được thay đổi trên thiết bị khác. Bộ mới bạn đang làm vẫn được giữ; hãy kiểm tra phiên bản mới nhất trước khi bổ sung tiếp.',
