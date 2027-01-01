@@ -68,6 +68,15 @@ assert.match(commitGateway, /reportHamperSaveTelemetry/);
 assert.match(commitGateway, /stage: 'rpc'/);
 assert.match(commitGateway, /stage: 'context_readback'/);
 assert.match(displayWorkspace, /error\.code === '57014'/);
+assert.match(reviewCss, /--hmp-type-meta: 0\.75rem/);
+assert.match(reviewCss, /--hmp-type-value: 1rem/);
+assert.match(reviewCss, /--hmp-price-primary/);
+assert.match(reviewCss, /--hmp-stock-positive/);
+assert.match(reviewCss, /\.display-hamper__detail-price strong/);
+assert.match(read('src/features/seasonal/hamper/HamperPickedList.css'), /--picked-meta: 12px/);
+assert.match(read('src/features/seasonal/hamper/HamperPickedList.css'), /--picked-value: 16px/);
+assert.match(read('src/features/seasonal/hamper/HamperPickedList.css'), /font-variant-numeric: tabular-nums/);
+
 
 assert.match(displayWorkspace, /Keep the same idempotency key/);
 assert.match(reviewPresentation, /context\?\.supplement/);
