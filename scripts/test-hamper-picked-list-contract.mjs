@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 
 const read = (path) => readFileSync(path, 'utf8');
@@ -16,6 +17,7 @@ const customerGateway = read('src/features/seasonal/hamper/hamperCustomerGateway
 const customerPresentation = read('src/features/seasonal/hamper/HamperReviewCustomerSection.tsx');
 const visual = read('src/features/seasonal/hamper/HamperPickedList.css');
 const realtime = read('src/features/seasonal/hamper/hamperRealtime.ts');
+const realtimePayload = read('src/features/seasonal/hamper/hamperRealtimePayload.ts');
 const commitGateway = read('src/features/seasonal/hamper/hamperCommitGateway.ts');
 const editAdapter = read('src/features/seasonal/hamper/hamperEditAdapter.ts');
 const mergeModel = read('src/features/seasonal/hamper/contextThreeWayMerge.ts');
@@ -42,6 +44,32 @@ assert.match(gateway, /upsertDisplayPickedContextCache/);
 assert.match(gateway, /removeDisplayPickedContextCache/);
 assert.match(presentation, /applyContextInvalidation/);
 assert.match(presentation, /fetchHamperPickedContext\(event\.contextId, event\.revision\)/);
+const realtimePayloadModule = { exports: {} };
+runInNewContext(ts.transpileModule(realtimePayload, {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+}).outputText, { module: realtimePayloadModule, exports: realtimePayloadModule.exports });
+const parseRealtimePayload = realtimePayloadModule.exports.parseHamperContextInvalidation;
+const parsedSupabaseEnvelope = parseRealtimePayload({ payload: {
+  id: 'supabase-message-id',
+  event_id: 'hamper-event-id',
+  context_id: 'context-123',
+  event_type: 'context.changed',
+  revision: 7,
+} });
+assert.equal(JSON.stringify(parsedSupabaseEnvelope), JSON.stringify({
+  eventId: 'hamper-event-id', contextId: 'context-123', revision: 7,
+}), 'Supabase realtime.send auto-injected payload.id must not invalidate the Broadcast.');
+const parsedLegacyEnvelope = parseRealtimePayload({ payload: {
+  event_id: 'legacy-event-id',
+  context_id: 'context-123',
+  event_type: 'context.changed',
+  revision: 8,
+} });
+assert.equal(parsedLegacyEnvelope?.revision, 8, 'Legacy four-field Broadcast envelopes remain readable.');
+assert.equal(parseRealtimePayload({ payload: {
+  id: 'supabase-message-id', event_id: 'hamper-event-id', context_id: 'context-123',
+  event_type: 'context.changed', revision: 7, unexpected: true,
+} }), null, 'Unexpected Broadcast fields remain rejected.');
 assert.match(realtime, /stage: 'channel_subscribed'/);
 assert.match(realtime, /stage: 'channel_reconnecting'/);
 assert.match(gateway, /rpcMs: Math\.round\(rpcMs \* 10\) \/ 10/);
