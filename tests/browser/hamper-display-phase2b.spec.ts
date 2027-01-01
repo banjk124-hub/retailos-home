@@ -554,7 +554,15 @@ async function runHamperJourney(
     expect(keyboardGeometry.listBottom).toBeLessThanOrEqual(keyboardGeometry.usableBottom + 1);
     expect(keyboardGeometry.compositionPosition, 'The active Hamper strip must stay in normal flow while iOS keyboard is open').toBe('static');
     expect(keyboardGeometry.listTop, 'Search results must begin after the active Hamper strip, not underneath it').toBeGreaterThanOrEqual(keyboardGeometry.compositionBottom - 1);
-    await expect(page.locator('.display-hamper-basket')).toBeHidden();
+    const keyboardBasket = page.locator('.display-hamper-basket:not(.is-detail-context)');
+    await expect(keyboardBasket, 'Basket remains discoverable while the iOS keyboard is open').toBeVisible();
+    const keyboardBasketRect = await keyboardBasket.boundingBox();
+    expect(keyboardBasketRect?.height ?? 0).toBeGreaterThan(40);
+    await keyboardBasket.locator('.display-hamper-basket__summary').click();
+    await expect(keyboardBasket).toHaveClass(/is-expanded/);
+    await expect(keyboardBasket.locator('.display-hamper-basket__panel')).toBeVisible();
+    await keyboardBasket.locator('.display-hamper-basket__summary').click();
+    await expect(keyboardBasket).not.toHaveClass(/is-expanded/);
 
     await compositionToggle.click();
     await expect(root).toHaveAttribute('data-mobile-composition-expanded', 'true');
