@@ -11,6 +11,7 @@ const displayWorkspace = read('src/features/seasonal/hamper/DisplayHamperWorkspa
 const reviewPresentation = read('src/features/seasonal/hamper/DisplayHamperPresentation.tsx');
 const migration = read('supabase/migrations/20261231095357_hamper_r5_context_commit.sql');
 const customerMigration = read('supabase/migrations/20261231160000_hamper_customer_review_lifecycle.sql');
+const saveRuntimeMigration = read('supabase/migrations/20270101015322_hamper_save_single_rpc_and_diagnostics.sql');
 const customerGateway = read('src/features/seasonal/hamper/hamperCustomerGateway.ts');
 const customerPresentation = read('src/features/seasonal/hamper/HamperReviewCustomerSection.tsx');
 const visual = read('src/features/seasonal/hamper/HamperPickedList.css');
@@ -63,6 +64,16 @@ assert.match(displayWorkspace, /Chưa xác định được lần lưu trước\
 assert.match(commitGateway, /payload\.customerId \?\? null\) !== selectedCustomerId/);
 assert.match(commitGateway, /SUPPLEMENT_DESTINATION_MISMATCH/);
 assert.match(commitGateway, /const rejectedCodes = new Set\(\['22003'/);
+assert.match(commitGateway, /context\?: HamperCommittedContext \| null/);
+assert.match(commitGateway, /receipt\.context !== undefined/);
+assert.match(commitGateway, /customerSelection\.kind === 'new' && receipt\.replayed/);
+assert.match(commitGateway, /stage: 'rpc'/);
+assert.match(commitGateway, /stage: 'complete'/);
+assert.match(saveRuntimeMigration, /set_config\([\s\S]*?application_name/);
+assert.match(saveRuntimeMigration, /retailos_hamper_save_start/);
+assert.match(saveRuntimeMigration, /retailos_hamper_save_done/);
+assert.match(saveRuntimeMigration, /v_receipt \|\| pg_catalog\.jsonb_build_object\('context', v_context\)/);
+assert.match(saveRuntimeMigration, /return v_result \|\| pg_catalog\.jsonb_build_object\([\s\S]*?'context', private\.hamper_context_json/);
 assert.match(displayWorkspace, /Keep the same idempotency key/);
 assert.match(reviewPresentation, /context\?\.supplement/);
 assert.match(reviewPresentation, /Bổ sung vào đơn/);
