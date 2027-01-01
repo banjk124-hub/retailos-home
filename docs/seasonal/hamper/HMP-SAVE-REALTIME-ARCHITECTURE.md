@@ -36,6 +36,8 @@ The new wrapper returns `receipt + context` in the same RPC response. The privat
 
 The trigger is an AFTER ROW trigger, not a PostgreSQL deferred AFTER COMMIT trigger. Its Broadcast row is written inside the same transaction. Realtime logical replication can publish that row only after the transaction commits, so clients must not observe an uncommitted Context. The trigger name `hamper_context_invalidation_after_commit` is historical naming; it must not be interpreted as a separate post-commit worker.
 
+The live DEV definition of `realtime.send(jsonb,text,text,boolean)` has its own `EXCEPTION WHEN OTHERS` handler: it logs `WarnSendingBroadcastMessage` and does not rethrow ordinary Broadcast insert failures. Therefore a missing daily message partition or ordinary Broadcast insert error is not expected to roll back the Hamper business transaction. `QUERY_CANCELED` and assertion failures are not covered by PL/pgSQL `OTHERS`, but there is no evidence of either on the current Realtime path.
+
 Events are invalidation pointers, not business data. Clients never patch prices, quantities or Customer fields from the event payload. On initial subscription, reconnect, foreground resume, malformed event, or failed single-Context fetch, the client performs a full `get_hamper_picked_list` catch-up to close missed-event gaps.
 
 ## 3. Cloudflare responsibilities
@@ -50,6 +52,8 @@ The Hamper Save and Hamper Realtime paths are Supabase-native. Do not insert a W
 Cloudflare Hyperdrive is not currently required for this browser-to-PostgREST design. It is relevant only if a future Cloudflare Worker itself opens direct PostgreSQL connections. It would then provide connection pooling/connection reuse, not make a slow SQL expression fast. Any future Worker must not become a second write authority beside the Supabase RPC.
 
 Worker logs/traces are currently disabled in the inspected DEV Worker configurations. This limits diagnostics for Auth/Data Worker paths, but it does not explain Hamper Save latency because those Workers are not on the Save path. Enabling Worker observability should be a separate cost/privacy decision.
+
+The DEV Realtime service logs show the `supabase_realtime_messages_publication` / `supabase_realtime_messages_replication_slot` WAL stream and daily `realtime.messages` partitions. No `WarnSendingBroadcastMessage` warning was found. The topic currently has zero persisted Hamper messages, which is consistent with the absence of a successful Context mutation; this is infrastructure evidence, not proof of an end-to-end device delivery.
 
 ## 4. Supabase configuration observed in DEV
 
