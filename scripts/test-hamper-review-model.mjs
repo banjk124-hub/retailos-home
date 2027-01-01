@@ -142,6 +142,7 @@ gatewayContext = {
     })),
   })),
 };
+gatewayReceipt.context = gatewayContext;
 const createCommand = { operation: 'create', contextId: null, expectedRevision: null };
 const customerDraftA = { kind: 'new', customerName: 'Nguyễn Văn An', customerPhone: '0912 345 678' };
 const firstSave = await hamperCommitGateway.saveHamperContext(
@@ -150,8 +151,10 @@ const firstSave = await hamperCommitGateway.saveHamperContext(
 assert.equal(firstSave.superseded, false);
 assert.equal(firstSave.receipt.replayed, false);
 assert.deepEqual(gatewayCalls.map((call) => call.name), [
-  'save_hamper_context', 'get_hamper_customer', 'get_hamper_context',
-]);
+  'save_hamper_context',
+], 'The Save RPC returns its authoritative Context; no sequential read-back RPC is needed.');
+assert.equal(firstSave.context?.id, gatewayReceipt.contextId);
+assert.equal(firstSave.context?.revision, gatewayReceipt.revision);
 assert.equal(gatewayCalls[0].args.p_payload.customer.customerName, customerDraftA.customerName);
 assert.equal(gatewayCalls[0].args.p_payload.customer.customerPhone, customerDraftA.customerPhone);
 
