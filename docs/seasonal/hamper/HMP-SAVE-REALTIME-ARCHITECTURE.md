@@ -40,6 +40,8 @@ The live DEV definition of `realtime.send(jsonb,text,text,boolean)` has its own 
 
 The same live function also injects a top-level `id` into the Broadcast payload when the caller does not provide one. The previous PWA parser required exactly four keys (`context_id,event_id,event_type,revision`) and therefore rejected Supabase's valid five-key envelope as malformed. The parser now accepts the Supabase-injected `id` (and the four-key legacy shape), while rejecting any other unexpected field. A contract test exercises both shapes.
 
+The client channel and database send both use `private: true`, and DEV has a `SELECT` RLS policy on `realtime.messages` restricted to active operational employees and the exact Hamper topic. The Dashboard-level Realtime setting `Allow public access` must also be disabled to enforce private-only channels globally. That tenant toggle is not exposed by the database introspection available here, so it remains a pre-production Dashboard verification item; the per-channel flag and RLS policy alone do not prove the global toggle is off.
+
 Events are invalidation pointers, not business data. Clients never patch prices, quantities or Customer fields from the event payload. Normal updates fetch only the changed Context; closing the Display overlay no longer triggers a redundant full-list request. On initial subscription, reconnect, foreground resume, malformed event, failed single-Context fetch, or explicit lifecycle recovery, the client performs a full `get_hamper_picked_list` catch-up to close missed-event gaps.
 
 ## 3. Cloudflare responsibilities
