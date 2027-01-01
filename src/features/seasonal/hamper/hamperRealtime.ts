@@ -3,46 +3,9 @@ import { supabaseClient } from '../../auth/services/supabaseClient';
 
 export type HamperRealtimeStatus = 'connecting' | 'connected' | 'reconnecting' | 'offline' | 'unavailable';
 
-export type HamperContextInvalidation = {
-  eventId: string;
-  contextId: string;
-  revision: number;
-};
+import { parseHamperContextInvalidation, type HamperContextInvalidation } from './hamperRealtimePayload';
+export type { HamperContextInvalidation } from './hamperRealtimePayload';
 
-type RealtimeEnvelope = {
-  id?: unknown;
-  event_id?: unknown;
-  context_id?: unknown;
-  revision?: unknown;
-};
-
-function parseInvalidation(message: unknown): HamperContextInvalidation | null {
-  if (!message || typeof message !== 'object') return null;
-  const outer = message as { payload?: unknown };
-  const candidate = outer.payload && typeof outer.payload === 'object'
-    ? outer.payload as RealtimeEnvelope & { event_type?: unknown }
-    : message as RealtimeEnvelope & { event_type?: unknown };
-  const keys = Object.keys(candidate).sort();
-  // realtime.send() adds a payload.id UUID when the supplied payload omits it.
-  // Accept that documented Supabase envelope while keeping all other fields strict.
-  const hasSupabaseMessageId = Object.prototype.hasOwnProperty.call(candidate, 'id');
-  const expectedKeys = hasSupabaseMessageId
-    ? 'context_id|event_id|event_type|id|revision'
-    : 'context_id|event_id|event_type|revision';
-  if (candidate.event_type !== 'context.changed'
-    || keys.length !== (hasSupabaseMessageId ? 5 : 4)
-    || keys.join('|') !== expectedKeys
-    || (hasSupabaseMessageId && (typeof candidate.id !== 'string' || !candidate.id))
-    || typeof candidate.event_id !== 'string' || !candidate.event_id
-    || typeof candidate.context_id !== 'string' || !candidate.context_id
-    || typeof candidate.revision !== 'number' || !Number.isSafeInteger(candidate.revision)
-    || candidate.revision < 1) return null;
-  return {
-    eventId: candidate.event_id,
-    contextId: candidate.context_id,
-    revision: candidate.revision,
-  };
-}
 
 /**
  * Subscribe to the store-wide private invalidation channel. Events contain no
@@ -79,7 +42,7 @@ export function subscribeHamperContextInvalidations(
       channel = client
         .channel('retailos:hamper:store:v1', { config: { private: true } })
         .on('broadcast', { event: 'context.changed' }, (message) => {
-          const event = parseInvalidation(message);
+          const event = parseHamperContextInvalidation(message);
           if (!event) {
             onInvalidation(null);
             return;
