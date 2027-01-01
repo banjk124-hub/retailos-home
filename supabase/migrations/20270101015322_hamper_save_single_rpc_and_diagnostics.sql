@@ -105,8 +105,10 @@ begin
   v_context := private.hamper_context_json(nullif(v_receipt->>'contextId', '')::uuid);
 
   raise log
-    'retailos_hamper_save_done request_id=% total_ms=% context_revision=%',
+    'retailos_hamper_save_done request_id=% operation=% context_id=% total_ms=% context_revision=%',
     p_request_id,
+    p_operation,
+    v_receipt->>'contextId',
     round((extract(epoch from (pg_catalog.clock_timestamp() - v_started_at)) * 1000)::numeric, 1),
     v_context->>'revision';
 
