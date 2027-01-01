@@ -121,7 +121,7 @@ begin
     }]
   }
   $payload$::jsonb
-;
+  );
   if v_first_receipt->>'revision' <> '1'
     or v_first_receipt->'context'->>'revision' <> '1'
     or jsonb_array_length(v_first_receipt->'context'->'giftSets') <> 1
