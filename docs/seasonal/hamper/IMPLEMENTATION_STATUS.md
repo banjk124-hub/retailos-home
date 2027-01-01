@@ -1300,7 +1300,7 @@ This release remains the R4B-approved no-Customer/no-PII slice. Customer associa
 - The project-level Supabase setting **Allow public access to channels** must be verified Disabled. SQL RLS policies exist, but the connected project metadata does not expose this setting.
 - Physical iOS Safari, Android Chrome, low/medium device, real network reconnect and multi-device staff acceptance remain outstanding.
 
-The Customer Lifecycle migration `20261231160000_hamper_customer_review_lifecycle.sql` remains source-only. The linked Supabase project migration history does not yet include it. No live DEV schema changes or Production changes have been made. Do not merge or apply this migration until the gates above are closed and exact-final-head CI is green.
+The Customer Lifecycle migration is applied in DEV as version `20261231180913` and its repository filename is aligned to that version. Production remains unchanged; physical iOS/Android and multi-device acceptance are still outstanding.
 
 ## 2027-01-01 — PR #443 final-state sync and release-preparation audit
 
