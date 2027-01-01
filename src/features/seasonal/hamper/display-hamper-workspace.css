@@ -1969,7 +1969,35 @@
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
   }
-  .display-hamper[data-platform="mobile"][data-mobile-keyboard-open="true"] .display-hamper-basket {
+  /* Keep the Basket discoverable while the virtual keyboard owns the
+     viewport. Collapse to a one-row dock; tapping it still opens the sheet. */
+  .display-hamper[data-platform="mobile"][data-mobile-keyboard-open="true"] .display-hamper-basket:not(.is-detail-context) {
+    position: fixed !important;
+    display: flex !important;
+    top: auto !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    z-index: 90 !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: 68px !important;
+    min-height: 0 !important;
+    border-radius: 14px 14px 0 0 !important;
+    overflow: hidden !important;
+    box-shadow: 0 -8px 24px rgba(48, 31, 28, .16) !important;
+    background: #fffaf4 !important;
+  }
+  .display-hamper[data-platform="mobile"][data-mobile-keyboard-open="true"] .display-hamper-basket:not(.is-detail-context).is-expanded {
+    max-height: min(28dvh, 190px) !important;
+  }
+  .display-hamper[data-platform="mobile"][data-mobile-keyboard-open="true"] .display-hamper-basket:not(.is-detail-context) .display-hamper-basket__panel {
+    max-height: calc(min(28dvh, 190px) - 68px) !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .display-hamper[data-platform="mobile"][data-mobile-keyboard-open="true"] .display-hamper-basket:not(.is-detail-context):not(.is-expanded) .display-hamper-basket__panel {
     display: none !important;
   }
   .display-hamper[data-platform="mobile"][data-mobile-keyboard-open="true"][data-mobile-composition-expanded="true"] .display-hamper__composition {
