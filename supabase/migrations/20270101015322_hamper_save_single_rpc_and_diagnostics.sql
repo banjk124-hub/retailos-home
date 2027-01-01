@@ -10,7 +10,6 @@ returns void
 language plpgsql
 security definer
 set search_path = ''
-set log_min_messages = 'log'
 as $function$
 declare
   v_gift_sets jsonb;
@@ -48,7 +47,7 @@ begin
   into v_gift_set_ref_count
   from pg_catalog.jsonb_array_elements(v_assessments) as assessment(value);
 
-  raise log
+  raise warning
     'retailos_hamper_save_start request_id=% payload_bytes=% gift_sets=% product_lines=% stock_assessments=% gift_set_refs=% customer_draft=%',
     p_request_id, v_payload_bytes, v_gift_set_count, v_line_count,
     v_assessment_count, v_gift_set_ref_count,
@@ -74,7 +73,6 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = ''
-set log_min_messages = 'log'
 as $function$
 declare
   v_started_at timestamptz := pg_catalog.clock_timestamp();
@@ -104,7 +102,7 @@ begin
 
   v_context := private.hamper_context_json(nullif(v_receipt->>'contextId', '')::uuid);
 
-  raise log
+  raise warning
     'retailos_hamper_save_done request_id=% operation=% context_id=% total_ms=% context_revision=%',
     p_request_id,
     p_operation,
@@ -247,7 +245,6 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = ''
-set log_min_messages = 'log'
 as $function$
 declare
   v_actor_id uuid;
@@ -652,7 +649,7 @@ begin
   end if;
 
   v_stock_validation_started_at := pg_catalog.clock_timestamp();
-  raise log
+  raise warning
     'retailos_hamper_save_stage_start request_id=% stage=stock_composition_validation',
     p_request_id;
 
@@ -694,14 +691,14 @@ begin
       or assessment.required_quantity is distinct from demand.required_quantity
       or assessment.gift_set_ids is distinct from demand.gift_set_ids
   ) then
-    raise log
+    raise warning
       'retailos_hamper_save_stage_done request_id=% stage=stock_composition_validation elapsed_ms=% result=mismatch',
       p_request_id,
       round((extract(epoch from (pg_catalog.clock_timestamp() - v_stock_validation_started_at)) * 1000)::numeric, 1);
     raise exception 'STOCK_ASSESSMENT_DOES_NOT_MATCH_COMPOSITION' using errcode = '22023';
   end if;
 
-  raise log
+  raise warning
     'retailos_hamper_save_stage_done request_id=% stage=stock_composition_validation elapsed_ms=% result=ok',
     p_request_id,
     round((extract(epoch from (pg_catalog.clock_timestamp() - v_stock_validation_started_at)) * 1000)::numeric, 1);
