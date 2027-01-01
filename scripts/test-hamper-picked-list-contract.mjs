@@ -42,6 +42,11 @@ assert.match(gateway, /upsertDisplayPickedContextCache/);
 assert.match(gateway, /removeDisplayPickedContextCache/);
 assert.match(presentation, /applyContextInvalidation/);
 assert.match(presentation, /fetchHamperPickedContext\(event\.contextId, event\.revision\)/);
+const closeDisplayStart = workspace.indexOf('const closeDisplay = useCallback');
+const closeDisplayEnd = workspace.indexOf('const focusCapability', closeDisplayStart);
+assert.ok(closeDisplayStart >= 0 && closeDisplayEnd > closeDisplayStart);
+assert.doesNotMatch(workspace.slice(closeDisplayStart, closeDisplayEnd), /setPickedListRefreshToken/,
+  'Closing Display must not trigger a redundant full Picked List network refresh.');
 assert.match(saveRuntimeMigration, /create or replace function public\.get_hamper_picked_context/);
 assert.match(gateway, /readDisplayPickedContextCache/);
 assert.match(gateway, /replaceDisplayPickedContextCache/);
