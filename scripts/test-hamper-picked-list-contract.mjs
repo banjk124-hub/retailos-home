@@ -93,6 +93,19 @@ assert.match(presentation, /Xóa khách hàng/);
 assert.match(reviewPresentation, /: 'Lưu Hamper'/);
 assert.match(reviewPresentation, /Kiểm tra lần lưu trước/);
 assert.match(customerGateway, /never in IndexedDB/);
+
+assert.match(presentation, /onGetCustomerDeletePreview/);
+assert.match(presentation, /const preview = await onGetCustomerDeletePreview\(entry\.customer\.id\)/);
+assert.match(presentation, /onDetachCustomer\(customerAction\.entry\.contextId, customerAction\.entry\.revision\)/);
+assert.match(presentation, /onDeleteCustomer\(customerAction\.preview\)/);
+assert.match(presentation, /customerAction\.preview\.contextCount/);
+assert.match(presentation, /customerAction\.preview\.giftSetCount/);
+assert.match(presentation, /customerAction\.preview\.productLineCount/);
+assert.match(presentation, /Gỡ khách hàng khỏi đơn này\?/);
+assert.match(presentation, /Thao tác này xóa hồ sơ khách hàng và toàn bộ đơn Hamper liên quan/);
+assert.match(presentation, /Bổ sung bộ mới/);
+assert.match(presentation, /Xóa khách hàng và đơn/);
+
 assert.match(gateway, /context\.giftSets\.length !== entry\.giftSetCount/);
 
 assert.match(presentation, /Đang xem danh sách gần nhất/);
