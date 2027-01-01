@@ -840,7 +840,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, in
   const closeReview = () => {
     // Unknown outcome keeps the frozen idempotent intent, but the employee
     // may leave Review and return to the basket to inspect the pending state.
-    if (commitState.status === 'saving' || commitState.status === 'success') return;
+    if (commitState.status === 'saving' || commitState.status === 'resolving' || commitState.status === 'success') return;
     return closeDisplayOverlay('review', reviewDialogRef, () => {
       setReviewOpen(false);
       setStockAcknowledgementKeys([]);
