@@ -149,7 +149,7 @@ assert.match(presentation, /customerAction\.preview\.contextCount/);
 assert.match(presentation, /customerAction\.preview\.giftSetCount/);
 assert.match(presentation, /customerAction\.preview\.productLineCount/);
 assert.match(presentation, /Gỡ khách hàng khỏi đơn này\?/);
-assert.match(presentation, /Xóa khách hàng và toàn bộ đơn Hamper liên quan/);
+assert.match(presentation, /Thao tác này xóa hồ sơ khách hàng và toàn bộ đơn Hamper liên quan/);
 assert.match(presentation, /Bổ sung bộ mới/);
 assert.match(presentation, /Xóa khách hàng và đơn/);
 
