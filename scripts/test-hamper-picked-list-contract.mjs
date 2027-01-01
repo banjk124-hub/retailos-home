@@ -63,6 +63,12 @@ assert.match(displayWorkspace, /Chưa xác định được lần lưu trước\
 assert.match(commitGateway, /payload\.customerId \?\? null\) !== selectedCustomerId/);
 assert.match(commitGateway, /SUPPLEMENT_DESTINATION_MISMATCH/);
 assert.match(commitGateway, /const rejectedCodes = new Set\(\['22003'/);
+assert.match(commitGateway, /'57014'/);
+assert.match(commitGateway, /reportHamperSaveTelemetry/);
+assert.match(commitGateway, /stage: 'rpc'/);
+assert.match(commitGateway, /stage: 'context_readback'/);
+assert.match(displayWorkspace, /error\.code === '57014'/);
+
 assert.match(displayWorkspace, /Keep the same idempotency key/);
 assert.match(reviewPresentation, /context\?\.supplement/);
 assert.match(reviewPresentation, /Bổ sung vào đơn/);
