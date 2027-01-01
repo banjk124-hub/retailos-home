@@ -37,6 +37,13 @@ assert.match(displayWorkspace, /readDisplayPendingCommitIntentForUser\(scopeId\)
 assert.match(displayWorkspace, /Hãy kiểm tra kết quả lần lưu trước khi mở một giỏ khác/);
 
 assert.match(gateway, /rpc\('get_hamper_picked_list'\)/);
+assert.match(gateway, /rpc\('get_hamper_picked_context'/);
+assert.match(gateway, /upsertDisplayPickedContextCache/);
+assert.match(gateway, /removeDisplayPickedContextCache/);
+assert.match(presentation, /applyContextInvalidation/);
+assert.match(presentation, /fetchHamperPickedContext\(event\.contextId, event\.revision\)/);
+assert.match(saveRuntimeMigration, /create or replace function public\.get_hamper_picked_context/);
+assert.match(reviewCss, /hamper-picked-list/);
 assert.match(gateway, /readDisplayPickedContextCache/);
 assert.match(gateway, /replaceDisplayPickedContextCache/);
 assert.match(gateway, /customerAssociation/);
