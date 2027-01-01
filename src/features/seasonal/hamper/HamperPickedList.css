@@ -212,3 +212,65 @@
   .hamper-picked-list__line-price strong { font-size: var(--picked-value); }
   .hamper-picked-list__entry-state { display: inline-flex; }
 }
+
+
+/* Distinguish order totals from descriptive metadata without increasing density. */
+.hamper-picked-list__entry-trigger {
+  padding: 14px;
+}
+.hamper-picked-list__entry-copy > strong {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -.01em;
+}
+.hamper-picked-list__entry-copy > small {
+  font-size: 12px;
+}
+.hamper-picked-list__gift-set {
+  border-radius: 14px;
+  background: rgba(35, 10, 15, .22);
+}
+.hamper-picked-list__gift-set h4 {
+  font-size: 14px;
+  font-weight: 800;
+}
+.hamper-picked-list__gift-set-total strong {
+  font-size: 16px;
+}
+.hamper-picked-list__lines {
+  padding-inline: 14px;
+}
+.hamper-picked-list__line {
+  align-items: flex-start;
+  gap: 14px;
+  padding: 12px 0;
+}
+.hamper-picked-list__line-name strong {
+  font-size: 13px;
+  font-weight: 700;
+}
+.hamper-picked-list__line-name span,
+.hamper-picked-list__line-name small {
+  font-size: 11px;
+}
+.hamper-picked-list__line-price strong {
+  font-size: 16px;
+}
+.hamper-picked-list__line-price small,
+.hamper-picked-list__line-price del {
+  font-size: 11px;
+}
+.hamper-picked-list__footer {
+  align-items: center;
+  padding: 10px 14px 2px;
+  border-top: 1px solid rgba(255,232,204,.12);
+}
+.hamper-picked-list__footer span {
+  font-size: 18px;
+  font-weight: 850;
+}
+@media (max-width: 560px) {
+  .hamper-picked-list__entry-trigger { padding: 12px; }
+  .hamper-picked-list__line { gap: 10px; }
+  .hamper-picked-list__line-price strong { font-size: 15px; }
+}
