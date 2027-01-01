@@ -58,6 +58,36 @@ export type HamperCommittedContext = {
 
 export type HamperCommitOutcome = 'rejected' | 'unknown';
 
+type HamperSaveStage = 'rpc' | 'customer_readback' | 'context_readback' | 'complete';
+
+function reportHamperSaveTelemetry(input: {
+  requestId: string;
+  operation: HamperCommitOperation;
+  stage: HamperSaveStage;
+  elapsedMs: number;
+  totalMs: number;
+  result: 'ok' | 'error';
+  errorCode?: string | null;
+  setCount: number;
+  lineCount: number;
+}): void {
+  // Diagnostic timings only. Never include Customer identity, product names,
+  // phone numbers or payload contents in browser diagnostics.
+  const event = {
+    requestId: input.requestId,
+    operation: input.operation,
+    stage: input.stage,
+    elapsedMs: Math.round(input.elapsedMs * 10) / 10,
+    totalMs: Math.round(input.totalMs * 10) / 10,
+    result: input.result,
+    errorCode: input.errorCode ?? null,
+    setCount: input.setCount,
+    lineCount: input.lineCount,
+  };
+  if (input.result === 'error') console.error('[hamper.save.telemetry]', event);
+  else console.info('[hamper.save.telemetry]', event);
+}
+
 export class HamperCommitError extends Error {
   readonly outcome: HamperCommitOutcome;
   readonly code: string | null;
@@ -295,7 +325,11 @@ export async function saveHamperContext(
     }
   }
 
+  const saveStartedAt = performance.now();
+  const setCount = payload.giftSets.length;
+  const lineCount = payload.giftSets.reduce((count, giftSet) => count + giftSet.lines.length, 0);
   let saveResult: unknown;
+  const rpcStartedAt = performance.now();
   try {
     const { data, error } = await supabaseClient.rpc('save_hamper_context', {
       p_request_id: requestId,
@@ -315,12 +349,22 @@ export async function saveHamperContext(
     });
     if (error) throw classifyRpcError(error);
     saveResult = data;
+    reportHamperSaveTelemetry({
+      requestId, operation: command.operation, stage: 'rpc',
+      elapsedMs: performance.now() - rpcStartedAt, totalMs: performance.now() - saveStartedAt,
+      result: 'ok', setCount, lineCount,
+    });
   } catch (error) {
-    if (error instanceof HamperCommitError) throw error;
-    throw new HamperCommitError(
+    const classified = error instanceof HamperCommitError ? error : new HamperCommitError(
       error instanceof Error ? error.message : 'Mất kết nối khi lưu Hamper; chưa xác định kết quả.',
       'unknown',
     );
+    reportHamperSaveTelemetry({
+      requestId, operation: command.operation, stage: 'rpc',
+      elapsedMs: performance.now() - rpcStartedAt, totalMs: performance.now() - saveStartedAt,
+      result: 'error', errorCode: classified.code, setCount, lineCount,
+    });
+    throw classified;
   }
 
   const receipt = saveResult as Partial<HamperCommitReceipt> | null;
@@ -346,9 +390,20 @@ export async function saveHamperContext(
       );
     }
     let savedCustomer;
+    const customerReadStartedAt = performance.now();
     try {
       savedCustomer = await getHamperCustomer(receipt.customerId);
-    } catch {
+      reportHamperSaveTelemetry({
+        requestId, operation: command.operation, stage: 'customer_readback',
+        elapsedMs: performance.now() - customerReadStartedAt, totalMs: performance.now() - saveStartedAt,
+        result: 'ok', setCount, lineCount,
+      });
+    } catch (error) {
+      reportHamperSaveTelemetry({
+        requestId, operation: command.operation, stage: 'customer_readback',
+        elapsedMs: performance.now() - customerReadStartedAt, totalMs: performance.now() - saveStartedAt,
+        result: 'error', errorCode: error instanceof HamperCommitError ? error.code : null, setCount, lineCount,
+      });
       throw new HamperCommitError(
         'Đơn đã được ghi nhận, nhưng chưa thể kiểm tra lại thông tin khách hàng. Hãy kiểm tra kết nối rồi xác minh lại; không tạo đơn mới.',
         'unknown',
@@ -367,7 +422,23 @@ export async function saveHamperContext(
     }
   }
 
-  const context = await getHamperContext(receipt.contextId);
+  const contextReadStartedAt = performance.now();
+  let context: HamperCommittedContext | null;
+  try {
+    context = await getHamperContext(receipt.contextId);
+    reportHamperSaveTelemetry({
+      requestId, operation: command.operation, stage: 'context_readback',
+      elapsedMs: performance.now() - contextReadStartedAt, totalMs: performance.now() - saveStartedAt,
+      result: 'ok', setCount, lineCount,
+    });
+  } catch (error) {
+    reportHamperSaveTelemetry({
+      requestId, operation: command.operation, stage: 'context_readback',
+      elapsedMs: performance.now() - contextReadStartedAt, totalMs: performance.now() - saveStartedAt,
+      result: 'error', errorCode: error instanceof HamperCommitError ? error.code : null, setCount, lineCount,
+    });
+    throw error;
+  }
   if (context && context.revision < receipt.revision) {
     throw new HamperCommitError(
       'Snapshot đọc lại cũ hơn biên nhận commit. Giữ nguyên Working Session và xác minh lại.',
@@ -390,6 +461,11 @@ export async function saveHamperContext(
   }
 
   const superseded = !context || context.revision > receipt.revision;
+  reportHamperSaveTelemetry({
+    requestId, operation: command.operation, stage: 'complete',
+    elapsedMs: performance.now() - saveStartedAt, totalMs: performance.now() - saveStartedAt,
+    result: 'ok', setCount, lineCount,
+  });
   return { receipt: receipt as HamperCommitReceipt, context, superseded };
 }
 
