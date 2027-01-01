@@ -379,6 +379,7 @@ export async function saveHamperContext(
     || typeof receipt.committedAt !== 'string' || !receipt.committedAt
     || typeof receipt.replayed !== 'boolean'
     || (receipt.customerId !== undefined && receipt.customerId !== null && typeof receipt.customerId !== 'string')
+    || (receipt.context !== undefined && receipt.context !== null && !isCommittedContext(receipt.context))
     || (command.contextId !== null && receipt.contextId !== command.contextId)) {
     throw new HamperCommitError(
       'Máy chủ đã phản hồi nhưng biên nhận chưa đầy đủ. Hãy xác minh lại bằng chính yêu cầu lưu này.',
