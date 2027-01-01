@@ -157,6 +157,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, in
     receipt: HamperCommitReceipt | null;
   }>({ status: 'idle', message: '', receipt: null });
   const pendingCommitRef = useRef<{ requestId: string; payload: FrozenHamperCommit } | null>(null);
+  const commitInFlightRef = useRef(false);
   const editLoadRef = useRef<string | null>(null);
   const editLoadInFlightRef = useRef<string | null>(null);
   const supplementLoadRef = useRef<string | null>(null);
@@ -1611,7 +1612,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, in
   };
 
   const commitWorkingContext = async () => {
-    if (commitState.status === 'saving' || commitState.status === 'success' || commitState.status === 'conflict') return;
+    if (commitInFlightRef.current || commitState.status === 'saving' || commitState.status === 'resolving' || commitState.status === 'success' || commitState.status === 'conflict') return;
     if (!workingContext || !catalogSourceMeta) {
       setCommitState({ status: 'rejected', message: 'Chưa có nội dung hợp lệ hoặc chưa có số liệu tồn phù hợp để lưu.', receipt: null });
       return;
@@ -1635,6 +1636,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, in
       return;
     }
 
+    commitInFlightRef.current = true;
     const resolvingPendingCommit = commitState.status === 'unknown';
     if (resolvingPendingCommit) {
       setCommitState({ status: 'resolving', message: 'Đang xác minh giao dịch trước với máy chủ…', receipt: null });
@@ -1817,11 +1819,11 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, in
 
       setCommitState({
         status: knownRejection ? 'rejected' : 'unknown',
-        message: knownRejection
-          ? message
-          : message,
+        message,
         receipt: null,
       });
+    } finally {
+      commitInFlightRef.current = false;
     }
   };
 
