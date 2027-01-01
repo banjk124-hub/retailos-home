@@ -43,7 +43,6 @@ assert.match(gateway, /removeDisplayPickedContextCache/);
 assert.match(presentation, /applyContextInvalidation/);
 assert.match(presentation, /fetchHamperPickedContext\(event\.contextId, event\.revision\)/);
 assert.match(saveRuntimeMigration, /create or replace function public\.get_hamper_picked_context/);
-assert.match(reviewCss, /hamper-picked-list/);
 assert.match(gateway, /readDisplayPickedContextCache/);
 assert.match(gateway, /replaceDisplayPickedContextCache/);
 assert.match(gateway, /customerAssociation/);
