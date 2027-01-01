@@ -56,7 +56,7 @@ insert into auth.users(id) values ('10000000-0000-4000-8000-000000000001');
 SQL
 
 psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261231095357_hamper_r5_context_commit.sql
-psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261231160000_hamper_customer_review_lifecycle.sql
+psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261231180913_hamper_customer_review_lifecycle.sql
 psql -v ON_ERROR_STOP=1 -f supabase/migrations/20270101015322_hamper_save_single_rpc_and_diagnostics.sql
 
 psql -v ON_ERROR_STOP=1 <<'SQL'
