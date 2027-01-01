@@ -39,7 +39,8 @@ function parseInvalidation(message: unknown): HamperContextInvalidation | null {
 /**
  * Subscribe to the store-wide private invalidation channel. Events contain no
  * business fields and are never applied to the local projection; consumers must
- * catch up through get_hamper_picked_list / get_hamper_context.
+ * catch up through get_hamper_picked_context; full-list catch-up is reserved
+ * for subscription recovery and gaps.
  */
 export function subscribeHamperContextInvalidations(
   onInvalidation: (event: HamperContextInvalidation | null) => void,
@@ -58,11 +59,13 @@ export function subscribeHamperContextInvalidations(
 
   let cancelled = false;
   let channel: RealtimeChannel | null = null;
+  let statusAttemptStartedAt = performance.now();
   const seenEvents = new Set<string>();
   const latestRevisionByContext = new Map<string, number>();
 
   const connect = async () => {
     try {
+      statusAttemptStartedAt = performance.now();
       await client.realtime.setAuth();
       if (cancelled) return;
       channel = client
@@ -86,8 +89,21 @@ export function subscribeHamperContextInvalidations(
         })
         .subscribe((status) => {
           if (cancelled) return;
-          if (status === 'SUBSCRIBED') onStatus('connected');
-          else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          const now = performance.now();
+          if (status === 'SUBSCRIBED') {
+            console.info('[hamper.realtime.telemetry]', {
+              stage: 'channel_subscribed',
+              elapsedMs: Math.round((now - statusAttemptStartedAt) * 10) / 10,
+            });
+            statusAttemptStartedAt = now;
+            onStatus('connected');
+          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+            console.warn('[hamper.realtime.telemetry]', {
+              stage: 'channel_reconnecting',
+              status,
+              elapsedMs: Math.round((now - statusAttemptStartedAt) * 10) / 10,
+            });
+            statusAttemptStartedAt = now;
             onStatus(typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'reconnecting');
           }
         });
