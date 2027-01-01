@@ -71,7 +71,9 @@ The observed PostgreSQL error was SQLSTATE `57014` in the stock/composition vali
 The Save wrapper now:
 - sets transaction-local `application_name = retailos-hamper-save:<requestId>`;
 - emits a preflight log containing request ID, payload byte length, Gift Set count, Product Line count, stock-assessment count, Gift Set reference count and whether a Customer draft is present;
+- emits a start/done pair around the exact stock/composition validation expression implicated by SQLSTATE `57014`, with its elapsed milliseconds and outcome;
 - emits a completion log with database-side total milliseconds and resulting revision;
+- sets function-local `log_min_messages = 'log'` so these diagnostic events are not silently filtered by the project's default `log_min_messages = warning`;
 - never logs Customer name/phone, product names, barcodes, prices or payload contents.
 
 Client telemetry records RPC round-trip milliseconds, optional replay-only Customer verification milliseconds, total milliseconds, operation, request ID and row counts. This separates browser/network time from database-side time.
