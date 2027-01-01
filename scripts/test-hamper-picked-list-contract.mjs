@@ -336,6 +336,8 @@ assert.match(displayWorkspace, /const closeReview = \(\) => \{[\s\S]*?if \(commi
 assert.match(displayWorkspace, /commitLocked=\{\['saving', 'resolving', 'unknown', 'success'\]/);
 assert.match(displayWorkspace, /const commitInFlightRef = useRef\(false\)/);
 assert.match(displayWorkspace, /setCommitState\(\{ status: 'resolving', message: 'Đang xác minh giao dịch trước với máy chủ…'/);
+assert.match(displayWorkspace, /commitState\.status !== 'unknown' && \(!workingContext \|\| !catalogSourceMeta\)/);
+assert.match(displayWorkspace, /PENDING_COMMIT_CONTEXT_UNAVAILABLE/);
 assert.match(basket, /locked\?: boolean/);
 assert.match(basket, /disabled=\{locked\}/);
 assert.match(detail, /interactionLocked\?: boolean/);
