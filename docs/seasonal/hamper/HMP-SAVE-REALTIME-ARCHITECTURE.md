@@ -90,12 +90,13 @@ During a controlled Save reproduction, inspect the live PostgreSQL backend with:
 
 ```sql
 select
-  pid, application_name, state, wait_event_type, wait_event,
-  round(extract(epoch from now() - query_start) * 1000, 1) as query_ms,
-  round(extract(epoch from now() - xact_start) * 1000, 1) as transaction_ms,
-  left(query, 500) as query
-from pg_stat_activity
-where application_name like 'retailos-hamper-save:%';
+  a.pid, a.application_name, a.state, a.wait_event_type, a.wait_event,
+  pg_catalog.pg_blocking_pids(a.pid) as blocking_pids,
+  round(extract(epoch from now() - a.query_start) * 1000, 1) as query_ms,
+  round(extract(epoch from now() - a.xact_start) * 1000, 1) as transaction_ms,
+  left(a.query, 500) as query
+from pg_stat_activity a
+where a.application_name like 'retailos-hamper-save:%';
 ```
 
 Interpretation:
