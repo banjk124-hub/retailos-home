@@ -218,6 +218,12 @@ export function HamperPickedList({
       scheduleCatchUp();
       return;
     }
+    // A full snapshot already in flight owns the current reconciliation pass.
+    // Queue one follow-up so it cannot overwrite a newer Context-scoped result.
+    if (inFlightRef.current) {
+      queuedCatchUpRef.current = true;
+      return;
+    }
     const initialEntry = initial.entries.find((entry) => entry.contextId === event.contextId);
     if (initialEntry && initialEntry.revision >= event.revision) return;
 
