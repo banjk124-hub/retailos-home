@@ -1490,6 +1490,10 @@ test(`Hamper ${platform} no-Customer Review preserves an uncertain Save and hand
   await expect(review.getByRole('button', { name: 'Kiểm tra lần lưu trước' })).toBeVisible();
   await expect(review).toContainText('Chưa xác định được kết quả lưu');
   await expect.poll(() => saveRequests.length).toBe(1);
+  expect(saveRequests[0].p_operation).toBe('create');
+  expect(saveRequests[0].p_context_id).toBeNull();
+  expect((saveRequests[0].p_payload as Record<string, unknown>).customerId).toBeNull();
+  expect((saveRequests[0].p_payload as Record<string, unknown>).customer).toBeUndefined();
 
   // The pending command freezes the local composition, but it does not trap
   // the employee in the Review modal or permit edits underneath that command.
