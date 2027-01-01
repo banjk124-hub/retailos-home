@@ -120,7 +120,7 @@ assert.match(displayWorkspace, /error\.code === '40P01'/);
 assert.match(saveRuntimeMigration, /set_config\([\s\S]*?application_name/);
 assert.match(saveRuntimeMigration, /retailos_hamper_save_start/);
 assert.match(saveRuntimeMigration, /retailos_hamper_save_done/);
-assert.match(saveRuntimeMigration, /set log_min_messages = 'log'/);
+assert.match(saveRuntimeMigration, /raise warning/);
 assert.match(saveRuntimeMigration, /retailos_hamper_save_stage_start/);
 assert.match(saveRuntimeMigration, /retailos_hamper_save_stage_done/);
 assert.match(saveRuntimeMigration, /v_receipt \|\| pg_catalog\.jsonb_build_object\('context', v_context\)/);
