@@ -152,7 +152,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, in
   const [editLoading, setEditLoading] = useState(false);
   const [stockAcknowledgementKeys, setStockAcknowledgementKeys] = useState<string[]>([]);
   const [commitState, setCommitState] = useState<{
-    status: 'idle' | 'saving' | 'rejected' | 'unknown' | 'success' | 'conflict';
+    status: 'idle' | 'saving' | 'resolving' | 'rejected' | 'unknown' | 'success' | 'conflict';
     message: string;
     receipt: HamperCommitReceipt | null;
   }>({ status: 'idle', message: '', receipt: null });
@@ -1616,16 +1616,16 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, in
       setCommitState({ status: 'rejected', message: 'Chưa có nội dung hợp lệ hoặc chưa có số liệu tồn phù hợp để lưu.', receipt: null });
       return;
     }
-    if (reviewCustomerSelection.kind === 'new' && !reviewCustomerSelection.customerName.trim()) {
+    if (commitState.status !== 'unknown' && reviewCustomerSelection.kind === 'new' && !reviewCustomerSelection.customerName.trim()) {
       setCommitState({ status: 'rejected', message: 'Nhập tên khách hàng hoặc chọn Hamper đơn trước khi lưu.', receipt: null });
       return;
     }
-    if (!workingContext.edit && !workingContext.supplement && reviewCustomerSelection.kind === 'existing'
+    if (commitState.status !== 'unknown' && !workingContext.edit && !workingContext.supplement && reviewCustomerSelection.kind === 'existing'
       && reviewCustomerSelection.destination?.kind !== 'new-context') {
       setCommitState({ status: 'rejected', message: 'Hãy chọn lại khách hàng hoặc bỏ qua bước này trước khi lưu.', receipt: null });
       return;
     }
-    if (workingContext.supplement && (
+    if (commitState.status !== 'unknown' && workingContext.supplement && (
       reviewCustomerSelection.kind !== 'existing'
       || reviewCustomerSelection.customer.id !== workingContext.supplement.customerId
       || reviewCustomerSelection.destination?.kind !== 'supplement'
@@ -1633,6 +1633,11 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, in
     )) {
       setCommitState({ status: 'rejected', message: 'Đơn đích hoặc khách hàng không còn khớp. Hãy kiểm tra lại đơn đích trước khi bổ sung.', receipt: null });
       return;
+    }
+
+    const resolvingPendingCommit = commitState.status === 'unknown';
+    if (resolvingPendingCommit) {
+      setCommitState({ status: 'resolving', message: 'Đang xác minh giao dịch trước với máy chủ…', receipt: null });
     }
 
     try {
@@ -1654,7 +1659,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, in
           pendingCommitRef.current = { requestId: persisted.requestId, payload: frozen };
         }
       }
-      if (commitState.status === 'unknown') {
+      if (resolvingPendingCommit) {
         if (!pendingCommitRef.current) {
           throw new HamperCommitError(
             'Không tìm thấy khóa giao dịch đang chờ trên thiết bị. Không tạo đơn mới để tránh lưu trùng.',
@@ -1762,6 +1767,10 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, in
       let knownRejection = error instanceof HamperCommitError && error.outcome === 'rejected';
       let message = isRevisionConflict
         ? 'Đơn này vừa được cập nhật ở thiết bị khác. Hãy xem lại nội dung mới nhất trước khi lưu.'
+        : error instanceof HamperCommitError && error.code === 'PENDING_COMMIT_INTENT_MISSING'
+          ? 'Không tìm thấy mã giao dịch đang chờ trên thiết bị. Giỏ vẫn được giữ; cần quản lý kiểm tra biên nhận trước khi tạo đơn khác.'
+        : error instanceof HamperCommitError && error.code === 'PENDING_COMMIT_FORMAT_UNSUPPORTED'
+          ? 'Dữ liệu xác minh lần lưu trước không tương thích. Giỏ vẫn được giữ; không tạo giao dịch mới.'
         : error instanceof HamperCommitError && error.code === '57014'
           ? 'Máy chủ đã hủy giao dịch vì bước xử lý vượt giới hạn thực thi. Dữ liệu chưa được commit; giỏ trên thiết bị vẫn được giữ. Không tạo đơn thay thế.'
           : error instanceof HamperCommitError && error.code === '55P03'
@@ -1968,7 +1977,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, in
   const basketElement = lines.length > 0 ? (
     <DisplayHamperBasket
       platform={platform}
-      locked={['saving', 'unknown', 'success'].includes(commitState.status) || Boolean(pendingCommitRef.current)}
+      locked={['saving', 'resolving', 'unknown', 'success'].includes(commitState.status) || Boolean(pendingCommitRef.current)}
       lines={lines}
       itemCount={activeComposition.itemCount}
       total={activeComposition.total}
@@ -1997,7 +2006,7 @@ export function DisplayHamperWorkspace({ onBack, initialEditContextId = null, in
       onSelectGiftSet={chooseGiftSet}
       onRemoveGiftSet={removeGiftSet}
       onGiftSetQuantityChange={changeGiftSetQuantity}
-      commitLocked={['saving', 'unknown', 'success'].includes(commitState.status) || Boolean(pendingCommitRef.current)}
+      commitLocked={['saving', 'resolving', 'unknown', 'success'].includes(commitState.status) || Boolean(pendingCommitRef.current)}
       itemCount={itemCount}
       total={total}
       requestBack={requestBack}
