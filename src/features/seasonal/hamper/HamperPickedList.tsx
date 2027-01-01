@@ -122,8 +122,28 @@ export function HamperPickedList({
   const mountedRef = useRef(true);
   const resultRef = useRef<HamperPickedListResult | null>(null);
   const entriesRef = useRef<HTMLDivElement | null>(null);
+  const realtimeApplyQueueRef = useRef<Array<{
+    eventId: string;
+    contextId: string;
+    revision: number;
+    startedAt: number;
+    action: 'upserted' | 'removed';
+  }>>([]);
 
   useEffect(() => { resultRef.current = result; }, [result]);
+  useEffect(() => {
+    if (!result || realtimeApplyQueueRef.current.length === 0) return;
+    const applied = realtimeApplyQueueRef.current.splice(0);
+    for (const item of applied) {
+      console.info('[hamper.realtime.telemetry]', {
+        eventId: item.eventId,
+        contextId: item.contextId,
+        revision: item.revision,
+        result: item.action,
+        callbackToRenderMs: Math.round((performance.now() - item.startedAt) * 10) / 10,
+      });
+    }
+  }, [result]);
 
   // Review/Save returns to the exact committed Context. Only an authoritative
   // server snapshot may confirm and focus the row; cached data is not enough.
@@ -227,6 +247,7 @@ export function HamperPickedList({
     const initialEntry = initial.entries.find((entry) => entry.contextId === event.contextId);
     if (initialEntry && initialEntry.revision >= event.revision) return;
 
+    const invalidationStartedAt = performance.now();
     try {
       const fresh = await fetchHamperPickedContext(event.contextId, event.revision);
       if (!mountedRef.current) return;
@@ -243,6 +264,13 @@ export function HamperPickedList({
         : latest.entries.filter((entry) => entry.contextId !== event.contextId);
       if (!fresh && entries.length === latest.entries.length) return;
       const next = { ...latest, entries, refreshError: null };
+      realtimeApplyQueueRef.current.push({
+        eventId: event.eventId,
+        contextId: event.contextId,
+        revision: fresh?.revision ?? event.revision,
+        startedAt: invalidationStartedAt,
+        action: fresh ? 'upserted' : 'removed',
+      });
       resultRef.current = next;
       setResult(next);
       if (!fresh) {
