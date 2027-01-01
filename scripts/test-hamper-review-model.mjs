@@ -481,3 +481,18 @@ assert.equal(blankFingerprintAssessment?.acknowledgeable, false);
 
 assert.equal(model.assessContextStock(identityConflictDemand, stockSnapshot).canProceed, false);
 console.log('HMP Context stock assessment and exact-snapshot acknowledgement matrix passed.');
+
+const displayWorkspaceCss = fs.readFileSync('src/features/seasonal/hamper/display-hamper-workspace.css', 'utf8');
+const pickedListCss = fs.readFileSync('src/features/seasonal/hamper/HamperPickedList.css', 'utf8');
+assert.match(displayWorkspaceCss, /\.display-hamper__review-validation-summary\s*\{/);
+assert.match(displayWorkspaceCss, /\.display-hamper__review-gift-set\s*\{[^}]*background:/s);
+assert.match(displayWorkspaceCss, /\.display-hamper__stock-review\s*\{[^}]*border:/s);
+assert.match(displayWorkspaceCss, /\.display-hamper__commit-feedback\.is-error/);
+assert.match(displayWorkspaceCss, /\.display-hamper__commit-feedback\.is-warning/);
+assert.match(displayWorkspaceCss, /font-variant-numeric:\s*tabular-nums/);
+assert.match(pickedListCss, /--picked-meta:\s*12px/);
+assert.match(pickedListCss, /--picked-value:\s*16px/);
+assert.match(pickedListCss, /\.hamper-picked-list__entry-copy\s*>\s*strong\s*\{[^}]*font-size:\s*15px/s);
+assert.match(pickedListCss, /\.hamper-picked-list__line-price\s+strong\s*\{[^}]*font-size:\s*16px/s);
+console.log('HMP Review and Picked List semantic visual hierarchy contracts passed.');
+
