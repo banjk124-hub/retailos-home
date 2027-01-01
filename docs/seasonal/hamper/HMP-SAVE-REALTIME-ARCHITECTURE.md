@@ -38,7 +38,7 @@ The trigger is an AFTER ROW trigger, not a PostgreSQL deferred AFTER COMMIT trig
 
 The live DEV definition of `realtime.send(jsonb,text,text,boolean)` has its own `EXCEPTION WHEN OTHERS` handler: it logs `WarnSendingBroadcastMessage` and does not rethrow ordinary Broadcast insert failures. Therefore a missing daily message partition or ordinary Broadcast insert error is not expected to roll back the Hamper business transaction. `QUERY_CANCELED` and assertion failures are not covered by PL/pgSQL `OTHERS`, but there is no evidence of either on the current Realtime path.
 
-Events are invalidation pointers, not business data. Clients never patch prices, quantities or Customer fields from the event payload. On initial subscription, reconnect, foreground resume, malformed event, or failed single-Context fetch, the client performs a full `get_hamper_picked_list` catch-up to close missed-event gaps.
+Events are invalidation pointers, not business data. Clients never patch prices, quantities or Customer fields from the event payload. Normal updates fetch only the changed Context; closing the Display overlay no longer triggers a redundant full-list request. On initial subscription, reconnect, foreground resume, malformed event, failed single-Context fetch, or explicit lifecycle recovery, the client performs a full `get_hamper_picked_list` catch-up to close missed-event gaps.
 
 ## 3. Cloudflare responsibilities
 
