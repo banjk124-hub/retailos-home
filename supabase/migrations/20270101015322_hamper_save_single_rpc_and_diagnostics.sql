@@ -10,6 +10,7 @@ returns void
 language plpgsql
 security definer
 set search_path = ''
+set log_min_messages = 'log'
 as $function$
 declare
   v_gift_sets jsonb;
@@ -73,6 +74,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = ''
+set log_min_messages = 'log'
 as $function$
 declare
   v_started_at timestamptz := pg_catalog.clock_timestamp();
@@ -243,6 +245,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = ''
+set log_min_messages = 'log'
 as $function$
 declare
   v_actor_id uuid;
