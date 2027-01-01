@@ -72,7 +72,11 @@ select set_config('app.operational_access', 'true', false);
 set role authenticated;
 
 -- Explicit no-Customer create is a standard Context with customer_id = NULL.
-select public.save_hamper_context(
+do $$
+declare
+  v_first_receipt jsonb;
+begin
+  v_first_receipt := public.save_hamper_context(
   '30000000-0000-4000-8000-000000000001',
   'create', null, null,
   $payload$
@@ -117,13 +121,25 @@ select public.save_hamper_context(
     }]
   }
   $payload$::jsonb
-) as first_receipt \gset
+;
+  if v_first_receipt->>'revision' <> '1'
+    or v_first_receipt->'context'->>'revision' <> '1'
+    or jsonb_array_length(v_first_receipt->'context'->'giftSets') <> 1
+    or jsonb_array_length(v_first_receipt->'context'->'giftSets'->0->'lines') <> 1 then
+    raise exception 'Save RPC must return the committed Context in the same response';
+  end if;
+  if current_setting('application_name') not like 'retailos-hamper-save:%' then
+    raise exception 'Save RPC must tag the PostgreSQL backend with its request ID';
+  end if;
+end;
+$$;
 
 do $$
 declare
   v_result jsonb;
   v_context jsonb;
   v_list jsonb;
+  v_resolved jsonb;
 begin
   v_result := public.save_hamper_context(
     '30000000-0000-4000-8000-000000000001','create',null,null,
@@ -154,6 +170,11 @@ begin
     $payload$::jsonb
   );
   if v_result->>'replayed' <> 'true' then raise exception 'same idempotency request was not replayed'; end if;
+  v_resolved := public.get_hamper_mutation_result('30000000-0000-4000-8000-000000000001');
+  if v_resolved->'context'->>'revision' <> '1'
+    or jsonb_array_length(v_resolved->'context'->'giftSets') <> 1 then
+    raise exception 'Mutation receipt resolution must include the current authoritative Context';
+  end if;
   v_context := public.get_hamper_context((v_result->>'contextId')::uuid);
   if v_context->>'revision' <> '1' then raise exception 'created Context revision must be 1'; end if;
   if v_context->>'customerId' is not null or v_context ? 'customer' then
