@@ -10,6 +10,7 @@ export type HamperContextInvalidation = {
 };
 
 type RealtimeEnvelope = {
+  id?: unknown;
   event_id?: unknown;
   context_id?: unknown;
   revision?: unknown;
@@ -22,9 +23,16 @@ function parseInvalidation(message: unknown): HamperContextInvalidation | null {
     ? outer.payload as RealtimeEnvelope & { event_type?: unknown }
     : message as RealtimeEnvelope & { event_type?: unknown };
   const keys = Object.keys(candidate).sort();
+  // realtime.send() adds a payload.id UUID when the supplied payload omits it.
+  // Accept that documented Supabase envelope while keeping all other fields strict.
+  const hasSupabaseMessageId = Object.prototype.hasOwnProperty.call(candidate, 'id');
+  const expectedKeys = hasSupabaseMessageId
+    ? 'context_id|event_id|event_type|id|revision'
+    : 'context_id|event_id|event_type|revision';
   if (candidate.event_type !== 'context.changed'
-    || keys.length !== 4
-    || keys.join('|') !== 'context_id|event_id|event_type|revision'
+    || keys.length !== (hasSupabaseMessageId ? 5 : 4)
+    || keys.join('|') !== expectedKeys
+    || (hasSupabaseMessageId && (typeof candidate.id !== 'string' || !candidate.id))
     || typeof candidate.event_id !== 'string' || !candidate.event_id
     || typeof candidate.context_id !== 'string' || !candidate.context_id
     || typeof candidate.revision !== 'number' || !Number.isSafeInteger(candidate.revision)
