@@ -89,6 +89,19 @@ assert.equal(reviewProjection.giftSets.length, 2);
 assert.equal(reviewProjection.productDemand.find((entry) => entry.rowId === 'product-a')?.requiredQuantity, 3);
 assert.equal(reviewProjection.productDemand.find((entry) => entry.rowId === 'product-b')?.requiredQuantity, 2);
 
+const withEmptyGiftSet = {
+  ...supplemented.context,
+  giftSets: [...supplemented.context.giftSets, {
+    id: 'gift-set-empty', name: 'Hamper rỗng', physicalQuantity: 1,
+    budgetOverridePerHamper: null, lines: [],
+  }],
+};
+const emptyGiftSetReview = model.reviewDisplayContextWorkingState(withEmptyGiftSet);
+assert.ok(emptyGiftSetReview.issues.some((entry) => entry.code === 'GIFT_SET_EMPTY'),
+  'A Gift Set with no products must be a blocking Review issue');
+assert.equal(emptyGiftSetReview.isLocallyReviewable, false,
+  'Review must not allow Save while any Gift Set is empty');
+
 const selected = model.selectDisplayGiftSet(supplemented.context, 'gift-set-a');
 assert.equal(selected.ok, true);
 if (!selected.ok) throw new Error('Existing Gift Set could not be selected.');

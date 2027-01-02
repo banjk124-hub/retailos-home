@@ -89,7 +89,7 @@ export interface DisplayHamperPresentationProps {
   stockReview: ContextStockReview;
   onAcknowledgeStockException: (assessmentKey: string, acknowledged: boolean) => void;
   commitState: {
-    status: 'idle' | 'saving' | 'rejected' | 'unknown' | 'success' | 'conflict';
+    status: 'idle' | 'saving' | 'resolving' | 'rejected' | 'unknown' | 'success' | 'conflict';
     message: string;
     receipt: HamperCommitReceipt | null;
   };
@@ -325,10 +325,26 @@ function DisplayHamperExperienceView({
         {platform === 'mobile' && (
           <div className="display-hamper__mobile-composition-bar">
             <div className="display-hamper__mobile-composition-identity">
-              <span>ĐANG THAO TÁC</span>
+              <span>ĐANG THAO TÁC · {context?.giftSets.length ?? 0} BỘ</span>
               <strong>{activeGiftSet?.name ?? 'Chưa có Bộ Hamper'}</strong>
-              <small>{activeGiftSet ? activeGiftSet.lines.length + ' sản phẩm · ' + activeGiftSet.physicalQuantity + ' Hamper' : 'Thêm bộ Hamper để bắt đầu'}</small>
+              <small>{activeGiftSet ? activeGiftSet.lines.length + ' mặt hàng · ' + activeGiftSet.physicalQuantity + ' Hamper' : 'Tạo bộ đầu tiên để bắt đầu chọn sản phẩm'}</small>
             </div>
+            {activeGiftSet && (
+              <div className="display-hamper__mobile-composition-quantity" aria-label={'Số lượng Hamper của ' + activeGiftSet.name}>
+                <button type="button" disabled={commitLocked || activeGiftSet.physicalQuantity <= 1} onPointerDown={(event) => event.preventDefault()} onClick={() => onGiftSetQuantityChange(activeGiftSet.id, activeGiftSet.physicalQuantity - 1)} aria-label={'Giảm số lượng ' + activeGiftSet.name}><Minus size={13} /></button>
+                <strong>{activeGiftSet.physicalQuantity}</strong>
+                <button type="button" disabled={commitLocked} onPointerDown={(event) => event.preventDefault()} onClick={() => onGiftSetQuantityChange(activeGiftSet.id, activeGiftSet.physicalQuantity + 1)} aria-label={'Tăng số lượng ' + activeGiftSet.name}><Plus size={13} /></button>
+              </div>
+            )}
+            <button
+              type="button"
+              className="display-hamper__mobile-composition-create"
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={onCreateGiftSet}
+              disabled={commitLocked}
+            >
+              <Plus size={15} /><span>{context?.giftSets.length ? 'Thêm bộ' : 'Tạo bộ'}</span>
+            </button>
             <button
               type="button"
               className="display-hamper__mobile-composition-toggle"
@@ -337,7 +353,7 @@ function DisplayHamperExperienceView({
               onPointerDown={(event) => event.preventDefault()}
               onClick={() => setMobileCompositionExpanded((current) => !current)}
             >
-              {mobileCompositionExpanded ? 'Thu gọn' : 'Xem các bộ'}
+              {mobileCompositionExpanded ? 'Thu gọn' : 'Các bộ'}
             </button>
           </div>
         )}
@@ -479,7 +495,7 @@ function DisplayHamperExperienceView({
       />}
 
       {reviewOpen && <DisplayHamperDecisionPresentation platform={platform} kind="review" dialogRef={reviewDialogRef} labelledBy="display-review-title" onBackdropDismiss={() => void closeReview()}>
-          <button type="button" className="display-hamper__sheet-close" disabled={commitState.status === 'saving' || commitState.status === 'success'} onClick={() => void closeReview()} aria-label="Đóng rà soát"><X size={18} /></button>
+          <button type="button" className="display-hamper__sheet-close" disabled={commitState.status === 'saving' || commitState.status === 'resolving' || commitState.status === 'success'} onClick={() => void closeReview()} aria-label="Đóng rà soát"><X size={18} /></button>
           <span className="display-hamper__review-eyebrow">{context?.edit ? 'ĐANG CHỈNH SỬA ĐƠN' : 'ĐƠN HAMPER MỚI'}</span>
           <h2 className="display-hamper__review-title" id="display-review-title">{context?.edit ? 'Rà soát thay đổi' : 'Rà soát giỏ Hamper'}</h2>
           {editLoading && <p role="status">Đang mở đơn đã lưu…</p>}
@@ -500,7 +516,7 @@ function DisplayHamperExperienceView({
             selection={reviewCustomerSelection}
             onChange={onReviewCustomerSelectionChange}
             locked={reviewCustomerLocked}
-            disabled={commitState.status === 'saving' || commitState.status === 'unknown' || commitState.status === 'success' || commitState.status === 'conflict'}
+            disabled={commitState.status === 'saving' || commitState.status === 'resolving' || commitState.status === 'unknown' || commitState.status === 'success' || commitState.status === 'conflict'}
           />
           <div className="display-hamper__review-lines">
             {reviewProjection.giftSets.map((giftSet) => <section className="display-hamper__review-gift-set" key={giftSet.id}>
@@ -564,7 +580,7 @@ function DisplayHamperExperienceView({
                           <input
                             type="checkbox"
                             checked={entry.acknowledged}
-                            disabled={commitState.status === 'saving' || commitState.status === 'unknown' || commitState.status === 'success' || commitState.status === 'conflict'}
+                            disabled={commitState.status === 'saving' || commitState.status === 'resolving' || commitState.status === 'unknown' || commitState.status === 'success' || commitState.status === 'conflict'}
                             onChange={(event) => onAcknowledgeStockException(entry.assessmentKey!, event.currentTarget.checked)}
                           />
                           <span>Tôi đã kiểm tra và xác nhận tiếp tục với số lượng này.</span>
@@ -639,10 +655,11 @@ function DisplayHamperExperienceView({
                 className="display-hamper__commit"
                 disabled={
                   commitState.status === 'saving'
+                  || commitState.status === 'resolving'
                   || commitState.status === 'conflict'
                   || Boolean(mergeReview)
-                  || (reviewCustomerSelection.kind === 'new' && !reviewCustomerSelection.customerName.trim())
-                  || (reviewCustomerSelection.kind === 'existing' && !reviewCustomerLocked
+                  || (commitState.status !== 'unknown' && reviewCustomerSelection.kind === 'new' && !reviewCustomerSelection.customerName.trim())
+                  || (commitState.status !== 'unknown' && reviewCustomerSelection.kind === 'existing' && !reviewCustomerLocked
                     && reviewCustomerSelection.destination?.kind !== 'new-context')
                   || (commitState.status !== 'unknown'
                     && (!reviewProjection.isLocallyReviewable
@@ -650,10 +667,11 @@ function DisplayHamperExperienceView({
                       || stockReview.blockingCount > 0))
                 }
                 onClick={() => void onCommit()}
-                aria-busy={commitState.status === 'saving'}
+                aria-busy={commitState.status === 'saving' || commitState.status === 'resolving'}
               >
                 {commitState.status === 'saving' ? 'Đang lưu đơn Hamper…'
-                  : commitState.status === 'unknown' ? 'Kiểm tra lần lưu trước'
+                  : commitState.status === 'resolving' ? 'Đang xác minh lần lưu trước…'
+                    : commitState.status === 'unknown' ? 'Kiểm tra lần lưu trước'
                     : commitState.status === 'rejected' ? 'Thử lưu lại'
                       : context?.edit ? 'Lưu cập nhật'
                       : context?.supplement ? 'Bổ sung vào đơn'

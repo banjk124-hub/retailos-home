@@ -510,18 +510,43 @@ async function runHamperJourney(
     const composition = page.locator('.display-hamper__composition');
     await expect(root).toHaveAttribute('data-mobile-search-focused', 'false');
     await expect(composition).toBeVisible();
-    await expect(page.locator('.display-hamper__mobile-composition-bar')).toBeHidden();
+    await expect(page.locator('.display-hamper__mobile-composition-bar')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Tạo bộ' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Các bộ' })).toBeVisible();
+    await expect(composition.locator('.display-hamper__composition-heading')).toBeHidden();
+    await page.getByRole('button', { name: 'Tạo bộ' }).click();
+    await expect(page.getByRole('button', { name: 'Tăng số lượng Hamper 1' })).toBeVisible();
+    const mobileQuantity = page.locator('.display-hamper__mobile-composition-quantity > strong');
+    await expect(mobileQuantity).toHaveText('1');
+    await page.getByRole('button', { name: 'Tăng số lượng Hamper 1' }).click();
+    await expect(mobileQuantity).toHaveText('2');
   }
   await search.fill('HMP PHASE 2B PRODUCT');
   await expect(page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]')).toBeVisible();
   if (platform === 'mobile') {
     const root = page.locator('.display-hamper');
-    const compositionToggle = page.getByRole('button', { name: 'Xem các bộ' });
+    const compositionToggle = page.getByRole('button', { name: 'Các bộ' });
     const composition = page.locator('.display-hamper__composition');
     const resultList = page.locator('.display-hamper__results');
     await expect(root).toHaveAttribute('data-mobile-search-focused', 'true');
     await expect(page.locator('.display-hamper__mobile-composition-bar')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Thêm bộ' })).toBeVisible();
     await expect(composition.locator('.display-hamper__composition-heading')).toBeHidden();
+    const mobileResultGeometry = await page.locator('.display-search-result--mobile').first().evaluate((card) => {
+      const rect = (selector: string) => {
+        const node = card.querySelector<HTMLElement>(selector);
+        if (!node) throw new Error('Missing mobile search region: ' + selector);
+        const value = node.getBoundingClientRect();
+        return { top: value.top, right: value.right, bottom: value.bottom, left: value.left };
+      };
+      const cardRect = card.getBoundingClientRect();
+      return { card: { top: cardRect.top, right: cardRect.right, bottom: cardRect.bottom, left: cardRect.left },
+        identity: rect('.display-search-result__identity'), commercial: rect('.display-search-result__commercial'),
+        price: rect('.display-search-result__price-anchor') };
+    });
+    expect(mobileResultGeometry.commercial.top, 'Mobile price and stock details must follow product identity').toBeGreaterThanOrEqual(mobileResultGeometry.identity.bottom - 1);
+    expect(mobileResultGeometry.price.left, 'Mobile price must stay inside its result card').toBeGreaterThanOrEqual(mobileResultGeometry.card.left - 1);
+    expect(mobileResultGeometry.price.right, 'Mobile price must stay inside its result card').toBeLessThanOrEqual(mobileResultGeometry.card.right + 1);
 
     // A reduced visual viewport emulates the real keyboard-covered layout in CI.
     await page.setViewportSize({ width: 390, height: 450 });
@@ -3282,8 +3307,23 @@ async function verifySearchReducedMotion(
   // Quick Add is scoped to the active Gift Set. A new Session intentionally
   // starts without one, so establish the business context through the same
   // first-Gift-Set action a staff member must use in the runtime.
-  await page.getByRole('button', { name: 'Tạo bộ Hamper đầu tiên' }).click();
-  await expect(page.locator('.display-hamper__gift-card.is-active')).toBeVisible();
+  const createGiftSet = platform === 'mobile'
+    ? page.getByRole('button', { name: 'Tạo bộ', exact: true })
+    : page.getByRole('button', { name: 'Tạo bộ Hamper đầu tiên' });
+  await expect(createGiftSet).toBeVisible();
+  await createGiftSet.click();
+  if (platform === 'mobile') {
+    // The mobile composition intentionally stays compact after creation.
+    // Expand it to verify the created Gift Set, then return to the compact
+    // state before focusing Search (which also collapses the composition).
+    const compositionToggle = page.getByRole('button', { name: 'Các bộ', exact: true });
+    await expect(compositionToggle).toBeVisible();
+    await compositionToggle.click();
+    await expect(page.locator('.display-hamper__gift-card.is-active')).toBeVisible();
+    await page.getByRole('button', { name: 'Thu gọn', exact: true }).click();
+  } else {
+    await expect(page.locator('.display-hamper__gift-card.is-active')).toBeVisible();
+  }
 
   const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
   await search.fill('HMP PHASE 2B SECOND PRODUCT');

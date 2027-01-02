@@ -327,13 +327,17 @@ assert.equal(disjointMerge.context.giftSets[0].lines[0].appliedUnitPrice, 11000)
 // Timeout recovery is a receipt lookup first, followed only by an identical
 // frozen idempotent retry. An unresolved Commit may leave Review, but it freezes
 // edits to avoid changing the local draft underneath that pending request.
-const unknownSaveBranch = displayWorkspace.indexOf("if (commitState.status === 'unknown')");
+const unknownSaveBranch = displayWorkspace.indexOf('const resolvingPendingCommit = commitState.status === \'unknown\'');
 const unknownReceiptLookup = displayWorkspace.indexOf("resolveHamperCommit(pendingCommitRef.current.requestId)", unknownSaveBranch);
 const retrySaveCall = displayWorkspace.indexOf("saveHamperContext(", unknownReceiptLookup);
 assert.ok(unknownSaveBranch >= 0 && unknownReceiptLookup > unknownSaveBranch && retrySaveCall > unknownReceiptLookup,
   'Unknown Save must resolve the original receipt before retrying the same request ID');
-assert.match(displayWorkspace, /const closeReview = \(\) => \{[\s\S]*?if \(commitState\.status === 'saving' \|\| commitState\.status === 'success'\) return/);
-assert.match(displayWorkspace, /commitLocked=\{\['saving', 'unknown', 'success'\]/);
+assert.match(displayWorkspace, /const closeReview = \(\) => \{[\s\S]*?if \(commitState\.status === 'saving' \|\| commitState\.status === 'resolving' \|\| commitState\.status === 'success'\) return/);
+assert.match(displayWorkspace, /commitLocked=\{\['saving', 'resolving', 'unknown', 'success'\]/);
+assert.match(displayWorkspace, /const commitInFlightRef = useRef\(false\)/);
+assert.match(displayWorkspace, /setCommitState\(\{ status: 'resolving', message: 'Đang xác minh giao dịch trước với máy chủ…'/);
+assert.match(displayWorkspace, /commitState\.status !== 'unknown' && \(!workingContext \|\| !catalogSourceMeta\)/);
+assert.match(displayWorkspace, /PENDING_COMMIT_CONTEXT_UNAVAILABLE/);
 assert.match(basket, /locked\?: boolean/);
 assert.match(basket, /disabled=\{locked\}/);
 assert.match(detail, /interactionLocked\?: boolean/);
