@@ -3312,7 +3312,18 @@ async function verifySearchReducedMotion(
     : page.getByRole('button', { name: 'Tạo bộ Hamper đầu tiên' });
   await expect(createGiftSet).toBeVisible();
   await createGiftSet.click();
-  await expect(page.locator('.display-hamper__gift-card.is-active')).toBeVisible();
+  if (platform === 'mobile') {
+    // The mobile composition intentionally stays compact after creation.
+    // Expand it to verify the created Gift Set, then return to the compact
+    // state before focusing Search (which also collapses the composition).
+    const compositionToggle = page.getByRole('button', { name: 'Các bộ', exact: true });
+    await expect(compositionToggle).toBeVisible();
+    await compositionToggle.click();
+    await expect(page.locator('.display-hamper__gift-card.is-active')).toBeVisible();
+    await page.getByRole('button', { name: 'Thu gọn', exact: true }).click();
+  } else {
+    await expect(page.locator('.display-hamper__gift-card.is-active')).toBeVisible();
+  }
 
   const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
   await search.fill('HMP PHASE 2B SECOND PRODUCT');
