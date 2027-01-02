@@ -3307,7 +3307,11 @@ async function verifySearchReducedMotion(
   // Quick Add is scoped to the active Gift Set. A new Session intentionally
   // starts without one, so establish the business context through the same
   // first-Gift-Set action a staff member must use in the runtime.
-  await page.getByRole('button', { name: 'Tạo bộ Hamper đầu tiên' }).click();
+  const createGiftSet = platform === 'mobile'
+    ? page.getByRole('button', { name: 'Tạo bộ', exact: true })
+    : page.getByRole('button', { name: 'Tạo bộ Hamper đầu tiên' });
+  await expect(createGiftSet).toBeVisible();
+  await createGiftSet.click();
   await expect(page.locator('.display-hamper__gift-card.is-active')).toBeVisible();
 
   const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
