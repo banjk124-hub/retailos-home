@@ -325,10 +325,26 @@ function DisplayHamperExperienceView({
         {platform === 'mobile' && (
           <div className="display-hamper__mobile-composition-bar">
             <div className="display-hamper__mobile-composition-identity">
-              <span>ĐANG THAO TÁC</span>
+              <span>ĐANG THAO TÁC · {context?.giftSets.length ?? 0} BỘ</span>
               <strong>{activeGiftSet?.name ?? 'Chưa có Bộ Hamper'}</strong>
-              <small>{activeGiftSet ? activeGiftSet.lines.length + ' sản phẩm · ' + activeGiftSet.physicalQuantity + ' Hamper' : 'Thêm bộ Hamper để bắt đầu'}</small>
+              <small>{activeGiftSet ? activeGiftSet.lines.length + ' mặt hàng · ' + activeGiftSet.physicalQuantity + ' Hamper' : 'Tạo bộ đầu tiên để bắt đầu chọn sản phẩm'}</small>
             </div>
+            {activeGiftSet && (
+              <div className="display-hamper__mobile-composition-quantity" aria-label={'Số lượng Hamper của ' + activeGiftSet.name}>
+                <button type="button" disabled={commitLocked || activeGiftSet.physicalQuantity <= 1} onClick={() => onGiftSetQuantityChange(activeGiftSet.id, activeGiftSet.physicalQuantity - 1)} aria-label={'Giảm số lượng ' + activeGiftSet.name}><Minus size={13} /></button>
+                <strong>{activeGiftSet.physicalQuantity}</strong>
+                <button type="button" disabled={commitLocked} onClick={() => onGiftSetQuantityChange(activeGiftSet.id, activeGiftSet.physicalQuantity + 1)} aria-label={'Tăng số lượng ' + activeGiftSet.name}><Plus size={13} /></button>
+              </div>
+            )}
+            <button
+              type="button"
+              className="display-hamper__mobile-composition-create"
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={onCreateGiftSet}
+              disabled={commitLocked}
+            >
+              <Plus size={15} /><span>{context?.giftSets.length ? 'Thêm bộ' : 'Tạo bộ'}</span>
+            </button>
             <button
               type="button"
               className="display-hamper__mobile-composition-toggle"
@@ -337,7 +353,7 @@ function DisplayHamperExperienceView({
               onPointerDown={(event) => event.preventDefault()}
               onClick={() => setMobileCompositionExpanded((current) => !current)}
             >
-              {mobileCompositionExpanded ? 'Thu gọn' : 'Xem các bộ'}
+              {mobileCompositionExpanded ? 'Thu gọn' : 'Các bộ'}
             </button>
           </div>
         )}
