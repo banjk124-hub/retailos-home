@@ -510,18 +510,35 @@ async function runHamperJourney(
     const composition = page.locator('.display-hamper__composition');
     await expect(root).toHaveAttribute('data-mobile-search-focused', 'false');
     await expect(composition).toBeVisible();
-    await expect(page.locator('.display-hamper__mobile-composition-bar')).toBeHidden();
+    await expect(page.locator('.display-hamper__mobile-composition-bar')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Tạo bộ' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Các bộ' })).toBeVisible();
+    await expect(composition.locator('.display-hamper__composition-heading')).toBeHidden();
   }
   await search.fill('HMP PHASE 2B PRODUCT');
   await expect(page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]')).toBeVisible();
   if (platform === 'mobile') {
     const root = page.locator('.display-hamper');
-    const compositionToggle = page.getByRole('button', { name: 'Xem các bộ' });
+    const compositionToggle = page.getByRole('button', { name: 'Các bộ' });
     const composition = page.locator('.display-hamper__composition');
     const resultList = page.locator('.display-hamper__results');
     await expect(root).toHaveAttribute('data-mobile-search-focused', 'true');
     await expect(page.locator('.display-hamper__mobile-composition-bar')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Thêm bộ' })).toBeVisible();
     await expect(composition.locator('.display-hamper__composition-heading')).toBeHidden();
+    const mobileResultGeometry = await page.locator('.display-search-result--mobile').first().evaluate((card) => {
+      const rect = (selector: string) => {
+        const node = card.querySelector<HTMLElement>(selector);
+        if (!node) throw new Error('Missing mobile search region: ' + selector);
+        const value = node.getBoundingClientRect();
+        return { top: value.top, right: value.right, bottom: value.bottom, left: value.left };
+      };
+      return { card: rect('.display-search-result--mobile'), identity: rect('.display-search-result__identity'),
+        commercial: rect('.display-search-result__commercial'), price: rect('.display-search-result__price-anchor') };
+    });
+    expect(mobileResultGeometry.commercial.top, 'Mobile price and stock details must follow product identity').toBeGreaterThanOrEqual(mobileResultGeometry.identity.bottom - 1);
+    expect(mobileResultGeometry.price.left, 'Mobile price must stay inside its result card').toBeGreaterThanOrEqual(mobileResultGeometry.card.left - 1);
+    expect(mobileResultGeometry.price.right, 'Mobile price must stay inside its result card').toBeLessThanOrEqual(mobileResultGeometry.card.right + 1);
 
     // A reduced visual viewport emulates the real keyboard-covered layout in CI.
     await page.setViewportSize({ width: 390, height: 450 });
