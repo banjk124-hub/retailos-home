@@ -514,6 +514,12 @@ async function runHamperJourney(
     await expect(page.getByRole('button', { name: 'Tạo bộ' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Các bộ' })).toBeVisible();
     await expect(composition.locator('.display-hamper__composition-heading')).toBeHidden();
+    await page.getByRole('button', { name: 'Tạo bộ' }).click();
+    await expect(page.getByRole('button', { name: 'Tăng số lượng Bộ Hamper 1' })).toBeVisible();
+    const mobileQuantity = page.locator('.display-hamper__mobile-composition-quantity > strong');
+    await expect(mobileQuantity).toHaveText('1');
+    await page.getByRole('button', { name: 'Tăng số lượng Bộ Hamper 1' }).click();
+    await expect(mobileQuantity).toHaveText('2');
   }
   await search.fill('HMP PHASE 2B PRODUCT');
   await expect(page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]')).toBeVisible();
@@ -524,7 +530,7 @@ async function runHamperJourney(
     const resultList = page.locator('.display-hamper__results');
     await expect(root).toHaveAttribute('data-mobile-search-focused', 'true');
     await expect(page.locator('.display-hamper__mobile-composition-bar')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Tạo bộ' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Thêm bộ' })).toBeVisible();
     await expect(composition.locator('.display-hamper__composition-heading')).toBeHidden();
     const mobileResultGeometry = await page.locator('.display-search-result--mobile').first().evaluate((card) => {
       const rect = (selector: string) => {
