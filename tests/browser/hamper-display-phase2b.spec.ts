@@ -524,7 +524,7 @@ async function runHamperJourney(
     const resultList = page.locator('.display-hamper__results');
     await expect(root).toHaveAttribute('data-mobile-search-focused', 'true');
     await expect(page.locator('.display-hamper__mobile-composition-bar')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Thêm bộ' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Tạo bộ' })).toBeVisible();
     await expect(composition.locator('.display-hamper__composition-heading')).toBeHidden();
     const mobileResultGeometry = await page.locator('.display-search-result--mobile').first().evaluate((card) => {
       const rect = (selector: string) => {
@@ -533,8 +533,10 @@ async function runHamperJourney(
         const value = node.getBoundingClientRect();
         return { top: value.top, right: value.right, bottom: value.bottom, left: value.left };
       };
-      return { card: rect('.display-search-result--mobile'), identity: rect('.display-search-result__identity'),
-        commercial: rect('.display-search-result__commercial'), price: rect('.display-search-result__price-anchor') };
+      const cardRect = card.getBoundingClientRect();
+      return { card: { top: cardRect.top, right: cardRect.right, bottom: cardRect.bottom, left: cardRect.left },
+        identity: rect('.display-search-result__identity'), commercial: rect('.display-search-result__commercial'),
+        price: rect('.display-search-result__price-anchor') };
     });
     expect(mobileResultGeometry.commercial.top, 'Mobile price and stock details must follow product identity').toBeGreaterThanOrEqual(mobileResultGeometry.identity.bottom - 1);
     expect(mobileResultGeometry.price.left, 'Mobile price must stay inside its result card').toBeGreaterThanOrEqual(mobileResultGeometry.card.left - 1);
