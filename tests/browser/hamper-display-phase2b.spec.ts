@@ -515,10 +515,10 @@ async function runHamperJourney(
     await expect(page.getByRole('button', { name: 'Các bộ' })).toBeVisible();
     await expect(composition.locator('.display-hamper__composition-heading')).toBeHidden();
     await page.getByRole('button', { name: 'Tạo bộ' }).click();
-    await expect(page.getByRole('button', { name: 'Tăng số lượng Bộ Hamper 1' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Tăng số lượng Hamper 1' })).toBeVisible();
     const mobileQuantity = page.locator('.display-hamper__mobile-composition-quantity > strong');
     await expect(mobileQuantity).toHaveText('1');
-    await page.getByRole('button', { name: 'Tăng số lượng Bộ Hamper 1' }).click();
+    await page.getByRole('button', { name: 'Tăng số lượng Hamper 1' }).click();
     await expect(mobileQuantity).toHaveText('2');
   }
   await search.fill('HMP PHASE 2B PRODUCT');
