@@ -331,9 +331,9 @@ function DisplayHamperExperienceView({
             </div>
             {activeGiftSet && (
               <div className="display-hamper__mobile-composition-quantity" aria-label={'Số lượng Hamper của ' + activeGiftSet.name}>
-                <button type="button" disabled={commitLocked || activeGiftSet.physicalQuantity <= 1} onClick={() => onGiftSetQuantityChange(activeGiftSet.id, activeGiftSet.physicalQuantity - 1)} aria-label={'Giảm số lượng ' + activeGiftSet.name}><Minus size={13} /></button>
+                <button type="button" disabled={commitLocked || activeGiftSet.physicalQuantity <= 1} onPointerDown={(event) => event.preventDefault()} onClick={() => onGiftSetQuantityChange(activeGiftSet.id, activeGiftSet.physicalQuantity - 1)} aria-label={'Giảm số lượng ' + activeGiftSet.name}><Minus size={13} /></button>
                 <strong>{activeGiftSet.physicalQuantity}</strong>
-                <button type="button" disabled={commitLocked} onClick={() => onGiftSetQuantityChange(activeGiftSet.id, activeGiftSet.physicalQuantity + 1)} aria-label={'Tăng số lượng ' + activeGiftSet.name}><Plus size={13} /></button>
+                <button type="button" disabled={commitLocked} onPointerDown={(event) => event.preventDefault()} onClick={() => onGiftSetQuantityChange(activeGiftSet.id, activeGiftSet.physicalQuantity + 1)} aria-label={'Tăng số lượng ' + activeGiftSet.name}><Plus size={13} /></button>
               </div>
             )}
             <button
